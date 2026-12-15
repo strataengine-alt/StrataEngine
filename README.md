@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/strata_banner.jpg" alt="StrataEngine" width="680" />
+</p>
+
 # StrataEngine
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20StrataEngine-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/pablostrada)
@@ -5,6 +9,16 @@
 **StrataEngine** is an **open-source C++20 game engine** powered by **DirectX 12**, **EnTT**, **Jolt Physics**, **XAudio2**, and **ImGui Docking**.
 
 It is built for creators and developers who want a fast, hackable, self-contained C++ engine with modern visual tools—focused on **baked global illumination (StrataBake GI)** instead of heavy real-time ray tracing, plus **one-click standalone `.exe` game exports**.
+
+---
+
+## Screenshots
+
+### 3D PBR Rendering, HDRI Lighting & Camera Optics
+![StrataEngine 3D PBR Viewport](docs/images/editor_3d_pbr_model.jpg)
+
+### HD-2D Pipeline, Procedural Terrain, Lights & Camera Helpers
+![StrataEngine HD-2D & Procedural Terrain](docs/images/editor_hd2d_terrain.jpg)
 
 ---
 
