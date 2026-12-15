@@ -13,6 +13,6 @@
   "format": "StrataStaticMesh",
   "meshIndex": 30,
   "name": "SM_kofr03_kof.001",
-  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "sourceModelPath": "Content\\Models\\classroom.glb",
   "version": 1
 }

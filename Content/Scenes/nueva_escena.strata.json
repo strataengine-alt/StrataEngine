@@ -296,7 +296,7 @@
         "castShadow": true,
         "indexCount": 2976,
         "meshIndex": 0,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 642,
         "visible": true
       },
@@ -327,7 +327,7 @@
         "castShadow": true,
         "indexCount": 4368,
         "meshIndex": 1,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 840,
         "visible": true
       },
@@ -358,7 +358,7 @@
         "castShadow": true,
         "indexCount": 2976,
         "meshIndex": 2,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 642,
         "visible": true
       },
@@ -389,7 +389,7 @@
         "castShadow": true,
         "indexCount": 1044,
         "meshIndex": 3,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 372,
         "visible": true
       },
@@ -420,7 +420,7 @@
         "castShadow": true,
         "indexCount": 1044,
         "meshIndex": 4,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 372,
         "visible": true
       },
@@ -451,7 +451,7 @@
         "castShadow": true,
         "indexCount": 2976,
         "meshIndex": 5,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 642,
         "visible": true
       },
@@ -482,7 +482,7 @@
         "castShadow": true,
         "indexCount": 1878,
         "meshIndex": 6,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 462,
         "visible": true
       },
@@ -513,7 +513,7 @@
         "castShadow": true,
         "indexCount": 576,
         "meshIndex": 7,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 216,
         "visible": true
       },
@@ -544,7 +544,7 @@
         "castShadow": true,
         "indexCount": 1392,
         "meshIndex": 8,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 456,
         "visible": true
       },
@@ -575,7 +575,7 @@
         "castShadow": true,
         "indexCount": 456,
         "meshIndex": 9,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 149,
         "visible": true
       },
@@ -606,7 +606,7 @@
         "castShadow": true,
         "indexCount": 360,
         "meshIndex": 10,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 121,
         "visible": true
       },
@@ -637,7 +637,7 @@
         "castShadow": true,
         "indexCount": 2340,
         "meshIndex": 11,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 553,
         "visible": true
       },
@@ -668,7 +668,7 @@
         "castShadow": true,
         "indexCount": 1344,
         "meshIndex": 12,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 609,
         "visible": true
       },
@@ -699,7 +699,7 @@
         "castShadow": true,
         "indexCount": 936,
         "meshIndex": 13,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 298,
         "visible": true
       },
@@ -730,7 +730,7 @@
         "castShadow": true,
         "indexCount": 4632,
         "meshIndex": 14,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1034,
         "visible": true
       },
@@ -761,7 +761,7 @@
         "castShadow": true,
         "indexCount": 576,
         "meshIndex": 15,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 113,
         "visible": true
       },
@@ -792,7 +792,7 @@
         "castShadow": true,
         "indexCount": 4980,
         "meshIndex": 16,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1304,
         "visible": true
       },
@@ -823,7 +823,7 @@
         "castShadow": true,
         "indexCount": 20436,
         "meshIndex": 17,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 6254,
         "visible": true
       },
@@ -854,7 +854,7 @@
         "castShadow": true,
         "indexCount": 13104,
         "meshIndex": 18,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 3992,
         "visible": true
       },
@@ -885,7 +885,7 @@
         "castShadow": true,
         "indexCount": 4896,
         "meshIndex": 19,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 904,
         "visible": true
       },
@@ -916,7 +916,7 @@
         "castShadow": true,
         "indexCount": 900,
         "meshIndex": 20,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 246,
         "visible": true
       },
@@ -947,7 +947,7 @@
         "castShadow": true,
         "indexCount": 5496,
         "meshIndex": 21,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1894,
         "visible": true
       },
@@ -978,7 +978,7 @@
         "castShadow": true,
         "indexCount": 900,
         "meshIndex": 22,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 240,
         "visible": true
       },
@@ -1009,7 +1009,7 @@
         "castShadow": true,
         "indexCount": 612,
         "meshIndex": 23,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 174,
         "visible": true
       },
@@ -1040,7 +1040,7 @@
         "castShadow": true,
         "indexCount": 612,
         "meshIndex": 24,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 138,
         "visible": true
       },
@@ -1071,7 +1071,7 @@
         "castShadow": true,
         "indexCount": 612,
         "meshIndex": 25,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 138,
         "visible": true
       },
@@ -1102,7 +1102,7 @@
         "castShadow": true,
         "indexCount": 456,
         "meshIndex": 26,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 106,
         "visible": true
       },
@@ -1133,7 +1133,7 @@
         "castShadow": true,
         "indexCount": 1020,
         "meshIndex": 27,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 288,
         "visible": true
       },
@@ -1164,7 +1164,7 @@
         "castShadow": true,
         "indexCount": 540,
         "meshIndex": 28,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 131,
         "visible": true
       },
@@ -1195,7 +1195,7 @@
         "castShadow": true,
         "indexCount": 720,
         "meshIndex": 29,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 177,
         "visible": true
       },
@@ -1226,7 +1226,7 @@
         "castShadow": true,
         "indexCount": 3672,
         "meshIndex": 30,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 708,
         "visible": true
       },
@@ -1257,7 +1257,7 @@
         "castShadow": true,
         "indexCount": 10704,
         "meshIndex": 31,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 2494,
         "visible": true
       },
@@ -1288,7 +1288,7 @@
         "castShadow": true,
         "indexCount": 2658,
         "meshIndex": 32,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 498,
         "visible": true
       },
@@ -1319,7 +1319,7 @@
         "castShadow": true,
         "indexCount": 294,
         "meshIndex": 33,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 87,
         "visible": true
       },
@@ -1350,7 +1350,7 @@
         "castShadow": true,
         "indexCount": 294,
         "meshIndex": 34,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 87,
         "visible": true
       },
@@ -1381,7 +1381,7 @@
         "castShadow": true,
         "indexCount": 294,
         "meshIndex": 35,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 87,
         "visible": true
       },
@@ -1412,7 +1412,7 @@
         "castShadow": true,
         "indexCount": 294,
         "meshIndex": 36,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 87,
         "visible": true
       },
@@ -1443,7 +1443,7 @@
         "castShadow": true,
         "indexCount": 1512,
         "meshIndex": 37,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 308,
         "visible": true
       },
@@ -1474,7 +1474,7 @@
         "castShadow": true,
         "indexCount": 4536,
         "meshIndex": 38,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 900,
         "visible": true
       },
@@ -1505,7 +1505,7 @@
         "castShadow": true,
         "indexCount": 3732,
         "meshIndex": 39,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 732,
         "visible": true
       },
@@ -1536,7 +1536,7 @@
         "castShadow": true,
         "indexCount": 7908,
         "meshIndex": 40,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1388,
         "visible": true
       },
@@ -1567,7 +1567,7 @@
         "castShadow": true,
         "indexCount": 4716,
         "meshIndex": 41,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 846,
         "visible": true
       },
@@ -1598,7 +1598,7 @@
         "castShadow": true,
         "indexCount": 870,
         "meshIndex": 42,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 172,
         "visible": true
       },
@@ -1629,7 +1629,7 @@
         "castShadow": true,
         "indexCount": 1728,
         "meshIndex": 43,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 350,
         "visible": true
       },
@@ -1660,7 +1660,7 @@
         "castShadow": true,
         "indexCount": 2304,
         "meshIndex": 44,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 455,
         "visible": true
       },
@@ -1691,7 +1691,7 @@
         "castShadow": true,
         "indexCount": 2640,
         "meshIndex": 45,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 516,
         "visible": true
       },
@@ -1722,7 +1722,7 @@
         "castShadow": true,
         "indexCount": 2880,
         "meshIndex": 46,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 528,
         "visible": true
       },
@@ -1753,7 +1753,7 @@
         "castShadow": true,
         "indexCount": 12192,
         "meshIndex": 47,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 2089,
         "visible": true
       },
@@ -1784,7 +1784,7 @@
         "castShadow": true,
         "indexCount": 1128,
         "meshIndex": 48,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 197,
         "visible": true
       },
@@ -1815,7 +1815,7 @@
         "castShadow": true,
         "indexCount": 672,
         "meshIndex": 49,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 129,
         "visible": true
       },
@@ -1846,7 +1846,7 @@
         "castShadow": true,
         "indexCount": 1512,
         "meshIndex": 50,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 614,
         "visible": true
       },
@@ -1877,7 +1877,7 @@
         "castShadow": true,
         "indexCount": 1152,
         "meshIndex": 51,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 209,
         "visible": true
       },
@@ -1908,7 +1908,7 @@
         "castShadow": true,
         "indexCount": 16482,
         "meshIndex": 52,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 5448,
         "visible": true
       },
@@ -1939,7 +1939,7 @@
         "castShadow": true,
         "indexCount": 1512,
         "meshIndex": 53,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 614,
         "visible": true
       },
@@ -1970,7 +1970,7 @@
         "castShadow": true,
         "indexCount": 1920,
         "meshIndex": 54,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 420,
         "visible": true
       },
@@ -2001,7 +2001,7 @@
         "castShadow": true,
         "indexCount": 1776,
         "meshIndex": 55,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 434,
         "visible": true
       },
@@ -2032,7 +2032,7 @@
         "castShadow": true,
         "indexCount": 396,
         "meshIndex": 56,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 98,
         "visible": true
       },
@@ -2063,7 +2063,7 @@
         "castShadow": true,
         "indexCount": 1248,
         "meshIndex": 57,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 238,
         "visible": true
       },
@@ -2094,7 +2094,7 @@
         "castShadow": true,
         "indexCount": 552,
         "meshIndex": 58,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 181,
         "visible": true
       },
@@ -2125,7 +2125,7 @@
         "castShadow": true,
         "indexCount": 45936,
         "meshIndex": 59,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 10935,
         "visible": true
       },
@@ -2156,7 +2156,7 @@
         "castShadow": true,
         "indexCount": 5448,
         "meshIndex": 60,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 3486,
         "visible": true
       },
@@ -2187,7 +2187,7 @@
         "castShadow": true,
         "indexCount": 7410,
         "meshIndex": 61,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 2743,
         "visible": true
       },
@@ -2218,7 +2218,7 @@
         "castShadow": true,
         "indexCount": 36,
         "meshIndex": 62,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 24,
         "visible": true
       },
@@ -2249,7 +2249,7 @@
         "castShadow": true,
         "indexCount": 6900,
         "meshIndex": 63,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 2525,
         "visible": true
       },
@@ -2280,7 +2280,7 @@
         "castShadow": true,
         "indexCount": 5760,
         "meshIndex": 64,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 996,
         "visible": true
       },
@@ -2311,7 +2311,7 @@
         "castShadow": true,
         "indexCount": 11646,
         "meshIndex": 65,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 5000,
         "visible": true
       },
@@ -2342,7 +2342,7 @@
         "castShadow": true,
         "indexCount": 2400,
         "meshIndex": 66,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 406,
         "visible": true
       },
@@ -2373,7 +2373,7 @@
         "castShadow": true,
         "indexCount": 36,
         "meshIndex": 67,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 16,
         "visible": true
       },
@@ -2404,7 +2404,7 @@
         "castShadow": true,
         "indexCount": 1944,
         "meshIndex": 68,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 361,
         "visible": true
       },
@@ -2435,7 +2435,7 @@
         "castShadow": true,
         "indexCount": 6822,
         "meshIndex": 69,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1248,
         "visible": true
       },
@@ -2466,7 +2466,7 @@
         "castShadow": true,
         "indexCount": 14490,
         "meshIndex": 70,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 2520,
         "visible": true
       },
@@ -2497,7 +2497,7 @@
         "castShadow": true,
         "indexCount": 1944,
         "meshIndex": 71,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 361,
         "visible": true
       },
@@ -2528,7 +2528,7 @@
         "castShadow": true,
         "indexCount": 5832,
         "meshIndex": 72,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1083,
         "visible": true
       },
@@ -2559,7 +2559,7 @@
         "castShadow": true,
         "indexCount": 7776,
         "meshIndex": 73,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1444,
         "visible": true
       },
@@ -2590,7 +2590,7 @@
         "castShadow": true,
         "indexCount": 7776,
         "meshIndex": 74,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1444,
         "visible": true
       },
@@ -2621,7 +2621,7 @@
         "castShadow": true,
         "indexCount": 5832,
         "meshIndex": 75,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1083,
         "visible": true
       },
@@ -2652,7 +2652,7 @@
         "castShadow": true,
         "indexCount": 3888,
         "meshIndex": 76,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 722,
         "visible": true
       },
@@ -2683,7 +2683,7 @@
         "castShadow": true,
         "indexCount": 1944,
         "meshIndex": 77,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 361,
         "visible": true
       },
@@ -2714,7 +2714,7 @@
         "castShadow": true,
         "indexCount": 1386,
         "meshIndex": 78,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 752,
         "visible": true
       },
@@ -2745,7 +2745,7 @@
         "castShadow": true,
         "indexCount": 45588,
         "meshIndex": 79,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 8340,
         "visible": true
       },
@@ -2776,7 +2776,7 @@
         "castShadow": true,
         "indexCount": 13662,
         "meshIndex": 80,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 2492,
         "visible": true
       },
@@ -2807,7 +2807,7 @@
         "castShadow": true,
         "indexCount": 7848,
         "meshIndex": 81,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 3812,
         "visible": true
       },
@@ -2838,7 +2838,7 @@
         "castShadow": true,
         "indexCount": 990,
         "meshIndex": 82,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 648,
         "visible": true
       },
@@ -2869,7 +2869,7 @@
         "castShadow": true,
         "indexCount": 111282,
         "meshIndex": 83,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 20662,
         "visible": true
       },
@@ -2900,7 +2900,7 @@
         "castShadow": true,
         "indexCount": 6,
         "meshIndex": 84,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 4,
         "visible": true
       },
@@ -2931,7 +2931,7 @@
         "castShadow": true,
         "indexCount": 336,
         "meshIndex": 85,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 194,
         "visible": true
       },
@@ -2962,7 +2962,7 @@
         "castShadow": true,
         "indexCount": 6,
         "meshIndex": 86,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 4,
         "visible": true
       },
@@ -2993,7 +2993,7 @@
         "castShadow": true,
         "indexCount": 18,
         "meshIndex": 87,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 12,
         "visible": true
       },
@@ -3024,7 +3024,7 @@
         "castShadow": true,
         "indexCount": 12960,
         "meshIndex": 88,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 4408,
         "visible": true
       },
@@ -3055,7 +3055,7 @@
         "castShadow": true,
         "indexCount": 81984,
         "meshIndex": 89,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 21344,
         "visible": true
       },
@@ -3086,7 +3086,7 @@
         "castShadow": true,
         "indexCount": 61632,
         "meshIndex": 90,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 14514,
         "visible": true
       },
@@ -3117,7 +3117,7 @@
         "castShadow": true,
         "indexCount": 3600,
         "meshIndex": 91,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 650,
         "visible": true
       },
@@ -3148,7 +3148,7 @@
         "castShadow": true,
         "indexCount": 6,
         "meshIndex": 92,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 4,
         "visible": true
       },
@@ -3179,7 +3179,7 @@
         "castShadow": true,
         "indexCount": 2550,
         "meshIndex": 93,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 930,
         "visible": true
       },
@@ -3210,7 +3210,7 @@
         "castShadow": true,
         "indexCount": 3456,
         "meshIndex": 94,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 625,
         "visible": true
       },
@@ -3241,7 +3241,7 @@
         "castShadow": true,
         "indexCount": 60,
         "meshIndex": 95,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 32,
         "visible": true
       },
@@ -3272,7 +3272,7 @@
         "castShadow": true,
         "indexCount": 5202,
         "meshIndex": 96,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1170,
         "visible": true
       },
@@ -3303,7 +3303,7 @@
         "castShadow": true,
         "indexCount": 2112,
         "meshIndex": 97,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1076,
         "visible": true
       },
@@ -3334,7 +3334,7 @@
         "castShadow": true,
         "indexCount": 1248,
         "meshIndex": 98,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 604,
         "visible": true
       },
@@ -3365,7 +3365,7 @@
         "castShadow": true,
         "indexCount": 564,
         "meshIndex": 99,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 121,
         "visible": true
       },
@@ -3396,7 +3396,7 @@
         "castShadow": true,
         "indexCount": 564,
         "meshIndex": 100,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 122,
         "visible": true
       },
@@ -3427,7 +3427,7 @@
         "castShadow": true,
         "indexCount": 564,
         "meshIndex": 101,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 122,
         "visible": true
       },
@@ -3458,7 +3458,7 @@
         "castShadow": true,
         "indexCount": 564,
         "meshIndex": 102,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 122,
         "visible": true
       },
@@ -3489,7 +3489,7 @@
         "castShadow": true,
         "indexCount": 1224,
         "meshIndex": 103,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 234,
         "visible": true
       },
@@ -3520,7 +3520,7 @@
         "castShadow": true,
         "indexCount": 1224,
         "meshIndex": 104,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 234,
         "visible": true
       },
@@ -3551,7 +3551,7 @@
         "castShadow": true,
         "indexCount": 2592,
         "meshIndex": 105,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 494,
         "visible": true
       },
@@ -3582,7 +3582,7 @@
         "castShadow": true,
         "indexCount": 5496,
         "meshIndex": 106,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1074,
         "visible": true
       },
@@ -3613,7 +3613,7 @@
         "castShadow": true,
         "indexCount": 6576,
         "meshIndex": 107,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 1282,
         "visible": true
       },
@@ -3644,7 +3644,7 @@
         "castShadow": true,
         "indexCount": 2304,
         "meshIndex": 108,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 429,
         "visible": true
       },
@@ -3675,7 +3675,7 @@
         "castShadow": true,
         "indexCount": 1212,
         "meshIndex": 109,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 328,
         "visible": true
       },
@@ -3706,7 +3706,7 @@
         "castShadow": true,
         "indexCount": 24,
         "meshIndex": 110,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 16,
         "visible": true
       },
@@ -3737,7 +3737,7 @@
         "castShadow": true,
         "indexCount": 24,
         "meshIndex": 111,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 16,
         "visible": true
       },
@@ -3768,7 +3768,7 @@
         "castShadow": true,
         "indexCount": 1884,
         "meshIndex": 112,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 448,
         "visible": true
       },
@@ -3799,7 +3799,7 @@
         "castShadow": true,
         "indexCount": 24,
         "meshIndex": 113,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 16,
         "visible": true
       },
@@ -3830,7 +3830,7 @@
         "castShadow": true,
         "indexCount": 24,
         "meshIndex": 114,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 16,
         "visible": true
       },
@@ -3861,7 +3861,7 @@
         "castShadow": true,
         "indexCount": 630,
         "meshIndex": 115,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 116,
         "visible": true
       },
@@ -3892,7 +3892,7 @@
         "castShadow": true,
         "indexCount": 630,
         "meshIndex": 116,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 116,
         "visible": true
       },
@@ -3923,7 +3923,7 @@
         "castShadow": true,
         "indexCount": 912,
         "meshIndex": 117,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 204,
         "visible": true
       },
@@ -3954,7 +3954,7 @@
         "castShadow": true,
         "indexCount": 2304,
         "meshIndex": 118,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 530,
         "visible": true
       },
@@ -3985,7 +3985,7 @@
         "castShadow": true,
         "indexCount": 2592,
         "meshIndex": 119,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 618,
         "visible": true
       },
@@ -4016,7 +4016,7 @@
         "castShadow": true,
         "indexCount": 1248,
         "meshIndex": 120,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 253,
         "visible": true
       },
@@ -4047,7 +4047,7 @@
         "castShadow": true,
         "indexCount": 1248,
         "meshIndex": 121,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 253,
         "visible": true
       },
@@ -4078,7 +4078,7 @@
         "castShadow": true,
         "indexCount": 1248,
         "meshIndex": 122,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 253,
         "visible": true
       },
@@ -4109,7 +4109,7 @@
         "castShadow": true,
         "indexCount": 1248,
         "meshIndex": 123,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 253,
         "visible": true
       },
@@ -4140,7 +4140,7 @@
         "castShadow": true,
         "indexCount": 1932,
         "meshIndex": 124,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 427,
         "visible": true
       },
@@ -4171,7 +4171,7 @@
         "castShadow": true,
         "indexCount": 1932,
         "meshIndex": 125,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 466,
         "visible": true
       },
@@ -4202,7 +4202,7 @@
         "castShadow": true,
         "indexCount": 474,
         "meshIndex": 126,
-        "sourcePath": "E:/StrataEngine/Content/Models\\classroom.glb",
+        "sourcePath": "Content/Models\\classroom.glb",
         "vertexCount": 316,
         "visible": true
       },
@@ -4301,7 +4301,7 @@
         "castShadow": true,
         "indexCount": 147,
         "meshIndex": 0,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 143,
         "visible": true
       },
@@ -4332,7 +4332,7 @@
         "castShadow": true,
         "indexCount": 102,
         "meshIndex": 1,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 102,
         "visible": true
       },
@@ -4363,7 +4363,7 @@
         "castShadow": true,
         "indexCount": 1032,
         "meshIndex": 2,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 930,
         "visible": true
       },
@@ -4394,7 +4394,7 @@
         "castShadow": true,
         "indexCount": 9993,
         "meshIndex": 3,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7631,
         "visible": true
       },
@@ -4425,7 +4425,7 @@
         "castShadow": true,
         "indexCount": 10293,
         "meshIndex": 4,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9859,
         "visible": true
       },
@@ -4456,7 +4456,7 @@
         "castShadow": true,
         "indexCount": 12141,
         "meshIndex": 5,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9559,
         "visible": true
       },
@@ -4487,7 +4487,7 @@
         "castShadow": true,
         "indexCount": 10920,
         "meshIndex": 6,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9824,
         "visible": true
       },
@@ -4518,7 +4518,7 @@
         "castShadow": true,
         "indexCount": 13758,
         "meshIndex": 7,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9578,
         "visible": true
       },
@@ -4549,7 +4549,7 @@
         "castShadow": true,
         "indexCount": 12471,
         "meshIndex": 8,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9595,
         "visible": true
       },
@@ -4580,7 +4580,7 @@
         "castShadow": true,
         "indexCount": 11184,
         "meshIndex": 9,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7328,
         "visible": true
       },
@@ -4611,7 +4611,7 @@
         "castShadow": true,
         "indexCount": 13848,
         "meshIndex": 10,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 2936,
         "visible": true
       },
@@ -4642,7 +4642,7 @@
         "castShadow": true,
         "indexCount": 432,
         "meshIndex": 11,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 208,
         "visible": true
       },
@@ -4673,7 +4673,7 @@
         "castShadow": true,
         "indexCount": 8892,
         "meshIndex": 12,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8452,
         "visible": true
       },
@@ -4704,7 +4704,7 @@
         "castShadow": true,
         "indexCount": 5556,
         "meshIndex": 13,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 5280,
         "visible": true
       },
@@ -4735,7 +4735,7 @@
         "castShadow": true,
         "indexCount": 10614,
         "meshIndex": 14,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9360,
         "visible": true
       },
@@ -4766,7 +4766,7 @@
         "castShadow": true,
         "indexCount": 8988,
         "meshIndex": 15,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8138,
         "visible": true
       },
@@ -4797,7 +4797,7 @@
         "castShadow": true,
         "indexCount": 12132,
         "meshIndex": 16,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9796,
         "visible": true
       },
@@ -4828,7 +4828,7 @@
         "castShadow": true,
         "indexCount": 9744,
         "meshIndex": 17,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8484,
         "visible": true
       },
@@ -4859,7 +4859,7 @@
         "castShadow": true,
         "indexCount": 10578,
         "meshIndex": 18,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9974,
         "visible": true
       },
@@ -4890,7 +4890,7 @@
         "castShadow": true,
         "indexCount": 8535,
         "meshIndex": 19,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7833,
         "visible": true
       },
@@ -4921,7 +4921,7 @@
         "castShadow": true,
         "indexCount": 14466,
         "meshIndex": 20,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 14094,
         "visible": true
       },
@@ -4952,7 +4952,7 @@
         "castShadow": true,
         "indexCount": 5979,
         "meshIndex": 21,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 4590,
         "visible": true
       },
@@ -4983,7 +4983,7 @@
         "castShadow": true,
         "indexCount": 10260,
         "meshIndex": 22,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9906,
         "visible": true
       },
@@ -5014,7 +5014,7 @@
         "castShadow": true,
         "indexCount": 9663,
         "meshIndex": 23,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9565,
         "visible": true
       },
@@ -5045,7 +5045,7 @@
         "castShadow": true,
         "indexCount": 8196,
         "meshIndex": 24,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8108,
         "visible": true
       },
@@ -5076,7 +5076,7 @@
         "castShadow": true,
         "indexCount": 6405,
         "meshIndex": 25,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 6283,
         "visible": true
       },
@@ -5107,7 +5107,7 @@
         "castShadow": true,
         "indexCount": 10422,
         "meshIndex": 26,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 10180,
         "visible": true
       },
@@ -5138,7 +5138,7 @@
         "castShadow": true,
         "indexCount": 4308,
         "meshIndex": 27,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 4208,
         "visible": true
       },
@@ -5169,7 +5169,7 @@
         "castShadow": true,
         "indexCount": 10422,
         "meshIndex": 28,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 10180,
         "visible": true
       },
@@ -5200,7 +5200,7 @@
         "castShadow": true,
         "indexCount": 7878,
         "meshIndex": 29,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7622,
         "visible": true
       },
@@ -5231,7 +5231,7 @@
         "castShadow": true,
         "indexCount": 9513,
         "meshIndex": 30,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9449,
         "visible": true
       },
@@ -5262,7 +5262,7 @@
         "castShadow": true,
         "indexCount": 7626,
         "meshIndex": 31,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7481,
         "visible": true
       },
@@ -5293,7 +5293,7 @@
         "castShadow": true,
         "indexCount": 3639,
         "meshIndex": 32,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 3635,
         "visible": true
       },
@@ -5324,7 +5324,7 @@
         "castShadow": true,
         "indexCount": 14292,
         "meshIndex": 33,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 14204,
         "visible": true
       },
@@ -5355,7 +5355,7 @@
         "castShadow": true,
         "indexCount": 9105,
         "meshIndex": 34,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8922,
         "visible": true
       },
@@ -5386,7 +5386,7 @@
         "castShadow": true,
         "indexCount": 5649,
         "meshIndex": 35,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 5545,
         "visible": true
       },
@@ -5417,7 +5417,7 @@
         "castShadow": true,
         "indexCount": 7626,
         "meshIndex": 36,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7534,
         "visible": true
       },
@@ -5448,7 +5448,7 @@
         "castShadow": true,
         "indexCount": 19914,
         "meshIndex": 37,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 19854,
         "visible": true
       },
@@ -5479,7 +5479,7 @@
         "castShadow": true,
         "indexCount": 10491,
         "meshIndex": 38,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9946,
         "visible": true
       },
@@ -5510,7 +5510,7 @@
         "castShadow": true,
         "indexCount": 3303,
         "meshIndex": 39,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 3045,
         "visible": true
       },
@@ -5541,7 +5541,7 @@
         "castShadow": true,
         "indexCount": 12585,
         "meshIndex": 40,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 12350,
         "visible": true
       },
@@ -5572,7 +5572,7 @@
         "castShadow": true,
         "indexCount": 12585,
         "meshIndex": 41,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 12350,
         "visible": true
       },
@@ -5603,7 +5603,7 @@
         "castShadow": true,
         "indexCount": 12585,
         "meshIndex": 42,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 12350,
         "visible": true
       },
@@ -5634,7 +5634,7 @@
         "castShadow": true,
         "indexCount": 12585,
         "meshIndex": 43,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 12350,
         "visible": true
       },
@@ -5665,7 +5665,7 @@
         "castShadow": true,
         "indexCount": 6939,
         "meshIndex": 44,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 4875,
         "visible": true
       },
@@ -5696,7 +5696,7 @@
         "castShadow": true,
         "indexCount": 12996,
         "meshIndex": 45,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 3657,
         "visible": true
       },
@@ -5727,7 +5727,7 @@
         "castShadow": true,
         "indexCount": 11490,
         "meshIndex": 46,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 11382,
         "visible": true
       },
@@ -5758,7 +5758,7 @@
         "castShadow": true,
         "indexCount": 2571,
         "meshIndex": 47,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 2335,
         "visible": true
       },
@@ -5789,7 +5789,7 @@
         "castShadow": true,
         "indexCount": 9681,
         "meshIndex": 48,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9665,
         "visible": true
       },
@@ -5820,7 +5820,7 @@
         "castShadow": true,
         "indexCount": 9717,
         "meshIndex": 49,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9611,
         "visible": true
       },
@@ -5851,7 +5851,7 @@
         "castShadow": true,
         "indexCount": 10086,
         "meshIndex": 50,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9882,
         "visible": true
       },
@@ -5882,7 +5882,7 @@
         "castShadow": true,
         "indexCount": 9969,
         "meshIndex": 51,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9655,
         "visible": true
       },
@@ -5913,7 +5913,7 @@
         "castShadow": true,
         "indexCount": 10290,
         "meshIndex": 52,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9894,
         "visible": true
       },
@@ -5944,7 +5944,7 @@
         "castShadow": true,
         "indexCount": 9477,
         "meshIndex": 53,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9031,
         "visible": true
       },
@@ -5975,7 +5975,7 @@
         "castShadow": true,
         "indexCount": 10611,
         "meshIndex": 54,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9891,
         "visible": true
       },
@@ -6052,7 +6052,7 @@
         "castShadow": true,
         "indexCount": 9081,
         "meshIndex": 55,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8616,
         "visible": true
       },
@@ -6083,7 +6083,7 @@
         "castShadow": true,
         "indexCount": 9885,
         "meshIndex": 56,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9288,
         "visible": true
       },
@@ -6114,7 +6114,7 @@
         "castShadow": true,
         "indexCount": 7890,
         "meshIndex": 57,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7280,
         "visible": true
       },
@@ -6145,7 +6145,7 @@
         "castShadow": true,
         "indexCount": 6261,
         "meshIndex": 58,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 6019,
         "visible": true
       },
@@ -6176,7 +6176,7 @@
         "castShadow": true,
         "indexCount": 14580,
         "meshIndex": 59,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 14401,
         "visible": true
       },
@@ -6207,7 +6207,7 @@
         "castShadow": true,
         "indexCount": 20295,
         "meshIndex": 60,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 19924,
         "visible": true
       },
@@ -6238,7 +6238,7 @@
         "castShadow": true,
         "indexCount": 330,
         "meshIndex": 61,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 262,
         "visible": true
       },
@@ -6315,7 +6315,7 @@
         "castShadow": true,
         "indexCount": 4995,
         "meshIndex": 62,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 4265,
         "visible": true
       },
@@ -6392,7 +6392,7 @@
         "castShadow": true,
         "indexCount": 9987,
         "meshIndex": 63,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9899,
         "visible": true
       },
@@ -6469,7 +6469,7 @@
         "castShadow": true,
         "indexCount": 9522,
         "meshIndex": 64,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9353,
         "visible": true
       },
@@ -6546,7 +6546,7 @@
         "castShadow": true,
         "indexCount": 7617,
         "meshIndex": 65,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7539,
         "visible": true
       },
@@ -6577,7 +6577,7 @@
         "castShadow": true,
         "indexCount": 7665,
         "meshIndex": 66,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7443,
         "visible": true
       },
@@ -6608,7 +6608,7 @@
         "castShadow": true,
         "indexCount": 8811,
         "meshIndex": 67,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8654,
         "visible": true
       },
@@ -6639,7 +6639,7 @@
         "castShadow": true,
         "indexCount": 8064,
         "meshIndex": 68,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7970,
         "visible": true
       },
@@ -6670,7 +6670,7 @@
         "castShadow": true,
         "indexCount": 5685,
         "meshIndex": 69,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 5435,
         "visible": true
       },
@@ -6701,7 +6701,7 @@
         "castShadow": true,
         "indexCount": 9033,
         "meshIndex": 70,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8687,
         "visible": true
       },
@@ -6732,7 +6732,7 @@
         "castShadow": true,
         "indexCount": 11202,
         "meshIndex": 71,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 11092,
         "visible": true
       },
@@ -6809,7 +6809,7 @@
         "castShadow": true,
         "indexCount": 14178,
         "meshIndex": 72,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 13846,
         "visible": true
       },
@@ -6840,7 +6840,7 @@
         "castShadow": true,
         "indexCount": 12852,
         "meshIndex": 73,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 12584,
         "visible": true
       },
@@ -6871,7 +6871,7 @@
         "castShadow": true,
         "indexCount": 14283,
         "meshIndex": 74,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 13943,
         "visible": true
       },
@@ -6902,7 +6902,7 @@
         "castShadow": true,
         "indexCount": 7536,
         "meshIndex": 75,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7112,
         "visible": true
       },
@@ -6933,7 +6933,7 @@
         "castShadow": true,
         "indexCount": 9396,
         "meshIndex": 76,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9112,
         "visible": true
       },
@@ -6964,7 +6964,7 @@
         "castShadow": true,
         "indexCount": 10443,
         "meshIndex": 77,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9944,
         "visible": true
       },
@@ -6995,7 +6995,7 @@
         "castShadow": true,
         "indexCount": 9381,
         "meshIndex": 78,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9333,
         "visible": true
       },
@@ -7026,7 +7026,7 @@
         "castShadow": true,
         "indexCount": 6444,
         "meshIndex": 79,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 6002,
         "visible": true
       },
@@ -7057,7 +7057,7 @@
         "castShadow": true,
         "indexCount": 10290,
         "meshIndex": 80,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9856,
         "visible": true
       },
@@ -7088,7 +7088,7 @@
         "castShadow": true,
         "indexCount": 10296,
         "meshIndex": 81,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9691,
         "visible": true
       },
@@ -7119,7 +7119,7 @@
         "castShadow": true,
         "indexCount": 9354,
         "meshIndex": 82,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7478,
         "visible": true
       },
@@ -7150,7 +7150,7 @@
         "castShadow": true,
         "indexCount": 8028,
         "meshIndex": 83,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7966,
         "visible": true
       },
@@ -7181,7 +7181,7 @@
         "castShadow": true,
         "indexCount": 4662,
         "meshIndex": 84,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 4598,
         "visible": true
       },
@@ -7212,7 +7212,7 @@
         "castShadow": true,
         "indexCount": 10101,
         "meshIndex": 85,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9791,
         "visible": true
       },
@@ -7243,7 +7243,7 @@
         "castShadow": true,
         "indexCount": 10848,
         "meshIndex": 86,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9618,
         "visible": true
       },
@@ -7274,7 +7274,7 @@
         "castShadow": true,
         "indexCount": 7932,
         "meshIndex": 87,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 7614,
         "visible": true
       },
@@ -7305,7 +7305,7 @@
         "castShadow": true,
         "indexCount": 10416,
         "meshIndex": 88,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9820,
         "visible": true
       },
@@ -7336,7 +7336,7 @@
         "castShadow": true,
         "indexCount": 9522,
         "meshIndex": 89,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9002,
         "visible": true
       },
@@ -7367,7 +7367,7 @@
         "castShadow": true,
         "indexCount": 10014,
         "meshIndex": 90,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9857,
         "visible": true
       },
@@ -7398,7 +7398,7 @@
         "castShadow": true,
         "indexCount": 9666,
         "meshIndex": 91,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9366,
         "visible": true
       },
@@ -7429,7 +7429,7 @@
         "castShadow": true,
         "indexCount": 10254,
         "meshIndex": 92,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9732,
         "visible": true
       },
@@ -7460,7 +7460,7 @@
         "castShadow": true,
         "indexCount": 3000,
         "meshIndex": 93,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 2566,
         "visible": true
       },
@@ -7491,7 +7491,7 @@
         "castShadow": true,
         "indexCount": 11175,
         "meshIndex": 94,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 10945,
         "visible": true
       },
@@ -7522,7 +7522,7 @@
         "castShadow": true,
         "indexCount": 10506,
         "meshIndex": 95,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9461,
         "visible": true
       },
@@ -7553,7 +7553,7 @@
         "castShadow": true,
         "indexCount": 9345,
         "meshIndex": 96,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8521,
         "visible": true
       },
@@ -7584,7 +7584,7 @@
         "castShadow": true,
         "indexCount": 10131,
         "meshIndex": 97,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9149,
         "visible": true
       },
@@ -7615,7 +7615,7 @@
         "castShadow": true,
         "indexCount": 7419,
         "meshIndex": 98,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 6789,
         "visible": true
       },
@@ -7646,7 +7646,7 @@
         "castShadow": true,
         "indexCount": 10386,
         "meshIndex": 99,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9564,
         "visible": true
       },
@@ -7677,7 +7677,7 @@
         "castShadow": true,
         "indexCount": 9918,
         "meshIndex": 100,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8394,
         "visible": true
       },
@@ -7708,7 +7708,7 @@
         "castShadow": true,
         "indexCount": 3561,
         "meshIndex": 101,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 3093,
         "visible": true
       },
@@ -7739,7 +7739,7 @@
         "castShadow": true,
         "indexCount": 10605,
         "meshIndex": 102,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 10026,
         "visible": true
       },
@@ -7770,7 +7770,7 @@
         "castShadow": true,
         "indexCount": 13563,
         "meshIndex": 103,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8997,
         "visible": true
       },
@@ -7801,7 +7801,7 @@
         "castShadow": true,
         "indexCount": 17202,
         "meshIndex": 104,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 14844,
         "visible": true
       },
@@ -7832,7 +7832,7 @@
         "castShadow": true,
         "indexCount": 17202,
         "meshIndex": 105,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 14844,
         "visible": true
       },
@@ -7863,7 +7863,7 @@
         "castShadow": true,
         "indexCount": 10683,
         "meshIndex": 106,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9951,
         "visible": true
       },
@@ -7894,7 +7894,7 @@
         "castShadow": true,
         "indexCount": 3534,
         "meshIndex": 107,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 2170,
         "visible": true
       },
@@ -7925,7 +7925,7 @@
         "castShadow": true,
         "indexCount": 3114,
         "meshIndex": 108,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 2811,
         "visible": true
       },
@@ -7956,7 +7956,7 @@
         "castShadow": true,
         "indexCount": 12876,
         "meshIndex": 109,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9980,
         "visible": true
       },
@@ -7987,7 +7987,7 @@
         "castShadow": true,
         "indexCount": 12849,
         "meshIndex": 110,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9987,
         "visible": true
       },
@@ -8018,7 +8018,7 @@
         "castShadow": true,
         "indexCount": 12837,
         "meshIndex": 111,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9945,
         "visible": true
       },
@@ -8049,7 +8049,7 @@
         "castShadow": true,
         "indexCount": 12867,
         "meshIndex": 112,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9985,
         "visible": true
       },
@@ -8080,7 +8080,7 @@
         "castShadow": true,
         "indexCount": 12894,
         "meshIndex": 113,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9984,
         "visible": true
       },
@@ -8111,7 +8111,7 @@
         "castShadow": true,
         "indexCount": 12816,
         "meshIndex": 114,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9946,
         "visible": true
       },
@@ -8142,7 +8142,7 @@
         "castShadow": true,
         "indexCount": 12885,
         "meshIndex": 115,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9995,
         "visible": true
       },
@@ -8173,7 +8173,7 @@
         "castShadow": true,
         "indexCount": 12885,
         "meshIndex": 116,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9999,
         "visible": true
       },
@@ -8204,7 +8204,7 @@
         "castShadow": true,
         "indexCount": 12945,
         "meshIndex": 117,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9989,
         "visible": true
       },
@@ -8235,7 +8235,7 @@
         "castShadow": true,
         "indexCount": 12978,
         "meshIndex": 118,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9988,
         "visible": true
       },
@@ -8266,7 +8266,7 @@
         "castShadow": true,
         "indexCount": 14094,
         "meshIndex": 119,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9982,
         "visible": true
       },
@@ -8297,7 +8297,7 @@
         "castShadow": true,
         "indexCount": 14616,
         "meshIndex": 120,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9960,
         "visible": true
       },
@@ -8328,7 +8328,7 @@
         "castShadow": true,
         "indexCount": 14616,
         "meshIndex": 121,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9954,
         "visible": true
       },
@@ -8359,7 +8359,7 @@
         "castShadow": true,
         "indexCount": 14616,
         "meshIndex": 122,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9964,
         "visible": true
       },
@@ -8390,7 +8390,7 @@
         "castShadow": true,
         "indexCount": 9576,
         "meshIndex": 123,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 6532,
         "visible": true
       },
@@ -8421,7 +8421,7 @@
         "castShadow": true,
         "indexCount": 14292,
         "meshIndex": 124,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9562,
         "visible": true
       },
@@ -8452,7 +8452,7 @@
         "castShadow": true,
         "indexCount": 14292,
         "meshIndex": 125,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9562,
         "visible": true
       },
@@ -8483,7 +8483,7 @@
         "castShadow": true,
         "indexCount": 12426,
         "meshIndex": 126,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8081,
         "visible": true
       },
@@ -8514,7 +8514,7 @@
         "castShadow": true,
         "indexCount": 3456,
         "meshIndex": 127,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 1744,
         "visible": true
       },
@@ -8545,7 +8545,7 @@
         "castShadow": true,
         "indexCount": 2280,
         "meshIndex": 128,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 1388,
         "visible": true
       },
@@ -8576,7 +8576,7 @@
         "castShadow": true,
         "indexCount": 2820,
         "meshIndex": 129,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 2712,
         "visible": true
       },
@@ -8607,7 +8607,7 @@
         "castShadow": true,
         "indexCount": 588,
         "meshIndex": 130,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 218,
         "visible": true
       },
@@ -8638,7 +8638,7 @@
         "castShadow": true,
         "indexCount": 1548,
         "meshIndex": 131,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 788,
         "visible": true
       },
@@ -8669,7 +8669,7 @@
         "castShadow": true,
         "indexCount": 2274,
         "meshIndex": 132,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 1448,
         "visible": true
       },
@@ -8700,7 +8700,7 @@
         "castShadow": true,
         "indexCount": 9192,
         "meshIndex": 133,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9172,
         "visible": true
       },
@@ -8731,7 +8731,7 @@
         "castShadow": true,
         "indexCount": 9600,
         "meshIndex": 134,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9368,
         "visible": true
       },
@@ -8762,7 +8762,7 @@
         "castShadow": true,
         "indexCount": 8193,
         "meshIndex": 135,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 6429,
         "visible": true
       },
@@ -8793,7 +8793,7 @@
         "castShadow": true,
         "indexCount": 10650,
         "meshIndex": 136,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9966,
         "visible": true
       },
@@ -8824,7 +8824,7 @@
         "castShadow": true,
         "indexCount": 3534,
         "meshIndex": 137,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 3094,
         "visible": true
       },
@@ -8855,7 +8855,7 @@
         "castShadow": true,
         "indexCount": 9012,
         "meshIndex": 138,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8830,
         "visible": true
       },
@@ -8886,7 +8886,7 @@
         "castShadow": true,
         "indexCount": 7290,
         "meshIndex": 139,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 6956,
         "visible": true
       },
@@ -8917,7 +8917,7 @@
         "castShadow": true,
         "indexCount": 9024,
         "meshIndex": 140,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 8892,
         "visible": true
       },
@@ -8948,7 +8948,7 @@
         "castShadow": true,
         "indexCount": 7272,
         "meshIndex": 141,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 6936,
         "visible": true
       },
@@ -8979,7 +8979,7 @@
         "castShadow": true,
         "indexCount": 10350,
         "meshIndex": 142,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9894,
         "visible": true
       },
@@ -9010,7 +9010,7 @@
         "castShadow": true,
         "indexCount": 13581,
         "meshIndex": 143,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 9611,
         "visible": true
       },
@@ -9041,7 +9041,7 @@
         "castShadow": true,
         "indexCount": 3432,
         "meshIndex": 144,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 2176,
         "visible": true
       },
@@ -9072,7 +9072,7 @@
         "castShadow": true,
         "indexCount": 6690,
         "meshIndex": 145,
-        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "sourcePath": "Content/Models\\scene.gltf",
         "vertexCount": 6514,
         "visible": true
       },
@@ -9125,7 +9125,7 @@
         "castShadow": true,
         "indexCount": 6,
         "meshIndex": 0,
-        "sourcePath": "E:/StrataEngine/Content/Models\\umilae2n_tier_1.gltf",
+        "sourcePath": "Content/Models\\umilae2n_tier_1.gltf",
         "vertexCount": 4,
         "visible": true
       },

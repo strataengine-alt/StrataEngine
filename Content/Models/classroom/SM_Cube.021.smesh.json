@@ -13,6 +13,6 @@
   "format": "StrataStaticMesh",
   "meshIndex": 22,
   "name": "SM_Cube.021",
-  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "sourceModelPath": "Content\\Models\\classroom.glb",
   "version": 1
 }

@@ -13,6 +13,6 @@
   "format": "StrataStaticMesh",
   "meshIndex": 15,
   "name": "SM_Cylinder04.006_1",
-  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "sourceModelPath": "Content\\Models\\classroom.glb",
   "version": 1
 }

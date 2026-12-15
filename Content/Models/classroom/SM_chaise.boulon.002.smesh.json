@@ -13,6 +13,6 @@
   "format": "StrataStaticMesh",
   "meshIndex": 126,
   "name": "SM_chaise.boulon.002",
-  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "sourceModelPath": "Content\\Models\\classroom.glb",
   "version": 1
 }

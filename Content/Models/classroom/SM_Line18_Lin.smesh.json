@@ -13,6 +13,6 @@
   "format": "StrataStaticMesh",
   "meshIndex": 37,
   "name": "SM_Line18_Lin",
-  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "sourceModelPath": "Content\\Models\\classroom.glb",
   "version": 1
 }

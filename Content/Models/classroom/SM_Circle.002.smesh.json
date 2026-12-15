@@ -13,6 +13,6 @@
   "format": "StrataStaticMesh",
   "meshIndex": 19,
   "name": "SM_Circle.002",
-  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "sourceModelPath": "Content\\Models\\classroom.glb",
   "version": 1
 }

@@ -13,6 +13,6 @@
   "format": "StrataStaticMesh",
   "meshIndex": 38,
   "name": "SM_Loft01",
-  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "sourceModelPath": "Content\\Models\\classroom.glb",
   "version": 1
 }

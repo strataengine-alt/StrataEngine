@@ -4,6 +4,7 @@
 #include "Assets/MaterialAssetManager.hpp"
 #include "Assets/StaticMeshCache.hpp"
 #include "Assets/StrataPackager.hpp"
+#include "Assets/StrataWebExporter.hpp"
 #include "Core/ConstructAsset.hpp"
 #include "Core/PathResolver.hpp"
 #include "Gameplay/NodeCodeCompiler.hpp"
@@ -1516,6 +1517,7 @@ void EditorContext::Render() noexcept {
     }
 
     bool openPackageGamePopup = false;
+    bool openWebGpuExportPopup = false;
 
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
@@ -1546,6 +1548,7 @@ void EditorContext::Render() noexcept {
             ImGui::Separator();
             if (ImGui::MenuItem("Import Model (.glb / .gltf)..."))      ImportModelInteractive();
             if (ImGui::MenuItem("Package Game (.exe)..."))              openPackageGamePopup = true;
+            if (ImGui::MenuItem("Export to Web (WebGPU)..."))           openWebGpuExportPopup = true;
             ImGui::Separator();
             if (ImGui::MenuItem("Reset Default Scene"))                 s_impl->resetSceneRequested = true;
             ImGui::EndMenu();
@@ -1718,6 +1721,29 @@ void EditorContext::Render() noexcept {
     }
 
     // Modal: Package Game (.exe) using StrataPackager + NodeCode -> StrataGameplayVM (.sbc) compiler
+    if (openWebGpuExportPopup) {
+        ImGui::OpenPopup("ExportWebGpuModal");
+    }
+    if (ImGui::BeginPopupModal("ExportWebGpuModal", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        static char s_webTitle[128] = "StrataWebGame";
+        static char s_webOutDir[260] = "E:/StrataEngine/Dist/StrataWebDemo";
+        ImGui::InputText("Game Title", s_webTitle, sizeof(s_webTitle));
+        ImGui::InputText("Output Folder", s_webOutDir, sizeof(s_webOutDir));
+        ImGui::TextDisabled("Generates index.html, strata_webgpu.js (WGSL), scene.strata.json & run_web_server.bat");
+        ImGui::Separator();
+        if (ImGui::Button("Export WebGPU Build", ImVec2(180, 0))) {
+            auto r = Assets::StrataWebExporter::ExportSceneToWebGPU(s_impl->registry, s_webOutDir, s_webTitle);
+            if (r.success) ConsolePanel::LogInfo("[WebGPU Export] " + r.message);
+            else           ConsolePanel::LogError("[WebGPU Export] " + r.message);
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel", ImVec2(100, 0))) {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+
     if (openPackageGamePopup) {
         ImGui::OpenPopup("PackageGameModal");
     }

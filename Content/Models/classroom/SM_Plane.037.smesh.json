@@ -13,6 +13,6 @@
   "format": "StrataStaticMesh",
   "meshIndex": 43,
   "name": "SM_Plane.037",
-  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "sourceModelPath": "Content\\Models\\classroom.glb",
   "version": 1
 }

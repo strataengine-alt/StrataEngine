@@ -13,6 +13,6 @@
   "format": "StrataStaticMesh",
   "meshIndex": 101,
   "name": "SM_ChamferCyl006.010",
-  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "sourceModelPath": "Content\\Models\\classroom.glb",
   "version": 1
 }
