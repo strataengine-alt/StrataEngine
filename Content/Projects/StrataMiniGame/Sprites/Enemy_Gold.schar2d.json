@@ -1,0 +1,32 @@
+﻿{
+    "version":  1,
+    "name":  "Enemy_Gold",
+    "animSourcePath":  "",
+    "animBlueprintPath":  "",
+    "flipbookPath":  "Content/Projects/StrataMiniGame/Sprites/Enemy.sflip.json",
+    "texturePath":  "Content/Projects/StrataMiniGame/Sprites/Skeleton/Skeleton_Walk.png",
+    "size":  [
+                 2.1,
+                 2.1
+             ],
+    "pivot":  [
+                  0.5,
+                  0.0
+              ],
+    "groundOffsetY":  0.0,
+    "alphaCutoff":  0.35,
+    "gridCols":  13,
+    "gridRows":  1,
+    "fps":  9.0,
+    "billboardMode":  1,
+    "pixelPerfect":  true,
+    "litPbr":  true,
+    "castShadow":  true,
+    "playbackRate":  1.0,
+    "tint":  [
+                 1.0,
+                 0.92,
+                 0.55,
+                 1.0
+             ]
+}

@@ -1,0 +1,18 @@
+{
+  "boundsMax": [
+    0.003206186695024371,
+    0.00047354717389680445,
+    0.0032491683959960938
+  ],
+  "boundsMin": [
+    -0.0032523649279028177,
+    -0.0005113325896672904,
+    -0.003213167190551758
+  ],
+  "defaultMaterialPath": "",
+  "format": "StrataStaticMesh",
+  "meshIndex": 126,
+  "name": "SM_chaise.boulon.002",
+  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "version": 1
+}

@@ -1,0 +1,117 @@
+﻿#pragma once
+
+#include "Core/ECS.hpp"
+#include "Editor/EditorContext.hpp"
+#include "EditorUI/panels/ConsolePanel.hpp"
+#include "Procedural/ProceduralTerrainAndPCG.hpp"
+
+#include <imgui.h>
+#include "EditorUI/core/EditableWidgets.hpp"
+#include <string>
+#include <vector>
+
+namespace StrataEngine {
+
+inline Procedural::TerrainConfig& GetGlobalTerrainConfig() noexcept {
+    static Procedural::TerrainConfig s_cfg{};
+    return s_cfg;
+}
+
+inline Procedural::PCGConfig& GetGlobalPCGConfig() noexcept {
+    static Procedural::PCGConfig s_cfg{};
+    return s_cfg;
+}
+
+class ProceduralPanel {
+public:
+    void Render() noexcept {
+        if (!ImGui::Begin("Terrain & Scatter")) {
+            ImGui::End();
+            return;
+        }
+
+        auto& terrainCfg_ = GetGlobalTerrainConfig();
+        auto& pcgCfg_     = GetGlobalPCGConfig();
+
+        ImGui::TextUnformatted("Fox-Strata v7 â€” Terreno Procedural (fBm)");
+        ImGui::Separator();
+
+        int res = static_cast<int>(terrainCfg_.gridResolution);
+        if (StrataUI::SliderInt("Resolution", &res, 16, 96)) {
+            terrainCfg_.gridResolution = static_cast<u32>(res);
+        }
+        ImGui::DragFloat("World Size (m)", &terrainCfg_.worldSize, 0.5f, 8.0f, 80.0f);
+        ImGui::DragFloat("Height Scale", &terrainCfg_.heightScale, 0.1f, 0.2f, 12.0f);
+        StrataUI::SliderFloat("Noise Frequency", &terrainCfg_.noiseFrequency, 0.04f, 0.60f);
+        int tSeed = static_cast<int>(terrainCfg_.seed);
+        if (ImGui::InputInt("Terrain Seed", &tSeed)) {
+            terrainCfg_.seed = static_cast<u32>(std::max(1, tSeed));
+        }
+
+        if (ImGui::Button("Generate Procedural Terrain")) {
+            if (auto* reg = EditorContext::GetRegistry()) {
+                EditorContext::PushUndoSnapshot();
+                ClearByTag(*reg, "Terrain");
+                auto e = Procedural::BuildProceduralTerrainEntity(*reg, terrainCfg_);
+                EditorContext::SetSelectedEntity(e);
+                ConsolePanel::LogInfo("[PCG] Terreno procedural generado (" +
+                                      std::to_string(terrainCfg_.gridResolution) + "x" +
+                                      std::to_string(terrainCfg_.gridResolution) + ").");
+            }
+        }
+
+        ImGui::Spacing();
+        ImGui::TextUnformatted("PCG Graph â€” Surface Sampler + Poisson Pruning");
+        ImGui::Separator();
+
+        int samples = static_cast<int>(pcgCfg_.candidateSamples);
+        if (StrataUI::SliderInt("Candidate Samples", &samples, 20, 500)) {
+            pcgCfg_.candidateSamples = static_cast<u32>(samples);
+        }
+        StrataUI::SliderFloat("Min Spacing (Poisson)", &pcgCfg_.minSpacing, 0.5f, 5.0f);
+        ImGui::DragFloat("Min Altitude", &pcgCfg_.minAltitude, 0.05f, -5.0f, 10.0f);
+        ImGui::DragFloat("Max Altitude", &pcgCfg_.maxAltitude, 0.05f, -5.0f, 15.0f);
+        StrataUI::SliderFloat("Max Slope (deg)", &pcgCfg_.maxSlopeDeg, 5.0f, 75.0f);
+        int pSeed = static_cast<int>(pcgCfg_.seed);
+        if (ImGui::InputInt("PCG Seed", &pSeed)) {
+            pcgCfg_.seed = static_cast<u32>(std::max(1, pSeed));
+        }
+
+        if (ImGui::Button("Run PCG Biome Scatter")) {
+            if (auto* reg = EditorContext::GetRegistry()) {
+                EditorContext::PushUndoSnapshot();
+                ClearByTag(*reg, "PCG");
+                u32 count = Procedural::ScatterPCGBiome(*reg, terrainCfg_, pcgCfg_);
+                lastSpawnedCount_ = count;
+                ConsolePanel::LogInfo("[PCG] Bioma generado: " + std::to_string(count) + " instancias (Poisson Pruning).");
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Clear PCG Props")) {
+            if (auto* reg = EditorContext::GetRegistry()) {
+                EditorContext::PushUndoSnapshot();
+                ClearByTag(*reg, "PCG");
+                lastSpawnedCount_ = 0;
+                ConsolePanel::LogInfo("[PCG] Props procedurales eliminados.");
+            }
+        }
+
+        ImGui::TextDisabled("Ultimas instancias PCG generadas: %u", lastSpawnedCount_);
+        ImGui::End();
+    }
+
+private:
+    static void ClearByTag(entt::registry& reg, const std::string& targetTag) {
+        std::vector<entt::entity> toDestroy;
+        for (auto [e, tag] : reg.view<TagComponent>().each()) {
+            if (tag.tag == targetTag) toDestroy.push_back(e);
+        }
+        for (auto e : toDestroy) {
+            if (reg.valid(e)) reg.destroy(e);
+        }
+    }
+
+    u32 lastSpawnedCount_ = 0;
+};
+
+} // namespace StrataEngine

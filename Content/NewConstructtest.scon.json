@@ -1,0 +1,172 @@
+{
+  "baseType": "Actor",
+  "components": [
+    {
+      "albedo": [
+        0.75,
+        0.7799999713897705,
+        0.8500000238418579
+      ],
+      "audioClipPath": "Content/Audio/sfx.wav",
+      "audioLoop": false,
+      "audioSpatial": true,
+      "audioVolume": 1.0,
+      "boxSize": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "capsuleHeight": 2.0,
+      "capsuleRadius": 0.5,
+      "castShadow": true,
+      "colliderCenter": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "colliderShape": 0,
+      "collision": {
+        "generateOverlapEvents": true,
+        "notifyRigidBodyCollision": true,
+        "objectChannel": 1,
+        "preset": 0,
+        "responses": {
+          "Interactable": 0,
+          "Pawn": 2,
+          "PhysicsBody": 2,
+          "Projectile": 2,
+          "Trigger": 1,
+          "Visibility": 2,
+          "WorldDynamic": 2,
+          "WorldStatic": 2
+        }
+      },
+      "friction": 0.5,
+      "id": "root_mesh",
+      "isKinematic": false,
+      "isStatic": false,
+      "lightColor": [
+        1.0,
+        0.9800000190734863,
+        0.9200000166893005
+      ],
+      "lightIntensity": 2.0,
+      "lightRadius": 8.0,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "localRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "localScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mass": 1.0,
+      "materialPath": "",
+      "meshPath": "",
+      "metallic": 0.10000000149011612,
+      "name": "StaticMesh",
+      "parentId": "",
+      "restitution": 0.0,
+      "roughness": 0.5,
+      "simulatePhysics": false,
+      "sphereRadius": 0.5,
+      "type": 1
+    },
+    {
+      "albedo": [
+        0.75,
+        0.7799999713897705,
+        0.8500000238418579
+      ],
+      "audioClipPath": "Content/Audio/sfx.wav",
+      "audioLoop": false,
+      "audioSpatial": true,
+      "audioVolume": 1.0,
+      "boxSize": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "capsuleHeight": 2.0,
+      "capsuleRadius": 0.5,
+      "castShadow": true,
+      "colliderCenter": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "colliderShape": 0,
+      "collision": {
+        "generateOverlapEvents": true,
+        "notifyRigidBodyCollision": true,
+        "objectChannel": 1,
+        "preset": 1,
+        "responses": {
+          "Interactable": 0,
+          "Pawn": 2,
+          "PhysicsBody": 2,
+          "Projectile": 2,
+          "Trigger": 1,
+          "Visibility": 2,
+          "WorldDynamic": 2,
+          "WorldStatic": 2
+        }
+      },
+      "friction": 0.5,
+      "id": "root_collider",
+      "isKinematic": false,
+      "isStatic": false,
+      "lightColor": [
+        1.0,
+        0.9800000190734863,
+        0.9200000166893005
+      ],
+      "lightIntensity": 2.0,
+      "lightRadius": 8.0,
+      "localPosition": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "localRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "localScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mass": 1.0,
+      "materialPath": "",
+      "meshPath": "",
+      "metallic": 0.10000000149011612,
+      "name": "BoxCollider",
+      "parentId": "root_mesh",
+      "restitution": 0.0,
+      "roughness": 0.5,
+      "simulatePhysics": false,
+      "sphereRadius": 0.5,
+      "type": 2
+    }
+  ],
+  "constructName": "NewConstructtest",
+  "embeddedNodeGraph": {},
+  "lifecycle": {
+    "autoStartNodeCode": true,
+    "initialLifeSpan": 0.0,
+    "startWithTickEnabled": true
+  },
+  "nodeCodeGraphPath": "",
+  "tags": [],
+  "variables": [],
+  "version": 1
+}

@@ -1,0 +1,1216 @@
+﻿{
+    "entities":  [
+                     {
+                         "id":  6291522,
+                         "locked":  false,
+                         "material":  {
+                                          "albedo":  [
+                                                         0.18000000715255737,
+                                                         0.8799999952316284,
+                                                         0.44999998807907104
+                                                     ],
+                                          "albedoMapPath":  "",
+                                          "ambientOcclusion":  1.0,
+                                          "anisotropy":  0.6499999761581421,
+                                          "anisotropyAngle":  0.0,
+                                          "blendMode":  0,
+                                          "clearcoatF0":  0.03999999910593033,
+                                          "clearcoatWeight":  0.8500000238418579,
+                                          "colorBrightness":  0.0,
+                                          "colorContrast":  1.0,
+                                          "colorGamma":  1.0,
+                                          "colorHueShift":  0.0,
+                                          "colorInvert":  0.0,
+                                          "colorSaturation":  1.0,
+                                          "colorTemperature":  0.0,
+                                          "colorTint":  0.0,
+                                          "emissive":  [
+                                                           0.15000000596046448,
+                                                           0.8500000238418579,
+                                                           0.4000000059604645
+                                                       ],
+                                          "emissiveIntensity":  0.8500000238418579,
+                                          "lobeModel":  0,
+                                          "materialAssetPath":  "",
+                                          "metallic":  0.10000000149011612,
+                                          "metallicRoughnessMapPath":  "",
+                                          "normalMapPath":  "",
+                                          "opacityMaskClip":  0.33329999446868896,
+                                          "porosity":  0.5,
+                                          "roughness":  0.5,
+                                          "secondaryRoughness":  0.25,
+                                          "shadingModel":  0,
+                                          "sheenColor":  [
+                                                             0.949999988079071,
+                                                             0.8999999761581421,
+                                                             0.8500000238418579
+                                                         ],
+                                          "specular":  0.5,
+                                          "twoSided":  false,
+                                          "uvOffset":  [
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "uvRotationDeg":  0.0,
+                                          "uvTiling":  [
+                                                           1.0,
+                                                           1.0
+                                                       ]
+                                      },
+                         "name":  "HealPad",
+                         "position":  [
+                                          0.0,
+                                          0.05000000074505806,
+                                          1.5
+                                      ],
+                         "rotation":  [
+                                          0.0,
+                                          0.0,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       2.4000000953674316,
+                                       0.10000000149011612,
+                                       2.4000000953674316
+                                   ],
+                         "tag":  "Trigger",
+                         "triggerVolume":  {
+                                               "damagePerSecond":  0.0,
+                                               "enabled":  true,
+                                               "halfExtents":  [
+                                                                   1.5,
+                                                                   1.5,
+                                                                   1.5
+                                                               ],
+                                               "healAmount":  35.0,
+                                               "instantDamage":  0.0,
+                                               "onEnterSignal":  "OnTriggerEnter",
+                                               "onExitSignal":  "OnTriggerExit",
+                                               "oneShot":  false,
+                                               "targetTag":  "Player"
+                                           },
+                         "visible":  true
+                     },
+                     {
+                         "id":  6291525,
+                         "light":  {
+                                       "castShadow":  true,
+                                       "color":  [
+                                                     1.0,
+                                                     0.949999988079071,
+                                                     0.8799999952316284
+                                                 ],
+                                       "intensity":  2.4000000953674316,
+                                       "radius":  60.0,
+                                       "spotAngle":  45.0,
+                                       "spotInnerAngle":  30.0,
+                                       "type":  2
+                                   },
+                         "locked":  false,
+                         "name":  "SunLight",
+                         "position":  [
+                                          8.0,
+                                          12.0,
+                                          6.0
+                                      ],
+                         "rotation":  [
+                                          -0.8500000238418579,
+                                          0.550000011920929,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       0.30000001192092896,
+                                       0.30000001192092896,
+                                       0.30000001192092896
+                                   ],
+                         "tag":  "Light",
+                         "visible":  true
+                     },
+                     {
+                         "aiAgent":  {
+                                         "attackCooldown":  1.2000000476837158,
+                                         "attackDamage":  15.0,
+                                         "attackRange":  2.0,
+                                         "behaviorPreset":  1,
+                                         "behaviorTreePath":  "",
+                                         "chaseSpeed":  5.0,
+                                         "enabled":  true,
+                                         "hearingRange":  6.0,
+                                         "loseTargetSec":  4.0,
+                                         "moveSpeed":  3.200000047683716,
+                                         "onAlertSignal":  "OnEnemyAlert",
+                                         "onAttackSignal":  "OnEnemyAttack",
+                                         "patrolRadius":  6.0,
+                                         "patrolWaitSec":  1.5,
+                                         "randomizeVariantOnSpawn":  true,
+                                         "sightFovDeg":  110.0,
+                                         "sightRange":  14.0,
+                                         "spriteVariantPool":  [
+
+                                                               ],
+                                         "stoppingDistance":  1.600000023841858,
+                                         "targetTag":  "Player"
+                                     },
+                         "health":  {
+                                        "currentHealth":  60.0,
+                                        "destroyOnDeath":  true,
+                                        "invulnerable":  false,
+                                        "maxHealth":  60.0,
+                                        "onDamageSignal":  "OnDamaged",
+                                        "onDeathSignal":  "OnDeath"
+                                    },
+                         "id":  6291530,
+                         "locked":  false,
+                         "material":  {
+                                          "albedo":  [
+                                                         0.949999988079071,
+                                                         0.44999998807907104,
+                                                         0.18000000715255737
+                                                     ],
+                                          "albedoMapPath":  "",
+                                          "ambientOcclusion":  1.0,
+                                          "anisotropy":  0.6499999761581421,
+                                          "anisotropyAngle":  0.0,
+                                          "blendMode":  0,
+                                          "clearcoatF0":  0.03999999910593033,
+                                          "clearcoatWeight":  0.8500000238418579,
+                                          "colorBrightness":  0.0,
+                                          "colorContrast":  1.0,
+                                          "colorGamma":  1.0,
+                                          "colorHueShift":  0.0,
+                                          "colorInvert":  0.0,
+                                          "colorSaturation":  1.0,
+                                          "colorTemperature":  0.0,
+                                          "colorTint":  0.0,
+                                          "emissive":  [
+                                                           0.0,
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "emissiveIntensity":  0.0,
+                                          "lobeModel":  0,
+                                          "materialAssetPath":  "",
+                                          "metallic":  0.3499999940395355,
+                                          "metallicRoughnessMapPath":  "",
+                                          "normalMapPath":  "",
+                                          "opacityMaskClip":  0.33329999446868896,
+                                          "porosity":  0.5,
+                                          "roughness":  0.3799999952316284,
+                                          "secondaryRoughness":  0.25,
+                                          "shadingModel":  0,
+                                          "sheenColor":  [
+                                                             0.949999988079071,
+                                                             0.8999999761581421,
+                                                             0.8500000238418579
+                                                         ],
+                                          "specular":  0.5,
+                                          "twoSided":  false,
+                                          "uvOffset":  [
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "uvRotationDeg":  0.0,
+                                          "uvTiling":  [
+                                                           1.0,
+                                                           1.0
+                                                       ]
+                                      },
+                         "name":  "Enemy_Sentinel_2",
+                         "position":  [
+                                          3.154832363128662,
+                                          0.5,
+                                          -3.1247920989990234
+                                      ],
+                         "rotation":  [
+                                          0.0,
+                                          -0.5772396326065063,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       1.0,
+                                       1.7999999523162842,
+                                       1.0
+                                   ],
+                         "tag":  "Enemy",
+                         "visible":  true
+                     },
+                     {
+                         "id":  6291523,
+                         "light":  {
+                                       "castShadow":  true,
+                                       "color":  [
+                                                     0.6800000071525574,
+                                                     0.8500000238418579,
+                                                     1.0
+                                                 ],
+                                       "intensity":  2.5999999046325684,
+                                       "radius":  25.0,
+                                       "spotAngle":  65.0,
+                                       "spotInnerAngle":  40.0,
+                                       "type":  1
+                                   },
+                         "locked":  false,
+                         "name":  "DemoSpot_Cool",
+                         "position":  [
+                                          -5.5,
+                                          6.5,
+                                          5.5
+                                      ],
+                         "rotation":  [
+                                          -0.6981316804885864,
+                                          -0.7853981852531433,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       0.2800000011920929,
+                                       0.2800000011920929,
+                                       0.2800000011920929
+                                   ],
+                         "tag":  "",
+                         "visible":  true
+                     },
+                     {
+                         "id":  6291526,
+                         "light":  {
+                                       "castShadow":  true,
+                                       "color":  [
+                                                     1.0,
+                                                     0.8799999952316284,
+                                                     0.7200000286102295
+                                                 ],
+                                       "intensity":  2.5999999046325684,
+                                       "radius":  25.0,
+                                       "spotAngle":  65.0,
+                                       "spotInnerAngle":  40.0,
+                                       "type":  1
+                                   },
+                         "locked":  false,
+                         "name":  "DemoSpot_Warm",
+                         "position":  [
+                                          5.5,
+                                          6.5,
+                                          5.5
+                                      ],
+                         "rotation":  [
+                                          -0.6981316804885864,
+                                          0.7853981852531433,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       0.2800000011920929,
+                                       0.2800000011920929,
+                                       0.2800000011920929
+                                   ],
+                         "tag":  "",
+                         "visible":  true
+                     },
+                     {
+                         "collider":  {
+                                          "boxSize":  [
+                                                          1.0,
+                                                          1.0,
+                                                          1.0
+                                                      ],
+                                          "capsuleHeight":  2.0,
+                                          "capsuleRadius":  0.5,
+                                          "center":  [
+                                                         0.0,
+                                                         0.0,
+                                                         0.0
+                                                     ],
+                                          "collision":  {
+                                                            "generateOverlapEvents":  true,
+                                                            "notifyRigidBodyCollision":  true,
+                                                            "objectChannel":  1,
+                                                            "preset":  0,
+                                                            "responses":  {
+                                                                              "Interactable":  0,
+                                                                              "Pawn":  2,
+                                                                              "PhysicsBody":  2,
+                                                                              "Projectile":  2,
+                                                                              "Trigger":  1,
+                                                                              "Visibility":  2,
+                                                                              "WorldDynamic":  2,
+                                                                              "WorldStatic":  2
+                                                                          }
+                                                        },
+                                          "isTrigger":  false,
+                                          "sphereRadius":  0.5,
+                                          "type":  0
+                                      },
+                         "id":  6291521,
+                         "locked":  false,
+                         "material":  {
+                                          "albedo":  [
+                                                         0.47999998927116394,
+                                                         0.5,
+                                                         0.5400000214576721
+                                                     ],
+                                          "albedoMapPath":  "",
+                                          "ambientOcclusion":  1.0,
+                                          "anisotropy":  0.6499999761581421,
+                                          "anisotropyAngle":  0.0,
+                                          "blendMode":  0,
+                                          "clearcoatF0":  0.03999999910593033,
+                                          "clearcoatWeight":  0.8500000238418579,
+                                          "colorBrightness":  0.0,
+                                          "colorContrast":  1.0,
+                                          "colorGamma":  1.0,
+                                          "colorHueShift":  0.0,
+                                          "colorInvert":  0.0,
+                                          "colorSaturation":  1.0,
+                                          "colorTemperature":  0.0,
+                                          "colorTint":  0.0,
+                                          "emissive":  [
+                                                           0.0,
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "emissiveIntensity":  0.0,
+                                          "lobeModel":  0,
+                                          "materialAssetPath":  "",
+                                          "metallic":  0.10000000149011612,
+                                          "metallicRoughnessMapPath":  "",
+                                          "normalMapPath":  "",
+                                          "opacityMaskClip":  0.33329999446868896,
+                                          "porosity":  0.5,
+                                          "roughness":  0.6499999761581421,
+                                          "secondaryRoughness":  0.25,
+                                          "shadingModel":  0,
+                                          "sheenColor":  [
+                                                             0.949999988079071,
+                                                             0.8999999761581421,
+                                                             0.8500000238418579
+                                                         ],
+                                          "specular":  0.5,
+                                          "twoSided":  false,
+                                          "uvOffset":  [
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "uvRotationDeg":  0.0,
+                                          "uvTiling":  [
+                                                           1.0,
+                                                           1.0
+                                                       ]
+                                      },
+                         "name":  "CoverWall_North",
+                         "position":  [
+                                          0.0,
+                                          1.25,
+                                          -4.5
+                                      ],
+                         "rigidbody":  {
+                                           "friction":  0.5,
+                                           "isKinematic":  false,
+                                           "isStatic":  true,
+                                           "mass":  0.0,
+                                           "restitution":  0.0
+                                       },
+                         "rotation":  [
+                                          0.0,
+                                          0.0,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       7.0,
+                                       2.5,
+                                       1.0
+                                   ],
+                         "tag":  "Obstacle",
+                         "visible":  true
+                     },
+                     {
+                         "collider":  {
+                                          "boxSize":  [
+                                                          1.0,
+                                                          1.0,
+                                                          1.0
+                                                      ],
+                                          "capsuleHeight":  2.0,
+                                          "capsuleRadius":  0.5,
+                                          "center":  [
+                                                         0.0,
+                                                         0.0,
+                                                         0.0
+                                                     ],
+                                          "collision":  {
+                                                            "generateOverlapEvents":  true,
+                                                            "notifyRigidBodyCollision":  true,
+                                                            "objectChannel":  1,
+                                                            "preset":  0,
+                                                            "responses":  {
+                                                                              "Interactable":  0,
+                                                                              "Pawn":  2,
+                                                                              "PhysicsBody":  2,
+                                                                              "Projectile":  2,
+                                                                              "Trigger":  1,
+                                                                              "Visibility":  2,
+                                                                              "WorldDynamic":  2,
+                                                                              "WorldStatic":  2
+                                                                          }
+                                                        },
+                                          "isTrigger":  false,
+                                          "sphereRadius":  0.5,
+                                          "type":  0
+                                      },
+                         "id":  6291520,
+                         "locked":  false,
+                         "material":  {
+                                          "albedo":  [
+                                                         0.5199999809265137,
+                                                         0.46000000834465027,
+                                                         0.4000000059604645
+                                                     ],
+                                          "albedoMapPath":  "",
+                                          "ambientOcclusion":  1.0,
+                                          "anisotropy":  0.6499999761581421,
+                                          "anisotropyAngle":  0.0,
+                                          "blendMode":  0,
+                                          "clearcoatF0":  0.03999999910593033,
+                                          "clearcoatWeight":  0.8500000238418579,
+                                          "colorBrightness":  0.0,
+                                          "colorContrast":  1.0,
+                                          "colorGamma":  1.0,
+                                          "colorHueShift":  0.0,
+                                          "colorInvert":  0.0,
+                                          "colorSaturation":  1.0,
+                                          "colorTemperature":  0.0,
+                                          "colorTint":  0.0,
+                                          "emissive":  [
+                                                           0.0,
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "emissiveIntensity":  0.0,
+                                          "lobeModel":  0,
+                                          "materialAssetPath":  "",
+                                          "metallic":  0.10000000149011612,
+                                          "metallicRoughnessMapPath":  "",
+                                          "normalMapPath":  "",
+                                          "opacityMaskClip":  0.33329999446868896,
+                                          "porosity":  0.5,
+                                          "roughness":  0.7200000286102295,
+                                          "secondaryRoughness":  0.25,
+                                          "shadingModel":  0,
+                                          "sheenColor":  [
+                                                             0.949999988079071,
+                                                             0.8999999761581421,
+                                                             0.8500000238418579
+                                                         ],
+                                          "specular":  0.5,
+                                          "twoSided":  false,
+                                          "uvOffset":  [
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "uvRotationDeg":  0.0,
+                                          "uvTiling":  [
+                                                           1.0,
+                                                           1.0
+                                                       ]
+                                      },
+                         "name":  "CoverPillar_East",
+                         "position":  [
+                                          5.5,
+                                          1.5,
+                                          2.0
+                                      ],
+                         "rigidbody":  {
+                                           "friction":  0.5,
+                                           "isKinematic":  false,
+                                           "isStatic":  true,
+                                           "mass":  0.0,
+                                           "restitution":  0.0
+                                       },
+                         "rotation":  [
+                                          0.0,
+                                          0.0,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       2.200000047683716,
+                                       3.0,
+                                       2.200000047683716
+                                   ],
+                         "tag":  "Obstacle",
+                         "visible":  true
+                     },
+                     {
+                         "collider":  {
+                                          "boxSize":  [
+                                                          1.0,
+                                                          1.0,
+                                                          1.0
+                                                      ],
+                                          "capsuleHeight":  2.0,
+                                          "capsuleRadius":  0.5,
+                                          "center":  [
+                                                         0.0,
+                                                         0.0,
+                                                         0.0
+                                                     ],
+                                          "collision":  {
+                                                            "generateOverlapEvents":  true,
+                                                            "notifyRigidBodyCollision":  true,
+                                                            "objectChannel":  1,
+                                                            "preset":  0,
+                                                            "responses":  {
+                                                                              "Interactable":  0,
+                                                                              "Pawn":  2,
+                                                                              "PhysicsBody":  2,
+                                                                              "Projectile":  2,
+                                                                              "Trigger":  1,
+                                                                              "Visibility":  2,
+                                                                              "WorldDynamic":  2,
+                                                                              "WorldStatic":  2
+                                                                          }
+                                                        },
+                                          "isTrigger":  false,
+                                          "sphereRadius":  0.5,
+                                          "type":  0
+                                      },
+                         "id":  6291531,
+                         "locked":  false,
+                         "material":  {
+                                          "albedo":  [
+                                                         0.5199999809265137,
+                                                         0.46000000834465027,
+                                                         0.4000000059604645
+                                                     ],
+                                          "albedoMapPath":  "",
+                                          "ambientOcclusion":  1.0,
+                                          "anisotropy":  0.6499999761581421,
+                                          "anisotropyAngle":  0.0,
+                                          "blendMode":  0,
+                                          "clearcoatF0":  0.03999999910593033,
+                                          "clearcoatWeight":  0.8500000238418579,
+                                          "colorBrightness":  0.0,
+                                          "colorContrast":  1.0,
+                                          "colorGamma":  1.0,
+                                          "colorHueShift":  0.0,
+                                          "colorInvert":  0.0,
+                                          "colorSaturation":  1.0,
+                                          "colorTemperature":  0.0,
+                                          "colorTint":  0.0,
+                                          "emissive":  [
+                                                           0.0,
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "emissiveIntensity":  0.0,
+                                          "lobeModel":  0,
+                                          "materialAssetPath":  "",
+                                          "metallic":  0.10000000149011612,
+                                          "metallicRoughnessMapPath":  "",
+                                          "normalMapPath":  "",
+                                          "opacityMaskClip":  0.33329999446868896,
+                                          "porosity":  0.5,
+                                          "roughness":  0.7200000286102295,
+                                          "secondaryRoughness":  0.25,
+                                          "shadingModel":  0,
+                                          "sheenColor":  [
+                                                             0.949999988079071,
+                                                             0.8999999761581421,
+                                                             0.8500000238418579
+                                                         ],
+                                          "specular":  0.5,
+                                          "twoSided":  false,
+                                          "uvOffset":  [
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "uvRotationDeg":  0.0,
+                                          "uvTiling":  [
+                                                           1.0,
+                                                           1.0
+                                                       ]
+                                      },
+                         "name":  "CoverPillar_West",
+                         "position":  [
+                                          -5.5,
+                                          1.5,
+                                          2.0
+                                      ],
+                         "rigidbody":  {
+                                           "friction":  0.5,
+                                           "isKinematic":  false,
+                                           "isStatic":  true,
+                                           "mass":  0.0,
+                                           "restitution":  0.0
+                                       },
+                         "rotation":  [
+                                          0.0,
+                                          0.0,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       2.200000047683716,
+                                       3.0,
+                                       2.200000047683716
+                                   ],
+                         "tag":  "Obstacle",
+                         "visible":  true
+                     },
+                     {
+                         "camera":  {
+                                        "farPlane":  500.0,
+                                        "fov":  60.0,
+                                        "isMain":  true,
+                                        "nearPlane":  0.10000000149011612
+                                    },
+                         "id":  6291527,
+                         "locked":  false,
+                         "name":  "MainCamera",
+                         "position":  [
+                                          -0.3006661534309387,
+                                          5.46768045425415,
+                                          7.746413707733154
+                                      ],
+                         "rotation":  [
+                                          -0.4269999861717224,
+                                          -0.009000000543892384,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       1.0,
+                                       1.0,
+                                       1.0
+                                   ],
+                         "tag":  "Camera",
+                         "visible":  true
+                     },
+                     {
+                         "characterController":  {
+                                                     "autoFlipSprite":  true,
+                                                     "cameraDistance":  6.199999809265137,
+                                                     "cameraHeight":  2.4000000953674316,
+                                                     "cameraMode":  1,
+                                                     "capsuleHeight":  1.7999999523162842,
+                                                     "capsuleRadius":  0.4000000059604645,
+                                                     "coyoteTime":  0.11999999731779099,
+                                                     "enabled":  true,
+                                                     "gravity":  -20.0,
+                                                     "groundHeight":  0,
+                                                     "isPlayer":  true,
+                                                     "jumpVelocity":  7.5,
+                                                     "mouseSensitivity":  0.003000000026077032,
+                                                     "moveSpeed":  6.0,
+                                                     "sprintMultiplier":  1.600000023841858
+                                                 },
+                         "collider":  {
+                                          "boxSize":  [
+                                                          1.0,
+                                                          1.0,
+                                                          1.0
+                                                      ],
+                                          "capsuleHeight":  2.0,
+                                          "capsuleRadius":  0.5,
+                                          "center":  [
+                                                         0.0,
+                                                         0.0,
+                                                         0.0
+                                                     ],
+                                          "collision":  {
+                                                            "generateOverlapEvents":  true,
+                                                            "notifyRigidBodyCollision":  true,
+                                                            "objectChannel":  1,
+                                                            "preset":  0,
+                                                            "responses":  {
+                                                                              "Interactable":  0,
+                                                                              "Pawn":  2,
+                                                                              "PhysicsBody":  2,
+                                                                              "Projectile":  2,
+                                                                              "Trigger":  1,
+                                                                              "Visibility":  2,
+                                                                              "WorldDynamic":  2,
+                                                                              "WorldStatic":  2
+                                                                          }
+                                                        },
+                                          "isTrigger":  false,
+                                          "sphereRadius":  0.5,
+                                          "type":  0
+                                      },
+                         "health":  {
+                                        "currentHealth":  100.0,
+                                        "destroyOnDeath":  false,
+                                        "invulnerable":  false,
+                                        "maxHealth":  100.0,
+                                        "onDamageSignal":  "OnDamaged",
+                                        "onDeathSignal":  "OnDeath"
+                                    },
+                         "id":  6291529,
+                         "locked":  false,
+                         "material":  {
+                                          "albedo":  [
+                                                         0.2199999988079071,
+                                                         0.6800000071525574,
+                                                         0.9599999785423279
+                                                     ],
+                                          "albedoMapPath":  "",
+                                          "ambientOcclusion":  1.0,
+                                          "anisotropy":  0.6499999761581421,
+                                          "anisotropyAngle":  0.0,
+                                          "blendMode":  0,
+                                          "clearcoatF0":  0.03999999910593033,
+                                          "clearcoatWeight":  0.8500000238418579,
+                                          "colorBrightness":  0.0,
+                                          "colorContrast":  1.0,
+                                          "colorGamma":  1.0,
+                                          "colorHueShift":  0.0,
+                                          "colorInvert":  0.0,
+                                          "colorSaturation":  1.0,
+                                          "colorTemperature":  0.0,
+                                          "colorTint":  0.0,
+                                          "emissive":  [
+                                                           0.0,
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "emissiveIntensity":  0.0,
+                                          "lobeModel":  0,
+                                          "materialAssetPath":  "",
+                                          "metallic":  0.25,
+                                          "metallicRoughnessMapPath":  "",
+                                          "normalMapPath":  "",
+                                          "opacityMaskClip":  0.33329999446868896,
+                                          "porosity":  0.5,
+                                          "roughness":  0.3499999940395355,
+                                          "secondaryRoughness":  0.25,
+                                          "shadingModel":  0,
+                                          "sheenColor":  [
+                                                             0.949999988079071,
+                                                             0.8999999761581421,
+                                                             0.8500000238418579
+                                                         ],
+                                          "specular":  0.5,
+                                          "twoSided":  false,
+                                          "uvOffset":  [
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "uvRotationDeg":  0.0,
+                                          "uvTiling":  [
+                                                           1.0,
+                                                           1.0
+                                                       ]
+                                      },
+                         "name":  "Player",
+                         "paperZD":  {
+                                         "animBlueprintPath":  "E:\\First game strata\\FREE_Adventurer 2D Pixel Art\\Sprites\\ATTACK 1\\Hero_AnimBP.sanimbp.json",
+                                         "animSourcePath":  "E:\\First game strata\\FREE_Adventurer 2D Pixel Art\\Sprites\\ATTACK 1\\Hero_AnimSource.sanimsrc.json",
+                                         "autoUpdateFromVel":  true,
+                                         "enabled":  true,
+                                         "playbackRate":  1.0
+                                     },
+                         "position":  [
+                                          -0.2498769760131836,
+                                          0,
+                                          2.1033263206481934
+                                      ],
+                         "rotation":  [
+                                          0.0,
+                                          0.0,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       0.8999999761581421,
+                                       1.7000000476837158,
+                                       0.8999999761581421
+                                   ],
+                         "sprite2D":  {
+                                          "activeClip":  "Idle",
+                                          "alphaCutoff":  0.3499999940395355,
+                                          "animAttack":  "",
+                                          "animDown":  "",
+                                          "animIdle":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/idle_up.png",
+                                          "animJump":  "",
+                                          "animLeft":  "",
+                                          "animRight":  "",
+                                          "animUp":  "",
+                                          "billboardMode":  1,
+                                          "castShadow":  true,
+                                          "currentFrame":  7,
+                                          "flipX":  false,
+                                          "flipY":  false,
+                                          "flipbookPath":  "",
+                                          "fps":  10.0,
+                                          "gridCols":  8,
+                                          "gridRows":  1,
+                                          "groundOffsetY":  0,
+                                          "litPbr":  true,
+                                          "loop":  true,
+                                          "pivot":  [
+                                                        0.5,
+                                                        0
+                                                    ],
+                                          "pixelPerfect":  true,
+                                          "playing":  true,
+                                          "size":  [
+                                                       4.949999809265137,
+                                                       2.8499999046325684
+                                                   ],
+                                          "texturePath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/idle_up.png",
+                                          "tint":  [
+                                                       1.0,
+                                                       1.0,
+                                                       1.0,
+                                                       1.0
+                                                   ],
+                                          "visible":  true
+                                      },
+                         "tag":  "Player",
+                         "visible":  true
+                     },
+                     {
+                         "collider":  {
+                                          "boxSize":  [
+                                                          1.0,
+                                                          1.0,
+                                                          1.0
+                                                      ],
+                                          "capsuleHeight":  2.0,
+                                          "capsuleRadius":  0.5,
+                                          "center":  [
+                                                         0.0,
+                                                         0.0,
+                                                         0.0
+                                                     ],
+                                          "collision":  {
+                                                            "generateOverlapEvents":  true,
+                                                            "notifyRigidBodyCollision":  true,
+                                                            "objectChannel":  1,
+                                                            "preset":  0,
+                                                            "responses":  {
+                                                                              "Interactable":  0,
+                                                                              "Pawn":  2,
+                                                                              "PhysicsBody":  2,
+                                                                              "Projectile":  2,
+                                                                              "Trigger":  1,
+                                                                              "Visibility":  2,
+                                                                              "WorldDynamic":  2,
+                                                                              "WorldStatic":  2
+                                                                          }
+                                                        },
+                                          "isTrigger":  false,
+                                          "sphereRadius":  0.5,
+                                          "type":  0
+                                      },
+                         "id":  6291528,
+                         "locked":  false,
+                         "material":  {
+                                          "albedo":  [
+                                                         0.3199999928474426,
+                                                         0.3499999940395355,
+                                                         0.4000000059604645
+                                                     ],
+                                          "albedoMapPath":  "",
+                                          "ambientOcclusion":  1.0,
+                                          "anisotropy":  0.6499999761581421,
+                                          "anisotropyAngle":  0.0,
+                                          "blendMode":  0,
+                                          "clearcoatF0":  0.03999999910593033,
+                                          "clearcoatWeight":  0.8500000238418579,
+                                          "colorBrightness":  0.0,
+                                          "colorContrast":  1.0,
+                                          "colorGamma":  1.0,
+                                          "colorHueShift":  0.0,
+                                          "colorInvert":  0.0,
+                                          "colorSaturation":  1.0,
+                                          "colorTemperature":  0.0,
+                                          "colorTint":  0.0,
+                                          "emissive":  [
+                                                           0.0,
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "emissiveIntensity":  0.0,
+                                          "lobeModel":  0,
+                                          "materialAssetPath":  "",
+                                          "metallic":  0.05000000074505806,
+                                          "metallicRoughnessMapPath":  "",
+                                          "normalMapPath":  "",
+                                          "opacityMaskClip":  0.33329999446868896,
+                                          "porosity":  0.5,
+                                          "roughness":  0.7799999713897705,
+                                          "secondaryRoughness":  0.25,
+                                          "shadingModel":  0,
+                                          "sheenColor":  [
+                                                             0.949999988079071,
+                                                             0.8999999761581421,
+                                                             0.8500000238418579
+                                                         ],
+                                          "specular":  0.5,
+                                          "twoSided":  false,
+                                          "uvOffset":  [
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                                          "uvRotationDeg":  0.0,
+                                          "uvTiling":  [
+                                                           1.0,
+                                                           1.0
+                                                       ]
+                                      },
+                         "name":  "ArenaFloor",
+                         "position":  [
+                                          0.0,
+                                          -0.5,
+                                          0.0
+                                      ],
+                         "rigidbody":  {
+                                           "friction":  0.5,
+                                           "isKinematic":  false,
+                                           "isStatic":  true,
+                                           "mass":  0.0,
+                                           "restitution":  0.0
+                                       },
+                         "rotation":  [
+                                          0.0,
+                                          0.0,
+                                          0.0
+                                      ],
+                         "scale":  [
+                                       67.80435943603516,
+                                       1.0,
+                                       76.20065307617188
+                                   ],
+                         "tag":  "Environment",
+                         "visible":  true
+                     }
+                 ],
+    "missionGraphPath":  "",
+    "sceneSettings":  {
+                          "atmosphere":  {
+                                             "autoCycleDayNight":  false,
+                                             "dayCycleHoursPerSec":  0.3499999940395355,
+                                             "fogDensity":  0.008500000461935997,
+                                             "fogEnabled":  true,
+                                             "fogHeightFalloff":  0.09000000357627869,
+                                             "fogInScatterStrength":  0.8500000238418579,
+                                             "fogMieAnisotropy":  0.7599999904632568,
+                                             "fogStartDistance":  8.0,
+                                             "physicalSkyEnabled":  true,
+                                             "starfieldIntensity":  0.8500000238418579,
+                                             "sunAzimuthDeg":  35.0,
+                                             "sunDiskIntensity":  6.5
+                                         },
+                          "audioMixer":  {
+                                             "airAbsorption":  0.3499999940395355,
+                                             "ambienceVolume":  0.699999988079071,
+                                             "masterVolume":  0.8500000238418579,
+                                             "maxDistance":  28.0,
+                                             "minDistance":  1.5,
+                                             "muted":  false,
+                                             "reverbDamping":  0.44999998807907104,
+                                             "reverbEnabled":  true,
+                                             "reverbRoomSize":  0.6499999761581421,
+                                             "reverbWetMix":  0.25,
+                                             "rolloffFactor":  1.25,
+                                             "sfxVolume":  1.0,
+                                             "uiVolume":  0.8999999761581421
+                                         },
+                          "cineCamera":  {
+                                             "anamorphicSqueeze":  1.0,
+                                             "apertureFStop":  2.799999952316284,
+                                             "aspectGuide":  0,
+                                             "autoExposure":  false,
+                                             "autoFocusSelected":  true,
+                                             "bokehBlades":  6,
+                                             "bokehHighlightBoost":  0.3499999940395355,
+                                             "depthAwareDoF":  true,
+                                             "dofMethod":  0,
+                                             "enableDoF":  false,
+                                             "enableMotionBlur":  false,
+                                             "enabled":  true,
+                                             "exposureCompensationEV":  0.0,
+                                             "farClip":  500.0,
+                                             "filmGrainIntensity":  0.05999999865889549,
+                                             "focalLengthMm":  35.0,
+                                             "focusDistance":  15.089566230773926,
+                                             "focusPeaking":  false,
+                                             "iso":  400.0,
+                                             "linkGrainToISO":  true,
+                                             "maxCoCRadiusPx":  10.0,
+                                             "maxVelocityClamp":  0.03999999910593033,
+                                             "motionBlurIntensity":  0.5,
+                                             "nearClip":  0.10000000149011612,
+                                             "ruleOfThirds":  false,
+                                             "sensorHeightMm":  24.0,
+                                             "sensorPreset":  0,
+                                             "sensorWidthMm":  36.0,
+                                             "shutterAngleDeg":  180.0,
+                                             "shutterSpeedInv":  48.0,
+                                             "usePhysicalExposure":  false
+                                         },
+                          "editor":  {
+                                         "frustumCullingEnabled":  true,
+                                         "procedural":  {
+                                                            "pcg":  {
+                                                                        "candidateSamples":  180,
+                                                                        "maxAltitude":  2.5999999046325684,
+                                                                        "maxSlopeDeg":  32.0,
+                                                                        "minAltitude":  0.10000000149011612,
+                                                                        "minSpacing":  1.350000023841858,
+                                                                        "seed":  4242
+                                                                    },
+                                                            "terrain":  {
+                                                                            "gridResolution":  48,
+                                                                            "heightScale":  3.200000047683716,
+                                                                            "noiseFrequency":  0.1599999964237213,
+                                                                            "seed":  1337,
+                                                                            "worldSize":  24.0
+                                                                        }
+                                                        },
+                                         "runNodeCodeEvents":  true,
+                                         "snap":  {
+                                                      "enabled":  false,
+                                                      "moveStep":  0.5,
+                                                      "rotateStepDeg":  15.0,
+                                                      "scaleStep":  0.25
+                                                  },
+                                         "viewport":  {
+                                                          "cameraPitch":  -0.15400074422359467,
+                                                          "cameraPosition":  [
+                                                                                 -0.5258429050445557,
+                                                                                 5.052632808685303,
+                                                                                 15.79607105255127
+                                                                             ],
+                                                          "cameraSpeed":  7.0,
+                                                          "cameraYaw":  6.364001750946045,
+                                                          "customResHeight":  1080,
+                                                          "customResWidth":  1920,
+                                                          "gizmoLocalSpace":  false,
+                                                          "gizmoMode":  0,
+                                                          "resPreset":  4,
+                                                          "screenPercentage":  100.0,
+                                                          "viewMode":  0
+                                                      }
+                                     },
+                          "environment":  {
+                                              "enabled":  true,
+                                              "hdrPath":  "",
+                                              "intensity":  1.25,
+                                              "rotationDeg":  0.0,
+                                              "showSkybox":  true,
+                                              "skyboxBlur":  0.0
+                                          },
+                          "occlusion":  {
+                                            "aoBias":  0.02500000037252903,
+                                            "aoIntensity":  1.350000023841858,
+                                            "aoMode":  2,
+                                            "aoRadiusPx":  18.0,
+                                            "debugAoOnly":  false,
+                                            "debugShowStats":  true,
+                                            "debugVisualizeDepth":  false,
+                                            "decimaEnablePass2":  true,
+                                            "decimaUseStaticTiles":  true,
+                                            "foxMaxOccluders":  32,
+                                            "foxMinOccluderSize":  1.25,
+                                            "foxSoftwareHeight":  144,
+                                            "foxSoftwareWidth":  256,
+                                            "freezeOcclusion":  false,
+                                            "visibilityMode":  1
+                                        },
+                          "postProcess":  {
+                                              "aaEdgeThreshold":  0.08330000191926956,
+                                              "aaMode":  1,
+                                              "aaSharpness":  0.20000000298023224,
+                                              "aaSubpixelQuality":  0.75,
+                                              "bloomIntensity":  0.3199999928474426,
+                                              "bloomRadius":  2.200000047683716,
+                                              "bloomSamples":  16,
+                                              "bloomThreshold":  1.0499999523162842,
+                                              "chromaticAberration":  0.001500000013038516,
+                                              "contrast":  1.0299999713897705,
+                                              "dofSamples":  16,
+                                              "enableACES":  true,
+                                              "enabled":  true,
+                                              "exposure":  1.149999976158142,
+                                              "gamma":  1.0,
+                                              "giRaySamples":  8,
+                                              "motionBlurSamples":  8,
+                                              "msaaSamples":  4,
+                                              "saturation":  1.059999942779541,
+                                              "shadowPcfSamples":  9,
+                                              "ssaaScale":  1.5,
+                                              "temperature":  0.0,
+                                              "toneMapper":  2,
+                                              "vignette":  0.2199999988079071
+                                          },
+                          "renderer":  {
+                                           "globalRainWetness":  0.0,
+                                           "lightAmbient":  0.20000000298023224,
+                                           "lightDiffuse":  0.8500000238418579,
+                                           "lightDir":  [
+                                                            0.550000011920929,
+                                                            0.800000011920929,
+                                                            0.3499999940395355
+                                                        ],
+                                           "shadowsEnabled":  true,
+                                           "strataGi15HzBayer":  false,
+                                           "strataGiDebugOnly":  false,
+                                           "strataGiEnabled":  true,
+                                           "strataGiIntensity":  0.8500000238418579,
+                                           "strataGiRadius":  3.5,
+                                           "useClusteredLighting":  true,
+                                           "useDifferentialShadowCache":  true
+                                       },
+                          "strataBake":  {
+                                             "bakeFilePath":  "",
+                                             "config":  {
+                                                            "autoFitBounds":  true,
+                                                            "boundsPadding":  2.0,
+                                                            "customBoundsMax":  [
+                                                                                    12.0,
+                                                                                    9.0,
+                                                                                    12.0
+                                                                                ],
+                                                            "customBoundsMin":  [
+                                                                                    -12.0,
+                                                                                    -1.0,
+                                                                                    -12.0
+                                                                                ],
+                                                            "gridX":  10,
+                                                            "gridY":  6,
+                                                            "gridZ":  10,
+                                                            "maxBounces":  3,
+                                                            "samplesPerProbe":  96,
+                                                            "skyColor":  [
+                                                                             0.3499999940395355,
+                                                                             0.550000011920929,
+                                                                             0.8999999761581421
+                                                                         ],
+                                                            "sunColor":  [
+                                                                             1.0,
+                                                                             0.9399999976158142,
+                                                                             0.8399999737739563
+                                                                         ],
+                                                            "sunDirection":  [
+                                                                                 -0.44999998807907104,
+                                                                                 -0.7799999713897705,
+                                                                                 -0.41999998688697815
+                                                                             ],
+                                                            "sunIntensity":  3.200000047683716
+                                                        },
+                                             "runtime":  {
+                                                             "chebyshevAntiLeak":  true,
+                                                             "enableTimeOfDayRelight":  true,
+                                                             "enabled":  true,
+                                                             "indirectIntensity":  1.149999976158142,
+                                                             "skyRelightIntensity":  0.699999988079071,
+                                                             "specularOcclusion":  0.8500000238418579,
+                                                             "sunBounceIntensity":  0.550000011920929,
+                                                             "timeOfDayHours":  11.5
+                                                         }
+                                         },
+                          "worldPartition":  {
+                                                 "cellSize":  64.0,
+                                                 "cullOutOfRangeCells":  true,
+                                                 "enabled":  false,
+                                                 "streamBakeBricks":  true,
+                                                 "streamRadiusCells":  2
+                                             }
+                      },
+    "schemaVersion":  2
+}

@@ -1,0 +1,77 @@
+# StrataEngine — Complete Feature List
+
+StrataEngine is an **open-source C++20 game engine** built on **DirectX 12**, **EnTT**, **Jolt Physics**, **XAudio2**, and **ImGui Docking**. It is designed for high real-time performance, baked global illumination (**StrataBake GI** without real-time ray tracing overhead), visual node-based workflows, and one-click standalone `.exe` game packaging.
+
+---
+
+## 1. Core & Project Architecture
+- **Modular C++20 Codebase**: Clean separation across `Core`, `RHI`, `Assets`, `Physics`, `Audio`, `Renderer`, `Gameplay`, `Editor`, and `Runtime`.
+- **Entity Component System (EnTT)**: Fast, cache-friendly ECS with full JSON scene serialization (`.strata.json`) preserving entities, components, materials, lighting, camera, and editor settings.
+- **Strata Launcher & Project System (`.sproject.json`)**:
+  - Dedicated project launcher with recent projects, **Open Project...**, **New Project** (Empty, 3D, 2D / HD-2D templates), and **File → Switch Project...**.
+  - Per-project `Scenes/`, `Content/`, and `Sprites/` directories resolved automatically via `PathResolver`.
+- **Open Recent Scenes**: Quick access to the last 10 opened/saved scenes.
+- **Context-Aware Undo / Redo**: Isolated history stacks per active window (`Scene`, `Shader Graph`, `Geo Graph`, `3D Rig & IK`) so `Ctrl+Z` / `Ctrl+Y` only affects the panel you are currently working in, and automatically clears when switching scenes.
+
+---
+
+## 2. DirectX 12 Rendering & Materials
+- **PBR Pipeline (`LitPBR.hlsl`)**: Metallic/Roughness workflow, directional/point/spot lights, shadow mapping (`Shadow.hlsl`), and studio IBL reflections.
+- **StrataBake (Baked GI — 0% Real-Time Ray Tracing)**: Designed for baked global illumination and open-world streaming (`WorldPartition` / `.sbake` bricks) without requiring RT hardware.
+- **Shader Graph (Multi-Tab Node Editor)**:
+  - Open and edit multiple material assets (`.smat.json`) simultaneously in tabs, or jump directly from any selected object in the Inspector.
+  - Real-time **3D Material Preview** sphere with Studio IBL and ACES Filmic tone mapping matching the scene viewport.
+  - Nodes for textures, UV controls (`TexCoord`, `Panner`, tiling/offset/rotation), color correction, math, and PBR outputs.
+  - Drag-and-drop saved materials onto scene objects + auto-matching of PBR texture maps (`Albedo`, `Normal`, `Metallic`, `Roughness`).
+- **Per-Object UV Projection Modes**: `Mesh Default`, `Planar (Top / XZ)`, `Box / Triplanar`, `Cylindrical`, and `Spherical`.
+- **Post-FX & Color Grading**: ACES Filmic tone mapping, live Exposure control, Bloom, FXAA, and Camera Optics.
+- **Sky & Atmosphere**: Physical sky (Rayleigh + Mie scattering, sun disk, stars, height fog) with optional **Directional Light ↔ Time-of-Day** sync.
+
+---
+
+## 3. Editor & 3D Viewport
+- **ImGui Docking Workspace**: Fully customizable layout with 17+ specialized panels.
+- **Precision Transform Gizmos**:
+  - Local and Global space gizmos (`W` Move, `E` Rotate, `R` Scale).
+  - Orthonormal 64-segment 3D rotation gizmo with front/back hemisphere dimming, outer silhouette ring, angular drag, and live degree sector readout.
+  - `Alt + Drag` to duplicate selected entities in place.
+- **Pixel-Accurate Viewport Picking & Selection Filters**: Möller–Trumbore ray-vs-triangle picking for 3D meshes, quads for 2D sprites, and clickable 3D billboard icons, with per-type selection toggles.
+- **Scene Visualization & Helpers**:
+  - Custom transparent 3D icons for Cameras, Point Lights, Spot Lights, and Directional Lights.
+  - 3D direction arrows on Spot Lights, Directional Lights, and Cameras (plus camera frustum wireframe and live **Picture-in-Picture Camera Preview** when a camera is selected).
+  - **`Game View (G)`** shortcut to toggle all editor icons, gizmos, and debug overlays cleanly.
+- **Click-to-Type Sliders Everywhere**: Every slider across all editor panels supports clicking/Ctrl+Click to type exact numeric values.
+
+---
+
+## 4. 2D & HD-2D Pipeline
+- **2D Sprite Studio (`.sflip.json`)**:
+  - Per-clip sprite sheets (e.g. separate sheets for `Idle`, `Walk`, `Run`, `Attack`, `Hit`, `Dead`).
+  - **Pixel Scale Lock (`Keep Character Scale (Auto)`)**: Automatically computes world-space size from real frame pixel dimensions (`Pixels Per Unit`) so characters never stretch or shrink between clips.
+  - **Pixel-Perfect Mode**: Toggleable point-filtered sampling (`D3D12_FILTER_MIN_MAG_MIP_POINT`) for crisp pixel art with zero bilinear blur.
+  - Alpha-cutout shadow casting so 2D sprites cast accurate silhouettes onto 3D environments.
+- **2D Anim Studio (`S2D`)**: State-machine-driven 2D animation assets (`.sanimsrc.json` / `.sanimbp.json`) and reusable 2D character presets (`.schar2d.json`) with randomized enemy variant pools.
+
+---
+
+## 5. 3D Rigging & Procedural Tools
+- **3D Rig & IK (`StrataRig`)**:
+  - **`StrataHumanoid` Standard** (`.sskel.json`): 22-bone canonical humanoid skeleton with semantic roles and **Auto-Mapper** for **Mixamo (`mixamorig:*`)**, **VRM/glTF**, **Blender Rigify (`DEF-*`)**, and **KayKit/Quaternius**.
+  - **Procedural Rig Graph (`.srig.json`)**: Visual node editor to program any rig (humanoid or custom `chainTag`) with `Two-Bone IK`, `FABRIK Chain`, `Aim / Look-At`, `Foot Placement`, `Spring Bone` (secondary motion), and `Procedural Oscillator`.
+- **Geo Graph (`.sgeo.json` — Geometry Nodes-Inspired)**:
+  - Unified `GeoSet` stream (Mesh + PointCloud + Instances) with batch Field evaluation.
+  - Visual node editor supporting `Mesh Grid`, `Mesh Cube`, `Set Position (Noise Field)`, `Transform Geometry`, `Distribute Points on Faces`, and `Instance on Points` with live viewport sync.
+- **Terrain & Scatter**: Procedural FBM heightfield terrain generation with uniform world-space UVs, PCG surface scatter, and automatic reconstruction in exported `.exe` builds.
+
+---
+
+## 6. Gameplay, Physics, Input, Audio & Standalone Export
+- **Jolt Physics & Flexible Collisions**:
+  - Box, Sphere, Capsule, and **Original Mesh** colliders with `NoCollision`, `QueryOnly`, `PhysicsOnly`, and `QueryAndPhysics` modes.
+  - Solid horizontal slide collisions + dynamic **procedural terrain height grounding** so both the Player and Enemies walk smoothly up and down hills.
+- **Camera-Relative Movement & Universal Gamepad Support**:
+  - Player movement always aligns with the active camera's horizontal forward/right direction.
+  - Hot-plug support for **Xbox controllers (XInput)** and **generic USB/Bluetooth gamepads (WinMM)** with radial deadzones (Left Stick move, Right Stick camera look, `A` jump, `X`/`RT` attack, `B`/`LB` sprint).
+- **Enemy AI & Combat Framework**: Patrol, chase, melee/combat, health/damage, level progression, and game-over/restart UI flow.
+- **Logic Graph & Audio**: Visual logic scripting (`Logic Graph`) and XAudio2 sound mixer.
+- **Standalone Game Packager (`StrataPackager` → `.exe`)**: Exports self-contained playable Windows games powered by `StrataRuntime.exe` with packed assets, scenes, sprites, shaders, and procedural terrains.

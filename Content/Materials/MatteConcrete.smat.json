@@ -1,0 +1,14 @@
+{
+  "name": "MatteConcrete",
+  "albedo": [0.58, 0.57, 0.54],
+  "metallic": 0.0,
+  "roughness": 0.92,
+  "emissive": [0.0, 0.0, 0.0],
+  "emissiveIntensity": 0.0,
+  "lobeModel": 0,
+  "specular": 0.35,
+  "ambientOcclusion": 1.0,
+  "uvTiling": [2.0, 2.0],
+  "uvOffset": [0.0, 0.0],
+  "uvRotationDeg": 0.0
+}

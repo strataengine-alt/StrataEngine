@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "name": "Hero_AnimSource",
+  "sequences": [
+    {
+      "name": "Idle",
+      "fps": 6.0,
+      "loop": true,
+      "frameCount": 4,
+      "multiDirectional": true,
+      "directionCount": 4,
+      "directionAngleOffsetDeg": 0.0,
+      "directions": [
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": true,  "gridCols": 4, "gridRows": 1 }
+      ],
+      "notifies": [],
+      "notifyStates": [],
+      "sockets": [
+        { "name": "WeaponSocket", "offset": [0.42, 0.88] }
+      ]
+    },
+    {
+      "name": "Run",
+      "fps": 10.0,
+      "loop": true,
+      "frameCount": 4,
+      "multiDirectional": true,
+      "directionCount": 4,
+      "directionAngleOffsetDeg": 0.0,
+      "directions": [
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": true,  "gridCols": 4, "gridRows": 1 }
+      ],
+      "notifies": [
+        { "name": "S_Footstep_1_Cue", "frame": 1, "kind": 0, "param": "Footstep", "value": 1.0 },
+        { "name": "S_Footstep_2_Cue", "frame": 3, "kind": 0, "param": "Footstep", "value": 1.0 }
+      ],
+      "notifyStates": [],
+      "sockets": [
+        { "name": "WeaponSocket", "offset": [0.46, 0.92] }
+      ]
+    },
+    {
+      "name": "JumpRise",
+      "fps": 8.0,
+      "loop": false,
+      "frameCount": 4,
+      "multiDirectional": true,
+      "directionCount": 4,
+      "directionAngleOffsetDeg": 0.0,
+      "directions": [
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": true,  "gridCols": 4, "gridRows": 1 }
+      ],
+      "notifies": [],
+      "notifyStates": [],
+      "sockets": []
+    },
+    {
+      "name": "Fall",
+      "fps": 8.0,
+      "loop": true,
+      "frameCount": 4,
+      "multiDirectional": true,
+      "directionCount": 4,
+      "directionAngleOffsetDeg": 0.0,
+      "directions": [
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": true,  "gridCols": 4, "gridRows": 1 }
+      ],
+      "notifies": [],
+      "notifyStates": [],
+      "sockets": []
+    },
+    {
+      "name": "Attack",
+      "fps": 14.0,
+      "loop": false,
+      "frameCount": 4,
+      "multiDirectional": true,
+      "directionCount": 4,
+      "directionAngleOffsetDeg": 0.0,
+      "directions": [
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 },
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": true,  "gridCols": 4, "gridRows": 1 }
+      ],
+      "notifies": [
+        { "name": "AttackSwing_Cue", "frame": 1, "kind": 0, "param": "Swing", "value": 1.0 }
+      ],
+      "notifyStates": [
+        { "name": "MeleeHitbox", "startFrame": 1, "endFrame": 2, "kind": 0, "param": "Sword" }
+      ],
+      "sockets": [
+        { "name": "WeaponSocket", "offset": [0.60, 0.96] }
+      ]
+    },
+    {
+      "name": "Death",
+      "fps": 6.0,
+      "loop": false,
+      "frameCount": 4,
+      "multiDirectional": false,
+      "directionCount": 1,
+      "directionAngleOffsetDeg": 0.0,
+      "directions": [
+        { "assetPath": "Content/Projects/StrataMiniGame/Sprites/Hero.sflip.json", "flipX": false, "gridCols": 4, "gridRows": 1 }
+      ],
+      "notifies": [],
+      "notifyStates": [],
+      "sockets": []
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "boundsMax": [
+    0.012057607993483543,
+    0.007776244543492794,
+    0.011188014410436153
+  ],
+  "boundsMin": [
+    -0.01205737516283989,
+    -0.007776244543492794,
+    -0.011186281219124794
+  ],
+  "defaultMaterialPath": "",
+  "format": "StrataStaticMesh",
+  "meshIndex": 100,
+  "name": "SM_ChamferCyl006.009",
+  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "version": 1
+}

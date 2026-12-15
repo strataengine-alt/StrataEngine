@@ -1,0 +1,14 @@
+{
+  "name": "MetallicChrome",
+  "albedo": [0.92, 0.94, 0.97],
+  "metallic": 1.0,
+  "roughness": 0.12,
+  "emissive": [0.0, 0.0, 0.0],
+  "emissiveIntensity": 0.0,
+  "lobeModel": 0,
+  "specular": 0.85,
+  "ambientOcclusion": 1.0,
+  "uvTiling": [1.0, 1.0],
+  "uvOffset": [0.0, 0.0],
+  "uvRotationDeg": 0.0
+}

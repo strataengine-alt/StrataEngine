@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "ABP_Hero2D",
+  "animSourcePath": "Content/Projects/StrataMiniGame/Sprites/Hero_AnimSource.sanimsrc.json",
+  "overrideSlotName": "DefaultSlot",
+  "useDirectionality": true,
+  "ignoreTimeDilation": false,
+  "allowTransitionalStates": true,
+  "playbackRate": 1.0,
+  "stateMachine": {
+    "name": "Locomotion",
+    "entryStateId": 1,
+    "nextId": 20,
+    "states": [
+      { "id": 1, "name": "Idle",     "sequenceName": "Idle",     "kind": 0, "pos": [120.0, 180.0], "playRate": 1.0, "loop": true  },
+      { "id": 2, "name": "Run",      "sequenceName": "Run",      "kind": 0, "pos": [340.0, 180.0], "playRate": 1.0, "loop": true  },
+      { "id": 3, "name": "JumpRise", "sequenceName": "JumpRise", "kind": 0, "pos": [220.0, 60.0],  "playRate": 1.0, "loop": false },
+      { "id": 4, "name": "Fall",     "sequenceName": "Fall",     "kind": 0, "pos": [440.0, 60.0],  "playRate": 1.0, "loop": true  },
+      { "id": 5, "name": "Death",    "sequenceName": "Death",    "kind": 2, "pos": [520.0, 260.0], "playRate": 1.0, "loop": false }
+    ],
+    "transitions": [
+      { "id": 10, "fromStateId": 1, "toStateId": 2, "condKind": 0, "threshold": 0.25, "param": "", "transitionalSequence": "" },
+      { "id": 11, "fromStateId": 2, "toStateId": 1, "condKind": 1, "threshold": 0.20, "param": "", "transitionalSequence": "" },
+      { "id": 12, "fromStateId": 1, "toStateId": 3, "condKind": 5, "threshold": 0.0,  "param": "", "transitionalSequence": "" },
+      { "id": 13, "fromStateId": 2, "toStateId": 3, "condKind": 5, "threshold": 0.0,  "param": "", "transitionalSequence": "" },
+      { "id": 14, "fromStateId": 3, "toStateId": 4, "condKind": 3, "threshold": 0.0,  "param": "", "transitionalSequence": "" },
+      { "id": 15, "fromStateId": 4, "toStateId": 1, "condKind": 4, "threshold": 0.0,  "param": "", "transitionalSequence": "" }
+    ]
+  }
+}

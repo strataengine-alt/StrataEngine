@@ -1,0 +1,133 @@
+﻿{
+    "allowTransitionalStates":  true,
+    "animSourcePath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/Hero_AnimSource.sanimsrc.json",
+    "ignoreTimeDilation":  false,
+    "name":  "ABP_Hero2D",
+    "overrideSlotName":  "DefaultSlot",
+    "playbackRate":  1.0,
+    "stateMachine":  {
+                         "entryStateId":  1,
+                         "name":  "Locomotion",
+                         "nextId":  20,
+                         "states":  [
+                                        {
+                                            "id":  1,
+                                            "kind":  0,
+                                            "loop":  true,
+                                            "name":  "Idle",
+                                            "playRate":  1.0,
+                                            "pos":  [
+                                                        140.0,
+                                                        210.0
+                                                    ],
+                                            "sequenceName":  "Idle"
+                                        },
+                                        {
+                                            "id":  2,
+                                            "kind":  0,
+                                            "loop":  true,
+                                            "name":  "Run",
+                                            "playRate":  1.0,
+                                            "pos":  [
+                                                        390.0,
+                                                        210.0
+                                                    ],
+                                            "sequenceName":  "Run"
+                                        },
+                                        {
+                                            "id":  3,
+                                            "kind":  0,
+                                            "loop":  false,
+                                            "name":  "JumpRise",
+                                            "playRate":  1.0,
+                                            "pos":  [
+                                                        140.0,
+                                                        55.0
+                                                    ],
+                                            "sequenceName":  "JumpRise"
+                                        },
+                                        {
+                                            "id":  4,
+                                            "kind":  0,
+                                            "loop":  true,
+                                            "name":  "Fall",
+                                            "playRate":  1.0,
+                                            "pos":  [
+                                                        390.0,
+                                                        55.0
+                                                    ],
+                                            "sequenceName":  "Fall"
+                                        },
+                                        {
+                                            "id":  5,
+                                            "kind":  2,
+                                            "loop":  false,
+                                            "name":  "Death",
+                                            "playRate":  1.0,
+                                            "pos":  [
+                                                        620.0,
+                                                        130.0
+                                                    ],
+                                            "sequenceName":  "Death"
+                                        }
+                                    ],
+                         "transitions":  [
+                                             {
+                                                 "condKind":  0,
+                                                 "fromStateId":  1,
+                                                 "id":  10,
+                                                 "param":  "",
+                                                 "threshold":  0.25,
+                                                 "toStateId":  2,
+                                                 "transitionalSequence":  ""
+                                             },
+                                             {
+                                                 "condKind":  1,
+                                                 "fromStateId":  2,
+                                                 "id":  11,
+                                                 "param":  "",
+                                                 "threshold":  0.25,
+                                                 "toStateId":  1,
+                                                 "transitionalSequence":  ""
+                                             },
+                                             {
+                                                 "condKind":  2,
+                                                 "fromStateId":  1,
+                                                 "id":  12,
+                                                 "param":  "",
+                                                 "threshold":  0.5,
+                                                 "toStateId":  3,
+                                                 "transitionalSequence":  ""
+                                             },
+                                             {
+                                                 "condKind":  2,
+                                                 "fromStateId":  2,
+                                                 "id":  13,
+                                                 "param":  "",
+                                                 "threshold":  0.5,
+                                                 "toStateId":  3,
+                                                 "transitionalSequence":  ""
+                                             },
+                                             {
+                                                 "condKind":  3,
+                                                 "fromStateId":  3,
+                                                 "id":  14,
+                                                 "param":  "",
+                                                 "threshold":  -0.25,
+                                                 "toStateId":  4,
+                                                 "transitionalSequence":  ""
+                                             },
+                                             {
+                                                 "condKind":  4,
+                                                 "fromStateId":  4,
+                                                 "id":  15,
+                                                 "param":  "",
+                                                 "threshold":  0.0,
+                                                 "toStateId":  1,
+                                                 "transitionalSequence":  ""
+                                             }
+                                         ]
+                     },
+    "useDirectionality":  true,
+    "version":  1
+}

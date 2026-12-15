@@ -1,0 +1,18 @@
+{
+  "boundsMax": [
+    0.009016156196594238,
+    0.006572335958480835,
+    0.006830302998423576
+  ],
+  "boundsMin": [
+    -0.008369743824005127,
+    -0.006557866930961609,
+    -0.00639322679489851
+  ],
+  "defaultMaterialPath": "",
+  "format": "StrataStaticMesh",
+  "meshIndex": 32,
+  "name": "SM_kolesa01_k.001",
+  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "version": 1
+}

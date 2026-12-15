@@ -1,0 +1,18 @@
+{
+  "boundsMax": [
+    0.12817654013633728,
+    0.007686892058700323,
+    0.004453778266906738
+  ],
+  "boundsMin": [
+    0.09789979457855225,
+    -0.009738327004015446,
+    -0.01421797089278698
+  ],
+  "defaultMaterialPath": "",
+  "format": "StrataStaticMesh",
+  "meshIndex": 14,
+  "name": "SM_Cylinder04.006",
+  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "version": 1
+}

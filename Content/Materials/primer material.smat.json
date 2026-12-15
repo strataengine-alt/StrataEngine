@@ -1,0 +1,244 @@
+{
+  "albedo": [
+    0.3199999928474426,
+    0.6200000047683716,
+    0.9200000166893005
+  ],
+  "albedoMapPath": "E:\\Strata Engine\\2\\materiales\\Textures\\T_umilae2n_4K_B.png",
+  "anisotropy": 0.6499999761581421,
+  "anisotropyAngle": 0.0,
+  "clearcoatF0": 0.03999999910593033,
+  "clearcoatWeight": 0.8500000238418579,
+  "emissive": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emissiveIntensity": 0.0,
+  "graph": {
+    "links": [
+      {
+        "fromNode": 3,
+        "fromPin": 0,
+        "id": 2,
+        "toNode": 1,
+        "toPin": 1
+      },
+      {
+        "fromNode": 4,
+        "fromPin": 0,
+        "id": 3,
+        "toNode": 1,
+        "toPin": 2
+      },
+      {
+        "fromNode": 6,
+        "fromPin": 0,
+        "id": 4,
+        "toNode": 1,
+        "toPin": 5
+      },
+      {
+        "fromNode": 7,
+        "fromPin": 0,
+        "id": 9,
+        "toNode": 6,
+        "toPin": 0
+      },
+      {
+        "fromNode": 2,
+        "fromPin": 0,
+        "id": 10,
+        "toNode": 1,
+        "toPin": 0
+      },
+      {
+        "fromNode": 6,
+        "fromPin": 0,
+        "id": 11,
+        "toNode": 1,
+        "toPin": 6
+      }
+    ],
+    "nextLinkId": 12,
+    "nextNodeId": 9,
+    "nodes": [
+      {
+        "boolVal": true,
+        "clampMax": 1.0,
+        "clampMin": 0.0,
+        "customCode": "return A * 0.5f;",
+        "id": 1,
+        "kind": 0,
+        "maskFlags": 7,
+        "modeIndex": 0,
+        "paramName": "",
+        "pos": [
+          480.0,
+          70.0
+        ],
+        "size": [
+          205.0,
+          225.0
+        ],
+        "texPath": "",
+        "title": "PBR Output",
+        "vecVal": [
+          0.800000011920929,
+          0.800000011920929,
+          0.8500000238418579,
+          1.0
+        ]
+      },
+      {
+        "boolVal": true,
+        "clampMax": 1.0,
+        "clampMin": 0.0,
+        "customCode": "return A * 0.5f;",
+        "id": 2,
+        "kind": 3,
+        "maskFlags": 7,
+        "modeIndex": 0,
+        "paramName": "",
+        "pos": [
+          70.0,
+          40.0
+        ],
+        "size": [
+          175.0,
+          102.0
+        ],
+        "texPath": "",
+        "title": "Base Color",
+        "vecVal": [
+          0.3199999928474426,
+          0.6200000047683716,
+          0.9200000166893005,
+          1.0
+        ]
+      },
+      {
+        "boolVal": true,
+        "clampMax": 1.0,
+        "clampMin": 0.0,
+        "customCode": "return A * 0.5f;",
+        "id": 3,
+        "kind": 6,
+        "maskFlags": 7,
+        "modeIndex": 0,
+        "paramName": "",
+        "pos": [
+          70.0,
+          170.0
+        ],
+        "size": [
+          175.0,
+          102.0
+        ],
+        "texPath": "",
+        "title": "Metallic",
+        "vecVal": [
+          0.15000000596046448,
+          0.5,
+          0.5,
+          1.0
+        ]
+      },
+      {
+        "boolVal": true,
+        "clampMax": 1.0,
+        "clampMin": 0.0,
+        "customCode": "return A * 0.5f;",
+        "id": 4,
+        "kind": 6,
+        "maskFlags": 7,
+        "modeIndex": 0,
+        "paramName": "",
+        "pos": [
+          70.0,
+          290.0
+        ],
+        "size": [
+          175.0,
+          102.0
+        ],
+        "texPath": "",
+        "title": "Roughness",
+        "vecVal": [
+          0.2800000011920929,
+          0.5,
+          0.5,
+          1.0
+        ]
+      },
+      {
+        "boolVal": true,
+        "clampMax": 1.0,
+        "clampMin": 0.0,
+        "customCode": "return A * 0.5f;",
+        "id": 6,
+        "kind": 12,
+        "maskFlags": 7,
+        "modeIndex": 0,
+        "paramName": "",
+        "pos": [
+          104.27278900146484,
+          345.9093322753906
+        ],
+        "size": [
+          195.0,
+          155.0
+        ],
+        "texPath": "E:\\Strata Engine\\2\\materiales\\Textures\\T_umilae2n_4K_B.png",
+        "title": "TextureSample",
+        "vecVal": [
+          0.800000011920929,
+          0.800000011920929,
+          0.8500000238418579,
+          1.0
+        ]
+      },
+      {
+        "boolVal": true,
+        "clampMax": 1.0,
+        "clampMin": 0.0,
+        "customCode": "return A * 0.5f;",
+        "id": 7,
+        "kind": 41,
+        "maskFlags": 7,
+        "modeIndex": 0,
+        "paramName": "",
+        "pos": [
+          -237.6363067626953,
+          326.7275390625
+        ],
+        "size": [
+          185.0,
+          118.0
+        ],
+        "texPath": "",
+        "title": "TexCoord",
+        "vecVal": [
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "outputNodeId": 1
+  },
+  "lobeModel": 0,
+  "metallic": 0.15000000596046448,
+  "metallicRoughnessMapPath": "",
+  "name": "primer material.smat",
+  "normalMapPath": "E:\\Strata Engine\\2\\materiales\\Textures\\T_umilae2n_4K_B.png",
+  "porosity": 0.5,
+  "roughness": 0.2800000011920929,
+  "secondaryRoughness": 0.25,
+  "sheenColor": [
+    0.949999988079071,
+    0.8999999761581421,
+    0.8500000238418579
+  ]
+}

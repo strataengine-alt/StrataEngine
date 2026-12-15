@@ -1,0 +1,321 @@
+﻿{
+    "name":  "Hero_AnimSource",
+    "sequences":  [
+                      {
+                          "directionAngleOffsetDeg":  0.0,
+                          "directionCount":  4,
+                          "directions":  [
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/idle_up.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/idle_right.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/idle_down.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/idle_left.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             }
+                                         ],
+                          "fps":  4.0,
+                          "frameCount":  6,
+                          "loop":  true,
+                          "multiDirectional":  true,
+                          "name":  "Idle",
+                          "notifies":  [
+
+                                       ],
+                          "notifyStates":  [
+
+                                           ],
+                          "sockets":  [
+
+                                      ]
+                      },
+                      {
+                          "directionAngleOffsetDeg":  0.0,
+                          "directionCount":  4,
+                          "directions":  [
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/run_up.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/run_right.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/run_down.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/run_left.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             }
+                                         ],
+                          "fps":  10.0,
+                          "frameCount":  4,
+                          "loop":  true,
+                          "multiDirectional":  true,
+                          "name":  "Run",
+                          "notifies":  [
+                                           {
+                                               "frame":  1,
+                                               "kind":  0,
+                                               "name":  "S_Footstep_1_Cue",
+                                               "param":  "Footstep",
+                                               "value":  1.0
+                                           },
+                                           {
+                                               "frame":  3,
+                                               "kind":  0,
+                                               "name":  "S_Footstep_2_Cue",
+                                               "param":  "Footstep",
+                                               "value":  1.0
+                                           }
+                                       ],
+                          "notifyStates":  [
+
+                                           ],
+                          "sockets":  [
+
+                                      ]
+                      },
+                      {
+                          "directionAngleOffsetDeg":  0.0,
+                          "directionCount":  4,
+                          "directions":  [
+                                             {
+                                                 "assetPath":  "",
+                                                 "flipX":  false,
+                                                 "gridCols":  4,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "",
+                                                 "flipX":  false,
+                                                 "gridCols":  4,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "",
+                                                 "flipX":  false,
+                                                 "gridCols":  4,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "",
+                                                 "flipX":  true,
+                                                 "gridCols":  4,
+                                                 "gridRows":  1
+                                             }
+                                         ],
+                          "fps":  8.0,
+                          "frameCount":  4,
+                          "loop":  false,
+                          "multiDirectional":  true,
+                          "name":  "JumpRise",
+                          "notifies":  [
+
+                                       ],
+                          "notifyStates":  [
+
+                                           ],
+                          "sockets":  [
+
+                                      ]
+                      },
+                      {
+                          "directionAngleOffsetDeg":  0.0,
+                          "directionCount":  4,
+                          "directions":  [
+                                             {
+                                                 "assetPath":  "",
+                                                 "flipX":  false,
+                                                 "gridCols":  4,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "",
+                                                 "flipX":  false,
+                                                 "gridCols":  4,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "",
+                                                 "flipX":  false,
+                                                 "gridCols":  4,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "",
+                                                 "flipX":  true,
+                                                 "gridCols":  4,
+                                                 "gridRows":  1
+                                             }
+                                         ],
+                          "fps":  8.0,
+                          "frameCount":  4,
+                          "loop":  true,
+                          "multiDirectional":  true,
+                          "name":  "Fall",
+                          "notifies":  [
+
+                                       ],
+                          "notifyStates":  [
+
+                                           ],
+                          "sockets":  [
+
+                                      ]
+                      },
+                      {
+                          "directionAngleOffsetDeg":  0.0,
+                          "directionCount":  4,
+                          "directions":  [
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/attack1_up.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/attack1_right.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/attack1_down.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/attack1_left.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             }
+                                         ],
+                          "fps":  12.0,
+                          "frameCount":  4,
+                          "loop":  false,
+                          "multiDirectional":  true,
+                          "name":  "Attack",
+                          "notifies":  [
+
+                                       ],
+                          "notifyStates":  [
+                                               {
+                                                   "endFrame":  2,
+                                                   "kind":  0,
+                                                   "name":  "MeleeHitbox",
+                                                   "param":  "Sword",
+                                                   "startFrame":  1
+                                               }
+                                           ],
+                          "sockets":  [
+                                          {
+                                              "name":  "WeaponSocket",
+                                              "offset":  [
+                                                             0.44999998807907104,
+                                                             0.949999988079071
+                                                         ]
+                                          }
+                                      ]
+                      },
+                      {
+                          "directionAngleOffsetDeg":  0.0,
+                          "directionCount":  1,
+                          "directions":  [
+                                             {
+                                                 "assetPath":  "",
+                                                 "flipX":  false,
+                                                 "gridCols":  4,
+                                                 "gridRows":  1
+                                             }
+                                         ],
+                          "fps":  6.0,
+                          "frameCount":  4,
+                          "loop":  false,
+                          "multiDirectional":  false,
+                          "name":  "Death",
+                          "notifies":  [
+
+                                       ],
+                          "notifyStates":  [
+
+                                           ],
+                          "sockets":  [
+
+                                      ]
+                      },
+                      {
+                          "directionAngleOffsetDeg":  0.0,
+                          "directionCount":  4,
+                          "directions":  [
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/attack2_up.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/attack2_right.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/attack2_down.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             },
+                                             {
+                                                 "assetPath":  "Content/Projects/StrataMiniGame/Sprites/PlayerHero/attack2_left.png",
+                                                 "flipX":  false,
+                                                 "gridCols":  8,
+                                                 "gridRows":  1
+                                             }
+                                         ],
+                          "fps":  8.0,
+                          "frameCount":  4,
+                          "loop":  true,
+                          "multiDirectional":  true,
+                          "name":  "Attack 2",
+                          "notifies":  [
+
+                                       ],
+                          "notifyStates":  [
+
+                                           ],
+                          "sockets":  [
+
+                                      ]
+                      }
+                  ],
+    "version":  1
+}

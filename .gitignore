@@ -1,0 +1,38 @@
+# Build directories
+build/
+out/
+cmake-build-*/
+Dist/
+vcpkg_installed/
+
+# Visual Studio / IDE
+.vs/
+.vscode/
+*.user
+*.suo
+*.sln.docstates
+*.VC.db
+*.opendb
+
+# vcpkg caches inside External
+External/vcpkg/downloads/
+External/vcpkg/buildtrees/
+External/vcpkg/packages/
+External/vcpkg/installed/
+
+# Editor / runtime transient files
+imgui.ini
+Cache/
+*.log
+*.tmp
+*.dmp
+
+# Compiled binaries / objects
+*.exe
+*.dll
+*.lib
+*.pdb
+*.ilk
+*.obj
+*.dxil
+*.spv

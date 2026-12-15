@@ -1,0 +1,18 @@
+{
+  "boundsMax": [
+    0.007441180758178234,
+    0.06233396381139755,
+    -0.14485570788383484
+  ],
+  "boundsMin": [
+    -0.010273759253323078,
+    0.05975928530097008,
+    -0.1517791599035263
+  ],
+  "defaultMaterialPath": "",
+  "format": "StrataStaticMesh",
+  "meshIndex": 31,
+  "name": "SM_KOFR_TEXT",
+  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "version": 1
+}

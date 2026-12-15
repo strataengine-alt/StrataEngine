@@ -1,0 +1,5108 @@
+{
+  "entities": [
+    {
+      "id": 151,
+      "light": {
+        "castShadow": true,
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "intensity": 1.0,
+        "radius": 10.0,
+        "spotAngle": 45.0,
+        "spotInnerAngle": 30.0,
+        "type": 0
+      },
+      "locked": false,
+      "name": "Light",
+      "position": [
+        0.48299410939216614,
+        2.0082428455352783,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "collider": {
+        "boxSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "capsuleHeight": 2.0,
+        "capsuleRadius": 0.5,
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "sphereRadius": 0.5,
+        "type": 3
+      },
+      "id": 150,
+      "locked": false,
+      "material": {
+        "albedo": [
+          0.3199999928474426,
+          0.41999998688697815,
+          0.2800000011920929
+        ],
+        "anisotropy": 0.6499999761581421,
+        "anisotropyAngle": 0.0,
+        "clearcoatF0": 0.03999999910593033,
+        "clearcoatWeight": 0.8500000238418579,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "emissiveIntensity": 0.0,
+        "lobeModel": 0,
+        "metallic": 0.0,
+        "porosity": 0.75,
+        "roughness": 0.8500000238418579,
+        "secondaryRoughness": 0.25,
+        "sheenColor": [
+          0.949999988079071,
+          0.8999999761581421,
+          0.8500000238418579
+        ]
+      },
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 308,
+        "indexCount": 49686,
+        "sourcePath": "",
+        "vbGen": 1,
+        "vbId": 307,
+        "vertexCount": 8464,
+        "visible": true
+      },
+      "name": "Procedural_Terrain",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rigidbody": {
+        "friction": 0.699999988079071,
+        "isKinematic": false,
+        "isStatic": true,
+        "mass": 1.0,
+        "restitution": 0.0
+      },
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "Terrain",
+      "visible": true
+    },
+    {
+      "collider": {
+        "boxSize": [
+          10.0,
+          0.5,
+          10.0
+        ],
+        "capsuleHeight": 2.0,
+        "capsuleRadius": 0.5,
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "sphereRadius": 0.5,
+        "type": 0
+      },
+      "id": 1048725,
+      "locked": false,
+      "name": "Floor",
+      "position": [
+        0.0,
+        -0.25,
+        0.0
+      ],
+      "rigidbody": {
+        "friction": 0.5,
+        "isKinematic": false,
+        "isStatic": true,
+        "mass": 1.0,
+        "restitution": 0.0
+      },
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        10.0,
+        0.5,
+        10.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "collider": {
+        "boxSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "capsuleHeight": 2.0,
+        "capsuleRadius": 0.5,
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "sphereRadius": 0.5,
+        "type": 0
+      },
+      "id": 1048724,
+      "locked": false,
+      "name": "Falling Cube 1",
+      "position": [
+        0.0,
+        3.5,
+        0.0
+      ],
+      "rigidbody": {
+        "friction": 0.5,
+        "isKinematic": false,
+        "isStatic": false,
+        "mass": 1.0,
+        "restitution": 0.4000000059604645
+      },
+      "rotation": [
+        0.20000000298023224,
+        0.4000000059604645,
+        0.10000000149011612
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "collider": {
+        "boxSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "capsuleHeight": 2.0,
+        "capsuleRadius": 0.5,
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "sphereRadius": 0.5,
+        "type": 0
+      },
+      "id": 1048723,
+      "locked": false,
+      "name": "Falling Cube 2",
+      "position": [
+        0.3499999940395355,
+        6.0,
+        0.15000000596046448
+      ],
+      "rigidbody": {
+        "friction": 0.5,
+        "isKinematic": false,
+        "isStatic": false,
+        "mass": 1.5,
+        "restitution": 0.3499999940395355
+      },
+      "rotation": [
+        0.0,
+        0.25,
+        0.30000001192092896
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048722,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 14,
+        "indexCount": 147,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 13,
+        "vertexCount": 143,
+        "visible": true
+      },
+      "name": "Object_0",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048721,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 16,
+        "indexCount": 102,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 15,
+        "vertexCount": 102,
+        "visible": true
+      },
+      "name": "Object_1",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048720,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 18,
+        "indexCount": 1032,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 17,
+        "vertexCount": 930,
+        "visible": true
+      },
+      "name": "Object_2",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048719,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 20,
+        "indexCount": 9993,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 19,
+        "vertexCount": 7631,
+        "visible": true
+      },
+      "name": "Object_3",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048718,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 22,
+        "indexCount": 10293,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 21,
+        "vertexCount": 9859,
+        "visible": true
+      },
+      "name": "Object_4",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048717,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 24,
+        "indexCount": 12141,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 23,
+        "vertexCount": 9559,
+        "visible": true
+      },
+      "name": "Object_5",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048716,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 26,
+        "indexCount": 10920,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 25,
+        "vertexCount": 9824,
+        "visible": true
+      },
+      "name": "Object_6",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048715,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 28,
+        "indexCount": 13758,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 27,
+        "vertexCount": 9578,
+        "visible": true
+      },
+      "name": "Object_7",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048714,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 30,
+        "indexCount": 12471,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 29,
+        "vertexCount": 9595,
+        "visible": true
+      },
+      "name": "Object_8",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048713,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 32,
+        "indexCount": 11184,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 31,
+        "vertexCount": 7328,
+        "visible": true
+      },
+      "name": "Object_9",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048712,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 34,
+        "indexCount": 13848,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 33,
+        "vertexCount": 2936,
+        "visible": true
+      },
+      "name": "Object_10",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048711,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 36,
+        "indexCount": 432,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 35,
+        "vertexCount": 208,
+        "visible": true
+      },
+      "name": "Object_11",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048710,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 38,
+        "indexCount": 8892,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 37,
+        "vertexCount": 8452,
+        "visible": true
+      },
+      "name": "Object_12",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048709,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 40,
+        "indexCount": 5556,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 39,
+        "vertexCount": 5280,
+        "visible": true
+      },
+      "name": "Object_13",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048708,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 42,
+        "indexCount": 10614,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 41,
+        "vertexCount": 9360,
+        "visible": true
+      },
+      "name": "Object_14",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048707,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 44,
+        "indexCount": 8988,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 43,
+        "vertexCount": 8138,
+        "visible": true
+      },
+      "name": "Object_15",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048706,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 46,
+        "indexCount": 12132,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 45,
+        "vertexCount": 9796,
+        "visible": true
+      },
+      "name": "Object_16",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048705,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 48,
+        "indexCount": 9744,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 47,
+        "vertexCount": 8484,
+        "visible": true
+      },
+      "name": "Object_17",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048704,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 50,
+        "indexCount": 10578,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 49,
+        "vertexCount": 9974,
+        "visible": true
+      },
+      "name": "Object_18",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048703,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 52,
+        "indexCount": 8535,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 51,
+        "vertexCount": 7833,
+        "visible": true
+      },
+      "name": "Object_19",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048702,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 54,
+        "indexCount": 14466,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 53,
+        "vertexCount": 14094,
+        "visible": true
+      },
+      "name": "Object_20",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048701,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 56,
+        "indexCount": 5979,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 55,
+        "vertexCount": 4590,
+        "visible": true
+      },
+      "name": "Object_21",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048700,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 58,
+        "indexCount": 10260,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 57,
+        "vertexCount": 9906,
+        "visible": true
+      },
+      "name": "Object_22",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048699,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 60,
+        "indexCount": 9663,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 59,
+        "vertexCount": 9565,
+        "visible": true
+      },
+      "name": "Object_23",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048698,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 62,
+        "indexCount": 8196,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 61,
+        "vertexCount": 8108,
+        "visible": true
+      },
+      "name": "Object_24",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048697,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 64,
+        "indexCount": 6405,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 63,
+        "vertexCount": 6283,
+        "visible": true
+      },
+      "name": "Object_25",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048696,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 66,
+        "indexCount": 10422,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 65,
+        "vertexCount": 10180,
+        "visible": true
+      },
+      "name": "Object_26",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048695,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 68,
+        "indexCount": 4308,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 67,
+        "vertexCount": 4208,
+        "visible": true
+      },
+      "name": "Object_27",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048694,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 70,
+        "indexCount": 10422,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 69,
+        "vertexCount": 10180,
+        "visible": true
+      },
+      "name": "Object_28",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048693,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 72,
+        "indexCount": 7878,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 71,
+        "vertexCount": 7622,
+        "visible": true
+      },
+      "name": "Object_29",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048692,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 74,
+        "indexCount": 9513,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 73,
+        "vertexCount": 9449,
+        "visible": true
+      },
+      "name": "Object_30",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048691,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 76,
+        "indexCount": 7626,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 75,
+        "vertexCount": 7481,
+        "visible": true
+      },
+      "name": "Object_31",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048690,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 78,
+        "indexCount": 3639,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 77,
+        "vertexCount": 3635,
+        "visible": true
+      },
+      "name": "Object_32",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048689,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 80,
+        "indexCount": 14292,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 79,
+        "vertexCount": 14204,
+        "visible": true
+      },
+      "name": "Object_33",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048688,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 82,
+        "indexCount": 9105,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 81,
+        "vertexCount": 8922,
+        "visible": true
+      },
+      "name": "Object_34",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048687,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 84,
+        "indexCount": 5649,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 83,
+        "vertexCount": 5545,
+        "visible": true
+      },
+      "name": "Object_35",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048686,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 86,
+        "indexCount": 7626,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 85,
+        "vertexCount": 7534,
+        "visible": true
+      },
+      "name": "Object_36",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048685,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 88,
+        "indexCount": 19914,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 87,
+        "vertexCount": 19854,
+        "visible": true
+      },
+      "name": "Object_37",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048684,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 90,
+        "indexCount": 10491,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 89,
+        "vertexCount": 9946,
+        "visible": true
+      },
+      "name": "Object_38",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048683,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 92,
+        "indexCount": 3303,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 91,
+        "vertexCount": 3045,
+        "visible": true
+      },
+      "name": "Object_39",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048682,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 94,
+        "indexCount": 12585,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 93,
+        "vertexCount": 12350,
+        "visible": true
+      },
+      "name": "Object_40",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048681,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 96,
+        "indexCount": 12585,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 95,
+        "vertexCount": 12350,
+        "visible": true
+      },
+      "name": "Object_41",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048680,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 98,
+        "indexCount": 12585,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 97,
+        "vertexCount": 12350,
+        "visible": true
+      },
+      "name": "Object_42",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048679,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 100,
+        "indexCount": 12585,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 99,
+        "vertexCount": 12350,
+        "visible": true
+      },
+      "name": "Object_43",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048678,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 102,
+        "indexCount": 6939,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 101,
+        "vertexCount": 4875,
+        "visible": true
+      },
+      "name": "Object_44",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048677,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 104,
+        "indexCount": 12996,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 103,
+        "vertexCount": 3657,
+        "visible": true
+      },
+      "name": "Object_45",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048676,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 106,
+        "indexCount": 11490,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 105,
+        "vertexCount": 11382,
+        "visible": true
+      },
+      "name": "Object_46",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048675,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 108,
+        "indexCount": 2571,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 107,
+        "vertexCount": 2335,
+        "visible": true
+      },
+      "name": "Object_47",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048674,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 110,
+        "indexCount": 9681,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 109,
+        "vertexCount": 9665,
+        "visible": true
+      },
+      "name": "Object_48",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048673,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 112,
+        "indexCount": 9717,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 111,
+        "vertexCount": 9611,
+        "visible": true
+      },
+      "name": "Object_49",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048672,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 114,
+        "indexCount": 10086,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 113,
+        "vertexCount": 9882,
+        "visible": true
+      },
+      "name": "Object_50",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048671,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 116,
+        "indexCount": 9969,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 115,
+        "vertexCount": 9655,
+        "visible": true
+      },
+      "name": "Object_51",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048670,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 118,
+        "indexCount": 10290,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 117,
+        "vertexCount": 9894,
+        "visible": true
+      },
+      "name": "Object_52",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048669,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 120,
+        "indexCount": 9477,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 119,
+        "vertexCount": 9031,
+        "visible": true
+      },
+      "name": "Object_53",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048668,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 122,
+        "indexCount": 10611,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 121,
+        "vertexCount": 9891,
+        "visible": true
+      },
+      "name": "Object_54",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048667,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 124,
+        "indexCount": 9081,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 123,
+        "vertexCount": 8616,
+        "visible": true
+      },
+      "name": "Object_55",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048666,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 126,
+        "indexCount": 9885,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 125,
+        "vertexCount": 9288,
+        "visible": true
+      },
+      "name": "Object_56",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048665,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 128,
+        "indexCount": 7890,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 127,
+        "vertexCount": 7280,
+        "visible": true
+      },
+      "name": "Object_57",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048664,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 130,
+        "indexCount": 6261,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 129,
+        "vertexCount": 6019,
+        "visible": true
+      },
+      "name": "Object_58",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048663,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 132,
+        "indexCount": 14580,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 131,
+        "vertexCount": 14401,
+        "visible": true
+      },
+      "name": "Object_59",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048662,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 134,
+        "indexCount": 20295,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 133,
+        "vertexCount": 19924,
+        "visible": true
+      },
+      "name": "Object_60",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048661,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 136,
+        "indexCount": 330,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 135,
+        "vertexCount": 262,
+        "visible": true
+      },
+      "name": "Object_61",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048660,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 138,
+        "indexCount": 4995,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 137,
+        "vertexCount": 4265,
+        "visible": true
+      },
+      "name": "Object_62",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048659,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 140,
+        "indexCount": 9987,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 139,
+        "vertexCount": 9899,
+        "visible": true
+      },
+      "name": "Object_63",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048658,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 142,
+        "indexCount": 9522,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 141,
+        "vertexCount": 9353,
+        "visible": true
+      },
+      "name": "Object_64",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048657,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 144,
+        "indexCount": 7617,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 143,
+        "vertexCount": 7539,
+        "visible": true
+      },
+      "name": "Object_65",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048656,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 146,
+        "indexCount": 7665,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 145,
+        "vertexCount": 7443,
+        "visible": true
+      },
+      "name": "Object_66",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048655,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 148,
+        "indexCount": 8811,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 147,
+        "vertexCount": 8654,
+        "visible": true
+      },
+      "name": "Object_67",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048654,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 150,
+        "indexCount": 8064,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 149,
+        "vertexCount": 7970,
+        "visible": true
+      },
+      "name": "Object_68",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048653,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 152,
+        "indexCount": 5685,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 151,
+        "vertexCount": 5435,
+        "visible": true
+      },
+      "name": "Object_69",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048652,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 154,
+        "indexCount": 9033,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 153,
+        "vertexCount": 8687,
+        "visible": true
+      },
+      "name": "Object_70",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048651,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 156,
+        "indexCount": 11202,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 155,
+        "vertexCount": 11092,
+        "visible": true
+      },
+      "name": "Object_71",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048650,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 158,
+        "indexCount": 14178,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 157,
+        "vertexCount": 13846,
+        "visible": true
+      },
+      "name": "Object_72",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048649,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 160,
+        "indexCount": 12852,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 159,
+        "vertexCount": 12584,
+        "visible": true
+      },
+      "name": "Object_73",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048648,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 162,
+        "indexCount": 14283,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 161,
+        "vertexCount": 13943,
+        "visible": true
+      },
+      "name": "Object_74",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048647,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 164,
+        "indexCount": 7536,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 163,
+        "vertexCount": 7112,
+        "visible": true
+      },
+      "name": "Object_75",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048646,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 166,
+        "indexCount": 9396,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 165,
+        "vertexCount": 9112,
+        "visible": true
+      },
+      "name": "Object_76",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048645,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 168,
+        "indexCount": 10443,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 167,
+        "vertexCount": 9944,
+        "visible": true
+      },
+      "name": "Object_77",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048644,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 170,
+        "indexCount": 9381,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 169,
+        "vertexCount": 9333,
+        "visible": true
+      },
+      "name": "Object_78",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048643,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 172,
+        "indexCount": 6444,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 171,
+        "vertexCount": 6002,
+        "visible": true
+      },
+      "name": "Object_79",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048642,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 174,
+        "indexCount": 10290,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 173,
+        "vertexCount": 9856,
+        "visible": true
+      },
+      "name": "Object_80",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048641,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 176,
+        "indexCount": 10296,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 175,
+        "vertexCount": 9691,
+        "visible": true
+      },
+      "name": "Object_81",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048640,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 178,
+        "indexCount": 9354,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 177,
+        "vertexCount": 7478,
+        "visible": true
+      },
+      "name": "Object_82",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048639,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 180,
+        "indexCount": 8028,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 179,
+        "vertexCount": 7966,
+        "visible": true
+      },
+      "name": "Object_83",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048638,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 182,
+        "indexCount": 4662,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 181,
+        "vertexCount": 4598,
+        "visible": true
+      },
+      "name": "Object_84",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048637,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 184,
+        "indexCount": 10101,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 183,
+        "vertexCount": 9791,
+        "visible": true
+      },
+      "name": "Object_85",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048636,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 186,
+        "indexCount": 10848,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 185,
+        "vertexCount": 9618,
+        "visible": true
+      },
+      "name": "Object_86",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048635,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 188,
+        "indexCount": 7932,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 187,
+        "vertexCount": 7614,
+        "visible": true
+      },
+      "name": "Object_87",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048634,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 190,
+        "indexCount": 10416,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 189,
+        "vertexCount": 9820,
+        "visible": true
+      },
+      "name": "Object_88",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048633,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 192,
+        "indexCount": 9522,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 191,
+        "vertexCount": 9002,
+        "visible": true
+      },
+      "name": "Object_89",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048632,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 194,
+        "indexCount": 10014,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 193,
+        "vertexCount": 9857,
+        "visible": true
+      },
+      "name": "Object_90",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048631,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 196,
+        "indexCount": 9666,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 195,
+        "vertexCount": 9366,
+        "visible": true
+      },
+      "name": "Object_91",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048630,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 198,
+        "indexCount": 10254,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 197,
+        "vertexCount": 9732,
+        "visible": true
+      },
+      "name": "Object_92",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048629,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 200,
+        "indexCount": 3000,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 199,
+        "vertexCount": 2566,
+        "visible": true
+      },
+      "name": "Object_93",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048628,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 202,
+        "indexCount": 11175,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 201,
+        "vertexCount": 10945,
+        "visible": true
+      },
+      "name": "Object_94",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048627,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 204,
+        "indexCount": 10506,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 203,
+        "vertexCount": 9461,
+        "visible": true
+      },
+      "name": "Object_95",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048626,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 206,
+        "indexCount": 9345,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 205,
+        "vertexCount": 8521,
+        "visible": true
+      },
+      "name": "Object_96",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048625,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 208,
+        "indexCount": 10131,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 207,
+        "vertexCount": 9149,
+        "visible": true
+      },
+      "name": "Object_97",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048624,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 210,
+        "indexCount": 7419,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 209,
+        "vertexCount": 6789,
+        "visible": true
+      },
+      "name": "Object_98",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048623,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 212,
+        "indexCount": 10386,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 211,
+        "vertexCount": 9564,
+        "visible": true
+      },
+      "name": "Object_99",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048622,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 214,
+        "indexCount": 9918,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 213,
+        "vertexCount": 8394,
+        "visible": true
+      },
+      "name": "Object_100",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048621,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 216,
+        "indexCount": 3561,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 215,
+        "vertexCount": 3093,
+        "visible": true
+      },
+      "name": "Object_101",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048620,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 218,
+        "indexCount": 10605,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 217,
+        "vertexCount": 10026,
+        "visible": true
+      },
+      "name": "Object_102",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048619,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 220,
+        "indexCount": 13563,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 219,
+        "vertexCount": 8997,
+        "visible": true
+      },
+      "name": "Object_103",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048618,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 222,
+        "indexCount": 17202,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 221,
+        "vertexCount": 14844,
+        "visible": true
+      },
+      "name": "Object_104",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048617,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 224,
+        "indexCount": 17202,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 223,
+        "vertexCount": 14844,
+        "visible": true
+      },
+      "name": "Object_105",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048616,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 226,
+        "indexCount": 10683,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 225,
+        "vertexCount": 9951,
+        "visible": true
+      },
+      "name": "Object_106",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048615,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 228,
+        "indexCount": 3534,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 227,
+        "vertexCount": 2170,
+        "visible": true
+      },
+      "name": "Object_107",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048614,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 230,
+        "indexCount": 3114,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 229,
+        "vertexCount": 2811,
+        "visible": true
+      },
+      "name": "Object_108",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048613,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 232,
+        "indexCount": 12876,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 231,
+        "vertexCount": 9980,
+        "visible": true
+      },
+      "name": "Object_109",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048612,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 234,
+        "indexCount": 12849,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 233,
+        "vertexCount": 9987,
+        "visible": true
+      },
+      "name": "Object_110",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048611,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 236,
+        "indexCount": 12837,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 235,
+        "vertexCount": 9945,
+        "visible": true
+      },
+      "name": "Object_111",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048610,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 238,
+        "indexCount": 12867,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 237,
+        "vertexCount": 9985,
+        "visible": true
+      },
+      "name": "Object_112",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048609,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 240,
+        "indexCount": 12894,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 239,
+        "vertexCount": 9984,
+        "visible": true
+      },
+      "name": "Object_113",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048608,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 242,
+        "indexCount": 12816,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 241,
+        "vertexCount": 9946,
+        "visible": true
+      },
+      "name": "Object_114",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048607,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 244,
+        "indexCount": 12885,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 243,
+        "vertexCount": 9995,
+        "visible": true
+      },
+      "name": "Object_115",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048606,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 246,
+        "indexCount": 12885,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 245,
+        "vertexCount": 9999,
+        "visible": true
+      },
+      "name": "Object_116",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048605,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 248,
+        "indexCount": 12945,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 247,
+        "vertexCount": 9989,
+        "visible": true
+      },
+      "name": "Object_117",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048604,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 250,
+        "indexCount": 12978,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 249,
+        "vertexCount": 9988,
+        "visible": true
+      },
+      "name": "Object_118",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048603,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 252,
+        "indexCount": 14094,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 251,
+        "vertexCount": 9982,
+        "visible": true
+      },
+      "name": "Object_119",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048602,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 254,
+        "indexCount": 14616,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 253,
+        "vertexCount": 9960,
+        "visible": true
+      },
+      "name": "Object_120",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048601,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 256,
+        "indexCount": 14616,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 255,
+        "vertexCount": 9954,
+        "visible": true
+      },
+      "name": "Object_121",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048600,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 258,
+        "indexCount": 14616,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 257,
+        "vertexCount": 9964,
+        "visible": true
+      },
+      "name": "Object_122",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048599,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 260,
+        "indexCount": 9576,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 259,
+        "vertexCount": 6532,
+        "visible": true
+      },
+      "name": "Object_123",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048598,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 262,
+        "indexCount": 14292,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 261,
+        "vertexCount": 9562,
+        "visible": true
+      },
+      "name": "Object_124",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048597,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 264,
+        "indexCount": 14292,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 263,
+        "vertexCount": 9562,
+        "visible": true
+      },
+      "name": "Object_125",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048596,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 266,
+        "indexCount": 12426,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 265,
+        "vertexCount": 8081,
+        "visible": true
+      },
+      "name": "Object_126",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048595,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 268,
+        "indexCount": 3456,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 267,
+        "vertexCount": 1744,
+        "visible": true
+      },
+      "name": "Object_127",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048594,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 270,
+        "indexCount": 2280,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 269,
+        "vertexCount": 1388,
+        "visible": true
+      },
+      "name": "Object_128",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048593,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 272,
+        "indexCount": 2820,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 271,
+        "vertexCount": 2712,
+        "visible": true
+      },
+      "name": "Object_129",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048592,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 274,
+        "indexCount": 588,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 273,
+        "vertexCount": 218,
+        "visible": true
+      },
+      "name": "Object_130",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048591,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 276,
+        "indexCount": 1548,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 275,
+        "vertexCount": 788,
+        "visible": true
+      },
+      "name": "Object_131",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048590,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 278,
+        "indexCount": 2274,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 277,
+        "vertexCount": 1448,
+        "visible": true
+      },
+      "name": "Object_132",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048589,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 280,
+        "indexCount": 9192,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 279,
+        "vertexCount": 9172,
+        "visible": true
+      },
+      "name": "Object_133",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048588,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 282,
+        "indexCount": 9600,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 281,
+        "vertexCount": 9368,
+        "visible": true
+      },
+      "name": "Object_134",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048587,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 284,
+        "indexCount": 8193,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 283,
+        "vertexCount": 6429,
+        "visible": true
+      },
+      "name": "Object_135",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048586,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 286,
+        "indexCount": 10650,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 285,
+        "vertexCount": 9966,
+        "visible": true
+      },
+      "name": "Object_136",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048585,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 288,
+        "indexCount": 3534,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 287,
+        "vertexCount": 3094,
+        "visible": true
+      },
+      "name": "Object_137",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048584,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 290,
+        "indexCount": 9012,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 289,
+        "vertexCount": 8830,
+        "visible": true
+      },
+      "name": "Object_138",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048583,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 292,
+        "indexCount": 7290,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 291,
+        "vertexCount": 6956,
+        "visible": true
+      },
+      "name": "Object_139",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048582,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 294,
+        "indexCount": 9024,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 293,
+        "vertexCount": 8892,
+        "visible": true
+      },
+      "name": "Object_140",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048581,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 296,
+        "indexCount": 7272,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 295,
+        "vertexCount": 6936,
+        "visible": true
+      },
+      "name": "Object_141",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048580,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 298,
+        "indexCount": 10350,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 297,
+        "vertexCount": 9894,
+        "visible": true
+      },
+      "name": "Object_142",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048579,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 300,
+        "indexCount": 13581,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 299,
+        "vertexCount": 9611,
+        "visible": true
+      },
+      "name": "Object_143",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048578,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 302,
+        "indexCount": 3432,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 301,
+        "vertexCount": 2176,
+        "visible": true
+      },
+      "name": "Object_144",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048577,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 304,
+        "indexCount": 6690,
+        "sourcePath": "E:/StrataEngine/Content/Models\\scene.gltf",
+        "vbGen": 1,
+        "vbId": 303,
+        "vertexCount": 6514,
+        "visible": true
+      },
+      "name": "Object_145",
+      "position": [
+        2.5,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    },
+    {
+      "id": 1048576,
+      "locked": false,
+      "mesh": {
+        "castShadow": true,
+        "ibGen": 1,
+        "ibId": 306,
+        "indexCount": 6,
+        "sourcePath": "E:/StrataEngine/Content/Models\\umilae2n_tier_1.gltf",
+        "vbGen": 1,
+        "vbId": 305,
+        "vertexCount": 4,
+        "visible": true
+      },
+      "name": "Plane",
+      "position": [
+        5.0,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tag": "",
+      "visible": true
+    }
+  ]
+}

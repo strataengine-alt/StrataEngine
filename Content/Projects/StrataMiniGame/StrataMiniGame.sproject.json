@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "name": "StrataMiniGame",
+  "template": "2D / HD-2D",
+  "startupScene": "Scenes/StrataMiniGame.strata.json"
+}

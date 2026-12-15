@@ -1,0 +1,315 @@
+{
+  "name": "InGameHUD",
+  "widgets": [
+    {
+      "action": "",
+      "actionParam": "",
+      "anchor": 0,
+      "bgColor": [
+        0.05999999865889549,
+        0.07999999821186066,
+        0.11999999731779099,
+        0.7200000286102295
+      ],
+      "binding": "",
+      "color": [
+        0.949999988079071,
+        0.9700000286102295,
+        1.0,
+        1.0
+      ],
+      "kind": 0,
+      "name": "HealthPanel",
+      "offset": [
+        18.0,
+        18.0
+      ],
+      "showOnlyWhenPaused": false,
+      "size": [
+        250.0,
+        58.0
+      ],
+      "text": "Label",
+      "visible": true
+    },
+    {
+      "action": "",
+      "actionParam": "",
+      "anchor": 0,
+      "bgColor": [
+        0.18000000715255737,
+        0.07999999821186066,
+        0.07999999821186066,
+        0.8999999761581421
+      ],
+      "binding": "PlayerHealth",
+      "color": [
+        0.2199999988079071,
+        0.8500000238418579,
+        0.41999998688697815,
+        1.0
+      ],
+      "kind": 2,
+      "name": "PlayerHealthBar",
+      "offset": [
+        28.0,
+        44.0
+      ],
+      "showOnlyWhenPaused": false,
+      "size": [
+        230.0,
+        20.0
+      ],
+      "text": "HP",
+      "visible": true
+    },
+    {
+      "action": "",
+      "actionParam": "",
+      "anchor": 0,
+      "bgColor": [
+        0.07999999821186066,
+        0.10000000149011612,
+        0.14000000059604645,
+        0.7799999713897705
+      ],
+      "binding": "Objective",
+      "color": [
+        0.949999988079071,
+        0.8600000143051147,
+        0.41999998688697815,
+        1.0
+      ],
+      "kind": 1,
+      "name": "ObjectiveText",
+      "offset": [
+        28.0,
+        24.0
+      ],
+      "showOnlyWhenPaused": false,
+      "size": [
+        230.0,
+        18.0
+      ],
+      "text": "Objective: Explore & Survive",
+      "visible": true
+    },
+    {
+      "action": "",
+      "actionParam": "",
+      "anchor": 2,
+      "bgColor": [
+        0.07999999821186066,
+        0.10000000149011612,
+        0.14000000059604645,
+        0.7799999713897705
+      ],
+      "binding": "EnemyCount",
+      "color": [
+        1.0,
+        0.550000011920929,
+        0.47999998927116394,
+        1.0
+      ],
+      "kind": 1,
+      "name": "EnemyCounter",
+      "offset": [
+        -180.0,
+        24.0
+      ],
+      "showOnlyWhenPaused": false,
+      "size": [
+        160.0,
+        22.0
+      ],
+      "text": "Enemies: 0",
+      "visible": true
+    },
+    {
+      "action": "",
+      "actionParam": "",
+      "anchor": 3,
+      "bgColor": [
+        0.07000000029802322,
+        0.09000000357627869,
+        0.12999999523162842,
+        0.9200000166893005
+      ],
+      "binding": "",
+      "color": [
+        0.949999988079071,
+        0.9700000286102295,
+        1.0,
+        1.0
+      ],
+      "kind": 0,
+      "name": "PausePanel",
+      "offset": [
+        -135.0,
+        -130.0
+      ],
+      "showOnlyWhenPaused": true,
+      "size": [
+        270.0,
+        260.0
+      ],
+      "text": "Label",
+      "visible": true
+    },
+    {
+      "action": "",
+      "actionParam": "",
+      "anchor": 3,
+      "bgColor": [
+        0.07999999821186066,
+        0.10000000149011612,
+        0.14000000059604645,
+        0.7799999713897705
+      ],
+      "binding": "",
+      "color": [
+        0.9800000190734863,
+        0.8500000238418579,
+        0.3499999940395355,
+        1.0
+      ],
+      "kind": 1,
+      "name": "PauseTitle",
+      "offset": [
+        -50.0,
+        -110.0
+      ],
+      "showOnlyWhenPaused": true,
+      "size": [
+        120.0,
+        24.0
+      ],
+      "text": "PAUSED",
+      "visible": true
+    },
+    {
+      "action": "Resume",
+      "actionParam": "",
+      "anchor": 3,
+      "bgColor": [
+        0.18000000715255737,
+        0.3799999952316284,
+        0.5600000023841858,
+        1.0
+      ],
+      "binding": "",
+      "color": [
+        0.949999988079071,
+        0.9700000286102295,
+        1.0,
+        1.0
+      ],
+      "kind": 3,
+      "name": "BtnResume",
+      "offset": [
+        -105.0,
+        -68.0
+      ],
+      "showOnlyWhenPaused": true,
+      "size": [
+        210.0,
+        34.0
+      ],
+      "text": "Resume Game",
+      "visible": true
+    },
+    {
+      "action": "SaveGame",
+      "actionParam": "slot1",
+      "anchor": 3,
+      "bgColor": [
+        0.18000000715255737,
+        0.3799999952316284,
+        0.5600000023841858,
+        1.0
+      ],
+      "binding": "",
+      "color": [
+        0.949999988079071,
+        0.9700000286102295,
+        1.0,
+        1.0
+      ],
+      "kind": 3,
+      "name": "BtnSave",
+      "offset": [
+        -105.0,
+        -24.0
+      ],
+      "showOnlyWhenPaused": true,
+      "size": [
+        210.0,
+        34.0
+      ],
+      "text": "Save Game",
+      "visible": true
+    },
+    {
+      "action": "LoadGame",
+      "actionParam": "slot1",
+      "anchor": 3,
+      "bgColor": [
+        0.18000000715255737,
+        0.3799999952316284,
+        0.5600000023841858,
+        1.0
+      ],
+      "binding": "",
+      "color": [
+        0.949999988079071,
+        0.9700000286102295,
+        1.0,
+        1.0
+      ],
+      "kind": 3,
+      "name": "BtnLoad",
+      "offset": [
+        -105.0,
+        20.0
+      ],
+      "showOnlyWhenPaused": true,
+      "size": [
+        210.0,
+        34.0
+      ],
+      "text": "Load Game",
+      "visible": true
+    },
+    {
+      "action": "QuitGame",
+      "actionParam": "",
+      "anchor": 3,
+      "bgColor": [
+        0.18000000715255737,
+        0.3799999952316284,
+        0.5600000023841858,
+        1.0
+      ],
+      "binding": "",
+      "color": [
+        0.949999988079071,
+        0.9700000286102295,
+        1.0,
+        1.0
+      ],
+      "kind": 3,
+      "name": "BtnQuit",
+      "offset": [
+        -105.0,
+        68.0
+      ],
+      "showOnlyWhenPaused": true,
+      "size": [
+        210.0,
+        34.0
+      ],
+      "text": "Quit Game",
+      "visible": true
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "boundsMax": [
+    0.06894949078559875,
+    0.20864807069301605,
+    0.004561136942356825
+  ],
+  "boundsMin": [
+    -0.06894949078559875,
+    -0.0005569228669628501,
+    -0.15165911614894867
+  ],
+  "defaultMaterialPath": "",
+  "format": "StrataStaticMesh",
+  "meshIndex": 118,
+  "name": "SM_Mesh.003",
+  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "version": 1
+}

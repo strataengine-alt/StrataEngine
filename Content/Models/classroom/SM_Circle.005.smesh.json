@@ -1,0 +1,18 @@
+{
+  "boundsMax": [
+    0.005189096089452505,
+    0.004848213866353035,
+    0.005189096089452505
+  ],
+  "boundsMin": [
+    -0.005189095623791218,
+    0.0,
+    -0.005189096089452505
+  ],
+  "defaultMaterialPath": "",
+  "format": "StrataStaticMesh",
+  "meshIndex": 48,
+  "name": "SM_Circle.005",
+  "sourceModelPath": "E:\\StrataEngine\\Content\\Models\\classroom.glb",
+  "version": 1
+}

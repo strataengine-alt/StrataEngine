@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "name": "HeroFlipbook",
+  "texturePath": "Content/Projects/StrataMiniGame/Sprites/Hero_Sheet.png",
+  "gridCols": 4,
+  "gridRows": 1,
+  "pivot": [0.5, 0.0],
+  "worldSize": [1.8, 1.8],
+  "clips": [
+    {
+      "name": "Idle",
+      "fps": 4.0,
+      "loop": true,
+      "frames": [
+        { "uvMin": [0.0, 0.0], "uvMax": [0.25, 1.0], "duration": 0.25 },
+        { "uvMin": [0.25, 0.0], "uvMax": [0.50, 1.0], "duration": 0.25 }
+      ]
+    },
+    {
+      "name": "Walk",
+      "fps": 8.0,
+      "loop": true,
+      "frames": [
+        { "uvMin": [0.0, 0.0], "uvMax": [0.25, 1.0], "duration": 0.125 },
+        { "uvMin": [0.25, 0.0], "uvMax": [0.50, 1.0], "duration": 0.125 },
+        { "uvMin": [0.50, 0.0], "uvMax": [0.75, 1.0], "duration": 0.125 },
+        { "uvMin": [0.75, 0.0], "uvMax": [1.00, 1.0], "duration": 0.125 }
+      ]
+    },
+    {
+      "name": "Run",
+      "fps": 12.0,
+      "loop": true,
+      "frames": [
+        { "uvMin": [0.0, 0.0], "uvMax": [0.25, 1.0], "duration": 0.083 },
+        { "uvMin": [0.25, 0.0], "uvMax": [0.50, 1.0], "duration": 0.083 },
+        { "uvMin": [0.50, 0.0], "uvMax": [0.75, 1.0], "duration": 0.083 },
+        { "uvMin": [0.75, 0.0], "uvMax": [1.00, 1.0], "duration": 0.083 }
+      ]
+    }
+  ]
+}
