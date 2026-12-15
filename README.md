@@ -35,6 +35,19 @@ Even in active development, StrataEngine already lets you build and export compl
 
 ---
 
+## Documentation (User Manual)
+
+Step-by-step guides for every tool in StrataEngine are available in **[docs/README.md](docs/README.md)**:
+1. [Getting Started & Project Launcher](docs/01_Getting_Started_and_Launcher.md)
+2. [Viewport, Scene Tree & Inspector](docs/02_Viewport_SceneTree_and_Inspector.md)
+3. [Shader Graph & PBR Materials](docs/03_Shader_Graph_and_Materials.md)
+4. [2D Sprite Studio & 2D Anim Studio (S2D)](docs/04_2D_Sprite_and_Anim_Studio.md)
+5. [3D Rig & IK (`StrataRig`) & Geo Graph](docs/05_3D_Rig_IK_and_Geo_Graph.md)
+6. [Terrain, Sky, StrataBake GI & Post-FX](docs/06_Terrain_Lighting_Sky_and_PostFX.md)
+7. [Gameplay, Gamepad, AI & Standalone `.exe` Packaging](docs/07_Gameplay_Gamepad_AI_and_Packaging.md)
+
+---
+
 ## Open Source & Community
 
 StrataEngine is **open source**. You are welcome to:
