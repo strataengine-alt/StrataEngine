@@ -1,4 +1,5 @@
 #include "Renderer/CWBVHBuilder.hpp"
+#include "Core/PluginSystem.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -78,6 +79,7 @@ CWBVHUploadData CWBVHBuilder::BuildFromTriangles(
     if (triCount == 0u) return out;
 
 #if defined(STRATA_USE_TINYBVH)
+    if (Core::PluginManager::Get().IsEnabled("tinybvh")) {
     std::vector<tinybvh::bvhvec4> tinyVerts(static_cast<size_t>(triCount) * 3u);
     for (size_t i = 0; i < tinyVerts.size(); ++i) {
         tinyVerts[i] = tinybvh::bvhvec4(rawVertices[i].x, rawVertices[i].y, rawVertices[i].z, 0.0f);
@@ -86,13 +88,16 @@ CWBVHUploadData CWBVHBuilder::BuildFromTriangles(
     tinybvh::BVH8_CWBVH bvh;
     bvh.Build(tinyVerts.data(), triCount);
 
-    const size_t nodeCount = static_cast<size_t>(bvh.usedBlocks);
+    const size_t nodeCount = (static_cast<size_t>(bvh.usedBlocks) * sizeof(tinybvh::bvhvec4)) / sizeof(GPUCWBVHNode);
     out.nodes.resize(nodeCount);
-    std::memcpy(out.nodes.data(), bvh.bvh8Data, nodeCount * sizeof(GPUCWBVHNode));
+    if (nodeCount > 0 && bvh.bvh8Data) {
+        std::memcpy(out.nodes.data(), bvh.bvh8Data, nodeCount * sizeof(GPUCWBVHNode));
+    }
 
     out.triangles.reserve(triCount);
+    const uint32_t* primIndices = bvh.bvh8.bvh.primIdx;
     for (uint32_t i = 0; i < triCount; ++i) {
-        const uint32_t origIdx = bvh.triIdx[i];
+        const uint32_t origIdx = primIndices ? primIndices[i] : i;
         const Vec3& v0 = rawVertices[static_cast<size_t>(origIdx) * 3u + 0u];
         const Vec3& v1 = rawVertices[static_cast<size_t>(origIdx) * 3u + 1u];
         const Vec3& v2 = rawVertices[static_cast<size_t>(origIdx) * 3u + 2u];
@@ -104,7 +109,10 @@ CWBVHUploadData CWBVHBuilder::BuildFromTriangles(
         tri.e2x = v2.x - v0.x; tri.e2y = v2.y - v0.y; tri.e2z = v2.z - v0.z;
         out.triangles.push_back(tri);
     }
-#else
+        out.instances.push_back(MakeIdentityInstance(0u, 0u));
+        return out;
+    }
+#endif
     // Built-in quantized CWBVH8 builder (packs triangles into 8-wide quantized leaf groups).
     out.triangles.reserve(triCount);
     Vec3 rootMin( std::numeric_limits<float>::max(),  std::numeric_limits<float>::max(),  std::numeric_limits<float>::max());
@@ -184,7 +192,6 @@ CWBVHUploadData CWBVHBuilder::BuildFromTriangles(
     }
 
     out.nodes.push_back(root);
-#endif
 
     out.instances.push_back(MakeIdentityInstance(0u, 0u));
     return out;

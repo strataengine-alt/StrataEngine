@@ -18,6 +18,11 @@
 #define STRATA_HAS_DXC_HEADER 0
 #endif
 
+#if defined(STRATA_HAS_SLANG) && STRATA_HAS_SLANG
+#include <slang.h>
+#include <slang-com-ptr.h>
+#endif
+
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -37,7 +42,9 @@ enum class ShaderStage : u8 {
 
 enum class ShaderTarget : u8 {
     DXIL  = 0, // DirectX 12
-    SPIRV = 1  // Vulkan 1.3
+    SPIRV = 1, // Vulkan 1.3
+    WGSL  = 2, // WebGPU
+    MSL   = 3  // Apple Metal
 };
 
 struct ShaderCompileDesc {
@@ -135,8 +142,22 @@ public:
         return dxcAvailable_;
     }
 
+    static constexpr bool IsSlangAvailable() noexcept {
+#if defined(STRATA_HAS_SLANG) && STRATA_HAS_SLANG
+        return true;
+#else
+        return false;
+#endif
+    }
+
     const char* GetBackendName() noexcept {
-        return IsDxcAvailable() ? "DXC (HLSL 2021 -> DXIL + SPIR-V)" : "FXC / D3DCompile (SM 5.0 Fallback)";
+        if constexpr (IsSlangAvailable()) {
+            return IsDxcAvailable()
+                ? "Slang + DXC (DXIL / SPIR-V / WGSL / MSL)"
+                : "Slang + FXC (DXIL / SPIR-V / WGSL / MSL)";
+        } else {
+            return IsDxcAvailable() ? "DXC (HLSL 2021 -> DXIL + SPIR-V)" : "FXC / D3DCompile (SM 5.0 Fallback)";
+        }
     }
 
     u32 GetCacheHits() const noexcept   { return cacheHits_; }
@@ -201,6 +222,20 @@ public:
         }
 
         ShaderCompileResult res{};
+        const bool isSlangSource = desc.sourceName.size() >= 6 &&
+            desc.sourceName.compare(desc.sourceName.size() - 6, 6, ".slang") == 0;
+        const bool needSlangTarget = (desc.target == ShaderTarget::WGSL || desc.target == ShaderTarget::MSL);
+        if (isSlangSource || needSlangTarget) {
+            res = CompileWithSlang(desc);
+            if (res.Valid()) {
+                cacheMisses_++;
+                if (desc.useDiskCache && !cachePath.empty()) {
+                    WriteCacheFile(cachePath, res.bytecode);
+                }
+            }
+            return res;
+        }
+
         const bool needSpirv = (desc.target == ShaderTarget::SPIRV);
         const bool forceFxc = !needSpirv && (!desc.preferDxc ||
             (!desc.targetProfile.empty() && desc.targetProfile.find("_5_") != std::string::npos));
@@ -493,6 +528,85 @@ private:
     IDxcCompiler3*     dxcCompiler_       = nullptr;
     IDxcIncludeHandler* dxcIncludeHandler_ = nullptr;
 #endif
+
+    ShaderCompileResult CompileWithSlang(const ShaderCompileDesc& desc) noexcept {
+        ShaderCompileResult res{};
+        res.target = desc.target;
+#if defined(STRATA_HAS_SLANG) && STRATA_HAS_SLANG
+        Slang::ComPtr<slang::IGlobalSession> globalSession;
+        if (SLANG_FAILED(slang::createGlobalSession(globalSession.writeRef())) || !globalSession) {
+            res.errorMessage = "Slang: failed to create global session.";
+            return res;
+        }
+
+        slang::TargetDesc targetDesc{};
+        switch (desc.target) {
+            case ShaderTarget::DXIL:  targetDesc.format = SLANG_DXIL;  break;
+            case ShaderTarget::SPIRV: targetDesc.format = SLANG_SPIRV; break;
+            case ShaderTarget::WGSL:  targetDesc.format = SLANG_WGSL;  break;
+            case ShaderTarget::MSL:   targetDesc.format = SLANG_METAL; break;
+        }
+        if (desc.target == ShaderTarget::DXIL) {
+            targetDesc.profile = globalSession->findProfile("sm_6_0");
+        } else if (desc.target == ShaderTarget::SPIRV) {
+            targetDesc.profile = globalSession->findProfile("spirv_1_5");
+        }
+
+        slang::SessionDesc sessionDesc{};
+        sessionDesc.targets = &targetDesc;
+        sessionDesc.targetCount = 1;
+
+        std::vector<const char*> searchPaths;
+        for (const auto& dir : desc.includeDirs) searchPaths.push_back(dir.c_str());
+        sessionDesc.searchPaths = searchPaths.empty() ? nullptr : searchPaths.data();
+        sessionDesc.searchPathCount = static_cast<SlangInt>(searchPaths.size());
+
+        Slang::ComPtr<slang::ISession> session;
+        if (SLANG_FAILED(globalSession->createSession(sessionDesc, session.writeRef())) || !session) {
+            res.errorMessage = "Slang: failed to create compile session.";
+            return res;
+        }
+
+        Slang::ComPtr<slang::IBlob> diagBlob;
+        slang::IModule* module = session->loadModuleFromSourceString(
+            "strata_module", desc.sourceName.c_str(), desc.sourceCode.c_str(), diagBlob.writeRef());
+        if (!module) {
+            res.errorMessage = diagBlob ? std::string(static_cast<const char*>(diagBlob->getBufferPointer()), diagBlob->getBufferSize())
+                                        : "Slang: failed to parse module.";
+            return res;
+        }
+
+        Slang::ComPtr<slang::IEntryPoint> entryPoint;
+        if (SLANG_FAILED(module->findEntryPointByName(desc.entryPoint.c_str(), entryPoint.writeRef())) || !entryPoint) {
+            res.errorMessage = "Slang: entry point not found: " + desc.entryPoint;
+            return res;
+        }
+
+        slang::IComponentType* components[] = { module, entryPoint.get() };
+        Slang::ComPtr<slang::IComponentType> program;
+        if (SLANG_FAILED(session->createCompositeComponentType(components, 2, program.writeRef(), diagBlob.writeRef())) || !program) {
+            res.errorMessage = diagBlob ? std::string(static_cast<const char*>(diagBlob->getBufferPointer()), diagBlob->getBufferSize())
+                                        : "Slang: composite program creation failed.";
+            return res;
+        }
+
+        Slang::ComPtr<slang::IBlob> codeBlob;
+        if (SLANG_FAILED(program->getEntryPointCode(0, 0, codeBlob.writeRef(), diagBlob.writeRef())) || !codeBlob) {
+            res.errorMessage = diagBlob ? std::string(static_cast<const char*>(diagBlob->getBufferPointer()), diagBlob->getBufferSize())
+                                        : "Slang: code generation failed.";
+            return res;
+        }
+
+        res.bytecode.resize(codeBlob->getBufferSize());
+        std::memcpy(res.bytecode.data(), codeBlob->getBufferPointer(), codeBlob->getBufferSize());
+        res.usedDxc = (desc.target == ShaderTarget::DXIL);
+        return res;
+#else
+        (void)desc;
+        res.errorMessage = "Slang Shader Compiler is not compiled in (STRATA_HAS_SLANG=0).";
+        return res;
+#endif
+    }
 
     bool initialized_  = false;
     bool dxcAvailable_ = false;

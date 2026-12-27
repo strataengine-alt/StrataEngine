@@ -2,6 +2,7 @@
 
 #include "Core/ECS.hpp"
 #include "Core/Types.hpp"
+#include "Gameplay/RecastDetourPlugin.hpp"
 #include "Procedural/ProceduralTerrainAndPCG.hpp"
 
 #include <nlohmann/json.hpp>
@@ -413,7 +414,8 @@ public:
         static NavMeshManager inst;
         return inst;
     }
-    NavMeshGrid grid;
+    NavMeshGrid         grid;
+    RecastDetourNavMesh recast;
 };
 
 } // namespace StrataEngine::Gameplay

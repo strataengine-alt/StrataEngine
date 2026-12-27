@@ -1,3 +1,5 @@
+find_package(recastnavigation CONFIG QUIET)
+
 add_library(StrataGameplay STATIC
     src/GameplaySystem.cpp
     src/GameplayWorld.cpp
@@ -15,3 +17,15 @@ target_link_libraries(StrataGameplay PUBLIC
     StrataPhysics
     StrataAudio
 )
+
+if(recastnavigation_FOUND)
+    target_link_libraries(StrataGameplay PUBLIC
+        RecastNavigation::Recast
+        RecastNavigation::Detour
+        RecastNavigation::DetourCrowd
+    )
+    target_compile_definitions(StrataGameplay PUBLIC STRATA_PLUGIN_RECAST=1)
+    message(STATUS "[StrataGameplay] Optional Plugin Recast & Detour detected and ENABLED.")
+else()
+    target_compile_definitions(StrataGameplay PUBLIC STRATA_PLUGIN_RECAST=0)
+endif()

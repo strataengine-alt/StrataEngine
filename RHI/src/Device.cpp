@@ -1,4 +1,5 @@
 #include "RHI/Device.hpp"
+#include "RHI/OpenXRSession.hpp"
 #include "Core/StrataCompat.hpp"
 #include <Windows.h>
 #include <d3d12.h>

@@ -18,6 +18,10 @@
 #include <unordered_map>
 #include <vector>
 
+#if defined(STRATA_HAS_BASISU) && STRATA_HAS_BASISU
+#include <basisu/transcoder/basisu_transcoder.h>
+#endif
+
 #pragma comment(lib, "windowscodecs.lib")
 #pragma comment(lib, "ole32.lib")
 
@@ -385,7 +389,72 @@ private:
         return out;
     }
 
+    LoadedTexture2D LoadBasisOrKtx2(const std::string& path) noexcept {
+#if defined(STRATA_HAS_BASISU) && STRATA_HAS_BASISU
+        static bool s_basisuInited = false;
+        if (!s_basisuInited) {
+            basist::basisu_transcoder_init();
+            s_basisuInited = true;
+        }
+
+        std::ifstream file(path, std::ios::binary | std::ios::ate);
+        if (!file.is_open()) return {};
+        const std::streamsize sz = file.tellg();
+        if (sz <= 0) return {};
+        std::vector<u8> bytes(static_cast<size_t>(sz));
+        file.seekg(0, std::ios::beg);
+        if (!file.read(reinterpret_cast<char*>(bytes.data()), sz)) return {};
+
+        std::string lower = path;
+        std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+        u32 w = 0, h = 0;
+        std::vector<u8> rgba;
+
+        if (lower.size() >= 5 && lower.compare(lower.size() - 5, 5, ".ktx2") == 0) {
+            basist::ktx2_transcoder ktx;
+            if (!ktx.init(bytes.data(), static_cast<uint32_t>(bytes.size()))) return {};
+            if (!ktx.start_transcoding()) return {};
+            w = ktx.get_width();
+            h = ktx.get_height();
+            if (w == 0 || h == 0) return {};
+            rgba.resize(static_cast<size_t>(w) * h * 4u);
+            if (!ktx.transcode_image_level(0, 0, 0, rgba.data(), w * h, basist::transcoder_texture_format::cTFRGBA32)) {
+                return {};
+            }
+        } else {
+            basist::basisu_transcoder dec;
+            if (!dec.validate_header(bytes.data(), static_cast<uint32_t>(bytes.size()))) return {};
+            basist::basisu_image_info info{};
+            if (!dec.get_image_info(bytes.data(), static_cast<uint32_t>(bytes.size()), info, 0)) return {};
+            if (!dec.start_transcoding(bytes.data(), static_cast<uint32_t>(bytes.size()))) return {};
+            w = info.m_width;
+            h = info.m_height;
+            if (w == 0 || h == 0) return {};
+            rgba.resize(static_cast<size_t>(w) * h * 4u);
+            if (!dec.transcode_image_level(bytes.data(), static_cast<uint32_t>(bytes.size()), 0, 0,
+                                           rgba.data(), w * h, basist::transcoder_texture_format::cTFRGBA32)) {
+                return {};
+            }
+        }
+
+        return CreateTextureFromRGBA8(rgba.data(), w, h);
+#else
+        (void)path;
+        return {};
+#endif
+    }
+
     LoadedTexture2D LoadFromFile(const std::string& path) noexcept {
+        {
+            std::string lower = path;
+            std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            const bool isKtx2  = lower.size() >= 5 && lower.compare(lower.size() - 5, 5, ".ktx2") == 0;
+            const bool isBasis = lower.size() >= 6 && lower.compare(lower.size() - 6, 6, ".basis") == 0;
+            if (isKtx2 || isBasis) {
+                return LoadBasisOrKtx2(path);
+            }
+        }
         if (!EnsureWicFactory()) return {};
 
         const std::wstring wpath = ToWide(path);

@@ -53,11 +53,10 @@ It is built for indie developers, technical artists, and AI-assisted workflows w
 
 Manage modules directly inside the Editor via **`Plugins Manager`** (`strata_plugins.json`):
 
-| Category | Modules |
+| Category | Modules (100% Compiled-In) |
 | :--- | :--- |
-| **Core Native (Compiled-In)** | **`meshoptimizer`** (vertex cache, overdraw & fetch optimization), **`ozz-animation`** (SSE2 SIMD skeletal runtime), **`miniaudio`** (cross-platform 3D spatial audio), **`ufbx`** (native FBX), **`VRM 1.0`** (humanoid + SpringBone), **`Asset Meta (.smeta.json)`** (64-bit stable GUIDs) |
-| **Core Native (SDK-Ready)** | `Basis Universal / KTX2`, `Slang Shader Compiler`, `Effekseer` |
-| **Optional Plugins (Toggleable)** | `Motion Matching`, `tinybvh` (CWBVH accelerator), `OpenXR SDK` (Meta Quest / VR), `Recast & Detour` (3D NavMesh), `Steam Audio` (acoustic occlusion) |
+| **Core Native (8 Modules)** | **`meshoptimizer`** (vertex cache, overdraw & fetch optimization), **`ozz-animation`** (SSE2 SIMD skeletal runtime), **`miniaudio`** (cross-platform 3D spatial audio), **`Basis Universal / KTX2`** (supercompressed GPU texture transcoding), **`Slang Shader Compiler`** (unified DXIL / SPIR-V / WGSL / MSL), **`Effekseer DX12`** (production 3D/HD-2D `.efkefc` VFX runtime), **`VRM 1.0`** (humanoid + SpringBone), **`Asset Meta (.smeta.json)` + `World Partition`** (64-bit stable GUIDs + 2D cell streaming with hysteresis & `.scell.json` manifests) |
+| **Optional Plugins (5 Toggleable)** | **`tinybvh`** (`BVH8_CWBVH` accelerator), **`Motion Matching`** (trajectory + pose feature search), **`Recast & Detour`** (`dtNavMesh` + `dtCrowd` 3D NavMesh), **`OpenXR SDK`** (Meta Quest / PCVR stereo DX12 session), **`Steam Audio`** (3D acoustic geometry occlusion + HRTF reflections) |
 
 ---
 
@@ -88,8 +87,11 @@ Step-by-step guides for every tool in StrataEngine are available in **[docs/READ
 - **Windows 10 / 11 (x64)**
 - **Visual Studio 2022** (*Desktop development with C++* + Windows SDK)
 - **CMake 3.25+**
-- **vcpkg** (`vcpkg.json` automatically installs `entt`, `joltphysics`, `imgui`, `nlohmann-json`, `cgltf`, `meshoptimizer`, `miniaudio`)
-- *(Optional for `STRATA_HAS_OZZ=1`)*: `git clone --depth 1 https://github.com/guillaumeblanc/ozz-animation.git External/ozz-animation`
+- **vcpkg** (`vcpkg.json` automatically installs `entt`, `joltphysics`, `imgui`, `nlohmann-json`, `cgltf`, `meshoptimizer`, `miniaudio`, `basisu`, `shader-slang`, `recastnavigation`, `openxr-loader`, `steam-audio`)
+- *(Optional auto-detected submodules in `External/`)*:
+  - `git clone --depth 1 https://github.com/guillaumeblanc/ozz-animation.git External/ozz-animation`
+  - `git clone --depth 1 https://github.com/effekseer/Effekseer.git External/Effekseer` (+ `git -C External/Effekseer submodule update --init --depth 1 Dev/Cpp/3rdParty/LLGI`)
+  - `git clone --depth 1 https://github.com/jbikker/tinybvh.git External/tinybvh`
 
 ### Build Commands
 ```powershell

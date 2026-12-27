@@ -24,16 +24,20 @@ struct WorldCellCoordHash {
 
 struct WorldCellInfo {
     WorldCellCoord coord{};
-    u32  entityCount = 0;
-    bool loaded      = true;
+    u32  entityCount   = 0;
+    bool loaded        = true;
     bool hasBakedBrick = false;
+    bool hasCellFile   = false;
     std::string brickPath;
+    std::string cellManifestPath;
+    std::vector<entt::entity> entities;
 };
 
 struct WorldPartitionSettings {
     bool enabled              = false; // Off by default until enabled or Open-World vista spawned
     f32  cellSize             = 64.0f; // 64m / 128m / 256m spatial partition cells
     i32  streamRadiusCells    = 2;     // Loads (2R+1)^2 cells around camera
+    i32  unloadHysteresis     = 1;     // Extra ring before unloading to avoid boundary popping
     bool streamBakeBricks     = true;  // Auto-loads per-cell .sbake brick into VRAM when entering a cell
     bool cullOutOfRangeCells  = true;  // Toggles entity visibility outside streaming radius
 };
@@ -56,12 +60,16 @@ public:
 
     WorldCellCoord WorldToCell(const Vec3& pos) const noexcept;
     std::string    GetBrickPathForCell(WorldCellCoord cell) const;
+    std::string    GetCellManifestPath(WorldCellCoord cell) const;
 
     // Updates spatial cell membership, visibility streaming, and automatic per-cell .sbake brick streaming
     void UpdateStreaming(entt::registry* registry, const Vec3& cameraPos);
 
     // Bakes a dedicated 3D Volumetric Probe Brick for the camera's current World Partition cell
     bool BakeCellBrick(entt::registry* registry, WorldCellCoord cell, const BakeMeshResolver& meshResolver = {});
+
+    // Exports per-cell entity manifests (.scell.json) following the Piccolo World Partition pattern
+    u32 ExportCellManifests(entt::registry* registry) const;
 
 private:
     WorldPartitionSystem() = default;

@@ -32,7 +32,10 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#include <wincodec.h>
 #pragma comment(lib, "ws2_32.lib")
+#pragma comment(lib, "windowscodecs.lib")
+#pragma comment(lib, "ole32.lib")
 #endif
 
 #include <imgui.h>
@@ -195,7 +198,48 @@ void ApplyComponentsPatch(entt::registry* reg, entt::entity e, const nlohmann::j
 }
 
 #ifdef _WIN32
-// Saves the editor window client area as an uncompressed 24-bit BMP (zero external libs, zero DX12 hazard).
+bool SaveBgr24ToPngWic(const u8* topDownBgr24, u32 w, u32 h, u32 stride, const std::string& outPath) {
+    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    IWICImagingFactory* factory = nullptr;
+    if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))) || !factory) {
+        return false;
+    }
+
+    std::wstring wpath;
+    int wlen = MultiByteToWideChar(CP_UTF8, 0, outPath.c_str(), static_cast<int>(outPath.size()), nullptr, 0);
+    if (wlen > 0) {
+        wpath.resize(static_cast<size_t>(wlen));
+        MultiByteToWideChar(CP_UTF8, 0, outPath.c_str(), static_cast<int>(outPath.size()), wpath.data(), wlen);
+    }
+
+    bool ok = false;
+    IWICStream* stream = nullptr;
+    IWICBitmapEncoder* encoder = nullptr;
+    IWICBitmapFrameEncode* frame = nullptr;
+    if (!wpath.empty() &&
+        SUCCEEDED(factory->CreateStream(&stream)) && stream &&
+        SUCCEEDED(stream->InitializeFromFilename(wpath.c_str(), GENERIC_WRITE)) &&
+        SUCCEEDED(factory->CreateEncoder(GUID_ContainerFormatPng, nullptr, &encoder)) && encoder &&
+        SUCCEEDED(encoder->Initialize(stream, WICBitmapEncoderNoCache)) &&
+        SUCCEEDED(encoder->CreateNewFrame(&frame, nullptr)) && frame &&
+        SUCCEEDED(frame->Initialize(nullptr)) &&
+        SUCCEEDED(frame->SetSize(w, h))) {
+        WICPixelFormatGUID fmt = GUID_WICPixelFormat24bppBGR;
+        if (SUCCEEDED(frame->SetPixelFormat(&fmt)) &&
+            SUCCEEDED(frame->WritePixels(h, stride, stride * h, const_cast<BYTE*>(topDownBgr24))) &&
+            SUCCEEDED(frame->Commit()) &&
+            SUCCEEDED(encoder->Commit())) {
+            ok = true;
+        }
+    }
+    if (frame)   frame->Release();
+    if (encoder) encoder->Release();
+    if (stream)  stream->Release();
+    factory->Release();
+    return ok;
+}
+
+// Saves the editor window client area as compressed PNG (default) or 24-bit BMP.
 bool CaptureHwndToBmp(HWND hwnd, const std::string& outPath, u32& outW, u32& outH) {
     if (!hwnd || !IsWindow(hwnd)) return false;
     RECT rc{};
@@ -215,10 +259,13 @@ bool CaptureHwndToBmp(HWND hwnd, const std::string& outPath, u32& outW, u32& out
         BitBlt(hdcMem, 0, 0, w, h, hdcWin, 0, 0, SRCCOPY);
     }
 
+    const std::string lowerPath = ToLowerStr(outPath);
+    const bool wantPng = (lowerPath.size() >= 4 && lowerPath.compare(lowerPath.size() - 4, 4, ".png") == 0);
+
     BITMAPINFOHEADER bih{};
     bih.biSize        = sizeof(BITMAPINFOHEADER);
     bih.biWidth       = w;
-    bih.biHeight      = h;
+    bih.biHeight      = wantPng ? -h : h; // Top-down for WIC PNG, bottom-up for BMP
     bih.biPlanes      = 1;
     bih.biBitCount    = 24;
     bih.biCompression = BI_RGB;
@@ -237,6 +284,12 @@ bool CaptureHwndToBmp(HWND hwnd, const std::string& outPath, u32& outW, u32& out
     std::error_code ec;
     if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
 
+    outW = static_cast<u32>(w);
+    outH = static_cast<u32>(h);
+    if (wantPng) {
+        return SaveBgr24ToPngWic(pixels.data(), outW, outH, stride, outPath);
+    }
+
     std::ofstream f(outPath, std::ios::binary);
     if (!f.is_open()) return false;
 
@@ -248,8 +301,6 @@ bool CaptureHwndToBmp(HWND hwnd, const std::string& outPath, u32& outW, u32& out
     f.write(reinterpret_cast<const char*>(&bfh), sizeof(bfh));
     f.write(reinterpret_cast<const char*>(&bih), sizeof(bih));
     f.write(reinterpret_cast<const char*>(pixels.data()), static_cast<std::streamsize>(imgBytes));
-    outW = static_cast<u32>(w);
-    outH = static_cast<u32>(h);
     return true;
 }
 #endif
@@ -644,7 +695,7 @@ nlohmann::json StrataMcpBridge::DispatchToolOnMainThread(const std::string& tool
     if (tool == "viewport_capture") {
 #ifdef _WIN32
         std::string outPath = args.value("outputPath",
-            (Core::PathResolver::GetEngineRoot() / "Dist" / "mcp_capture.bmp").generic_string());
+            (Core::PathResolver::GetEngineRoot() / "Dist" / "mcp_capture.png").generic_string());
         u32 w = 0, h = 0;
         bool captured = CaptureHwndToBmp(static_cast<HWND>(hwnd), outPath, w, h);
         return {

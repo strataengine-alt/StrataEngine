@@ -3,6 +3,7 @@
 #define MINIAUDIO_IMPLEMENTATION
 #endif
 #include "Audio/MiniaudioBackend.hpp"
+#include "Audio/SteamAudioPlugin.hpp"
 #include "Audio/DspFilters.hpp"
 
 #include <Windows.h>

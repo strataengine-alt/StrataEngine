@@ -1,10 +1,12 @@
 #include "Renderer/OpenWorld/WorldPartition.hpp"
 #include "Core/PathResolver.hpp"
 
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 
 namespace StrataEngine::Renderer {
 
@@ -27,8 +29,15 @@ std::string WorldPartitionSystem::GetBrickPathForCell(WorldCellCoord cell) const
     return (Core::PathResolver::GetContentDir() / "Baked" / "Bricks" / name).generic_string();
 }
 
+std::string WorldPartitionSystem::GetCellManifestPath(WorldCellCoord cell) const {
+    char name[96]{};
+    std::snprintf(name, sizeof(name), "cell_%d_%d.scell.json", cell.x, cell.z);
+    return (Core::PathResolver::GetContentDir() / "WorldPartition" / name).generic_string();
+}
+
 void WorldPartitionSystem::UpdateStreaming(entt::registry* registry, const Vec3& cameraPos) {
     cameraCell_ = WorldToCell(cameraPos);
+    const auto prevCells = cells_;
     cells_.clear();
     loadedCellCount_     = 0;
     activeEntitiesCount_ = 0;
@@ -36,7 +45,8 @@ void WorldPartitionSystem::UpdateStreaming(entt::registry* registry, const Vec3&
 
     if (!registry) return;
 
-    const i32 radius = std::clamp(settings_.streamRadiusCells, 1, 8);
+    const i32 radius     = std::clamp(settings_.streamRadiusCells, 1, 8);
+    const i32 hysteresis = std::clamp(settings_.unloadHysteresis, 0, 4);
     namespace fs = std::filesystem;
     std::error_code ec;
 
@@ -50,16 +60,26 @@ void WorldPartitionSystem::UpdateStreaming(entt::registry* registry, const Vec3&
         const Vec3 wPos(world.m[12], world.m[13], world.m[14]);
         const WorldCellCoord c = WorldToCell(wPos);
 
-        const bool inRange = !settings_.enabled ||
-            (std::abs(c.x - cameraCell_.x) <= radius && std::abs(c.z - cameraCell_.z) <= radius);
+        const i32 distChebyshev = std::max(std::abs(c.x - cameraCell_.x), std::abs(c.z - cameraCell_.z));
+        bool wasLoaded = false;
+        if (auto prevIt = prevCells.find(c); prevIt != prevCells.end()) {
+            wasLoaded = prevIt->second.loaded;
+        }
+        const i32 effectiveRadius = wasLoaded ? (radius + hysteresis) : radius;
+        const bool inRange = !settings_.enabled || (distChebyshev <= effectiveRadius);
 
         auto& info = cells_[c];
         info.coord = c;
         info.entityCount++;
         info.loaded = inRange;
+        info.entities.push_back(entity);
         if (info.brickPath.empty()) {
             info.brickPath = GetBrickPathForCell(c);
             info.hasBakedBrick = fs::exists(info.brickPath, ec);
+        }
+        if (info.cellManifestPath.empty()) {
+            info.cellManifestPath = GetCellManifestPath(c);
+            info.hasCellFile = fs::exists(info.cellManifestPath, ec);
         }
 
         if (settings_.enabled && settings_.cullOutOfRangeCells) {
@@ -87,6 +107,50 @@ void WorldPartitionSystem::UpdateStreaming(entt::registry* registry, const Vec3&
             }
         }
     }
+}
+
+u32 WorldPartitionSystem::ExportCellManifests(entt::registry* registry) const {
+    if (!registry) return 0;
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::create_directories(Core::PathResolver::GetContentDir() / "WorldPartition", ec);
+
+    u32 exported = 0;
+    for (const auto& [coord, info] : cells_) {
+        nlohmann::json j;
+        j["format"] = "strata_world_cell_v1";
+        j["cellX"] = coord.x;
+        j["cellZ"] = coord.z;
+        j["cellSize"] = settings_.cellSize;
+        j["brickPath"] = info.brickPath;
+        j["entities"] = nlohmann::json::array();
+
+        for (entt::entity e : info.entities) {
+            if (!registry->valid(e)) continue;
+            nlohmann::json ej;
+            if (auto* tag = registry->try_get<TagComponent>(e)) {
+                ej["name"] = tag->name;
+                ej["tag"]  = tag->tag;
+            }
+            if (auto* tr = registry->try_get<TransformComponent>(e)) {
+                ej["position"] = { tr->position.x, tr->position.y, tr->position.z };
+                ej["rotation"] = { tr->rotation.x, tr->rotation.y, tr->rotation.z };
+                ej["scale"]    = { tr->scale.x, tr->scale.y, tr->scale.z };
+            }
+            if (auto* mc = registry->try_get<MeshComponent>(e)) {
+                ej["sourcePath"] = mc->sourcePath;
+                ej["meshIndex"]  = mc->meshIndex;
+            }
+            j["entities"].push_back(std::move(ej));
+        }
+
+        std::ofstream f(GetCellManifestPath(coord));
+        if (f.is_open()) {
+            f << j.dump(2);
+            exported++;
+        }
+    }
+    return exported;
 }
 
 bool WorldPartitionSystem::BakeCellBrick(entt::registry* registry, WorldCellCoord cell, const BakeMeshResolver& meshResolver) {

@@ -9,6 +9,11 @@
     "cgltf",
     "meshoptimizer",
     "miniaudio",
+    "basisu",
+    "shader-slang",
+    "recastnavigation",
+    "openxr-loader",
+    "steam-audio",
     {
       "name": "imgui",
       "features": [

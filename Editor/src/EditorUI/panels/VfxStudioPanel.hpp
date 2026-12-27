@@ -5,6 +5,7 @@
 #include "Editor/EditorContext.hpp"
 #include "EditorUI/core/EditableWidgets.hpp"
 #include "EditorUI/panels/ConsolePanel.hpp"
+#include "Renderer/Vfx/EffekseerBackendDX12.hpp"
 #include <nlohmann/json.hpp>
 #include <filesystem>
 #include <fstream>
@@ -123,6 +124,25 @@ public:
             }
         } else {
             ImGui::TextDisabled("Select an entity with ParticleEmitterComponent or click a preset above.");
+        }
+
+        ImGui::Separator();
+        auto& efk = Renderer::EffekseerRuntime::Get();
+        ImGui::TextColored(
+            efk.IsCompiledIn() ? ImVec4(0.35f, 0.95f, 0.55f, 1.0f) : ImVec4(0.95f, 0.72f, 0.30f, 1.0f),
+            "Effekseer Native DX12 Runtime: %s (%d active instances)",
+            efk.IsCompiledIn() ? "COMPILED & READY" : "FALLBACK (Particles Only)",
+            efk.GetActiveInstanceCount());
+        static char s_efkPath[256] = "Content/VFX/sample.efkefc";
+        ImGui::InputText("Effekseer File (.efkefc)", s_efkPath, sizeof(s_efkPath));
+        if (ImGui::Button("Play .efkefc at Origin")) {
+            i32 h = efk.PlayEffect(s_efkPath, Vec3(0.0f, 1.0f, 0.0f));
+            if (h >= 0) ConsolePanel::LogInfo(std::string("[Effekseer] Playing ") + s_efkPath);
+            else ConsolePanel::LogWarning(std::string("[Effekseer] Could not play ") + s_efkPath + " (check file path / DX12 init)");
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Stop All Effekseer")) {
+            efk.StopAll();
         }
 
         ImGui::End();
