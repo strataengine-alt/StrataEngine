@@ -1,5 +1,6 @@
 #include "Editor/EditorContext.hpp"
 #include "Editor/EditorHistory.hpp"
+#include "Assets/AssetMeta.hpp"
 #include "Assets/GltfImporter.hpp"
 #include "Assets/MaterialAssetManager.hpp"
 #include "Assets/SkeletalAnimPlayer.hpp"
@@ -16,6 +17,7 @@
 #include "EditorUI/panels/Anim3DGraphPanel.hpp"
 #include "EditorUI/panels/AnimIKPanel.hpp"
 #include "EditorUI/panels/GeoGraphPanel.hpp"
+#include "EditorUI/panels/PluginsManagerPanel.hpp"
 #include "EditorUI/panels/VfxStudioPanel.hpp"
 #include "EditorUI/panels/AssetBrowserPanel.hpp"
 #include "EditorUI/panels/AudioMixerPanel.hpp"
@@ -355,6 +357,7 @@ void EditorContext::Initialize(void* hwnd) {
     s_impl->toolPanels.Register<AnimIKPanel>("3D Rig & IK", true);
     s_impl->toolPanels.Register<GeoGraphPanel>("Geo Graph", true);
     s_impl->toolPanels.Register<VfxStudioPanel>("StrataFX (VFX Studio)", true);
+    s_impl->toolPanels.Register<PluginsManagerPanel>("Plugins Manager", true);
     s_impl->toolPanels.Register<ProceduralPanel>("Terrain & Scatter", true);
     s_impl->toolPanels.Register<PostProcessPanel>("Post-FX & Grading", true);
     s_impl->toolPanels.Register<AudioMixerPanel>("Audio Mixer", true);
@@ -1040,8 +1043,8 @@ bool EditorContext::ImportModelInteractive(const std::string& targetDir) {
     ofn.lStructSize     = sizeof(OPENFILENAMEA);
     ofn.hwndOwner       = s_hwnd ? static_cast<HWND>(s_hwnd) : GetActiveWindow();
     ofn.lpstrFilter     =
-        "3D Models (*.fbx;*.glb;*.gltf;*.obj)\0*.fbx;*.glb;*.gltf;*.obj\0"
-        "All Supported Assets (*.fbx;*.glb;*.gltf;*.obj;*.hdr;*.png;*.jpg;*.jpeg;*.bmp;*.wav;*.ogg;*.mp3)\0*.fbx;*.glb;*.gltf;*.obj;*.hdr;*.png;*.jpg;*.jpeg;*.bmp;*.wav;*.ogg;*.mp3\0"
+        "3D Models (*.fbx;*.glb;*.gltf;*.vrm;*.obj)\0*.fbx;*.glb;*.gltf;*.vrm;*.obj\0"
+        "All Supported Assets (*.fbx;*.glb;*.gltf;*.vrm;*.obj;*.hdr;*.png;*.jpg;*.jpeg;*.bmp;*.wav;*.ogg;*.mp3)\0*.fbx;*.glb;*.gltf;*.vrm;*.obj;*.hdr;*.png;*.jpg;*.jpeg;*.bmp;*.wav;*.ogg;*.mp3\0"
         "All Files (*.*)\0*.*\0";
     ofn.lpstrFile       = fileBuf;
     ofn.nMaxFile        = MAX_PATH;
@@ -1070,7 +1073,8 @@ bool EditorContext::ImportModelInteractive(const std::string& targetDir) {
     std::string ext = dst.extension().string();
     for (char& ch : ext) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
 
-    if (ext == ".glb" || ext == ".gltf" || ext == ".obj" || ext == ".fbx") {
+    if (ext == ".glb" || ext == ".gltf" || ext == ".vrm" || ext == ".obj" || ext == ".fbx") {
+        Assets::AssetMeta::LoadOrCreate(dst, dst.filename().string());
         const fs::path outDir = dst.parent_path() / dst.stem();
         const bool decomposed = ImportGltfAsStaticMeshes(dst.string(), outDir.string());
 

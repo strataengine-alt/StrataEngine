@@ -136,13 +136,16 @@ json BuildToolsList() {
   },
   {
     "name": "package_export",
-    "description": "Export the current scene without UI modals (currently supports target='webgpu' browser bundle).",
+    "description": "Export the current scene without UI modals (supports target='webgpu' browser bundle or target='windows_exe' standalone executable).",
     "inputSchema": {
       "type": "object",
       "properties": {
-        "target": { "type": "string", "enum": ["webgpu"], "default": "webgpu" },
+        "target": { "type": "string", "enum": ["webgpu", "windows_exe"], "default": "webgpu" },
         "outputDir": { "type": "string" },
-        "title": { "type": "string", "default": "StrataGame" }
+        "title": { "type": "string", "default": "StrataGame" },
+        "width": { "type": "integer", "default": 1280 },
+        "height": { "type": "integer", "default": 720 },
+        "fullscreen": { "type": "boolean", "default": false }
       }
     }
   },
@@ -284,6 +287,84 @@ json BuildToolsList() {
       "type": "object",
       "properties": {
         "target": { "type": "string", "enum": ["windows", "webgpu", "quest", "android", "ios"], "default": "webgpu" }
+      }
+    }
+  },
+  {
+    "name": "asset_catalog",
+    "description": "List all project assets with Piccolo .smeta.json stable 64-bit GUIDs, types, and file sizes in one call.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "assetType": { "type": "string", "default": "all" },
+        "limit": { "type": "integer", "default": 120 }
+      }
+    }
+  },
+  {
+    "name": "asset_import_pipeline",
+    "description": "Import .fbx, .glb, .gltf, .vrm, or .obj without Win32 dialogs, generate .smeta.json GUID metadata, optimize with meshoptimizer, and optionally spawn into the scene.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "spawnInScene": { "type": "boolean", "default": true }
+      },
+      "required": ["path"]
+    }
+  },
+  {
+    "name": "lighting_and_sky_configure",
+    "description": "Configure physical sky, time of day (hours), height fog, exposure, and bloom in a single call.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "timeOfDayHours": { "type": "number" },
+        "physicalSky": { "type": "boolean" },
+        "enableFog": { "type": "boolean" },
+        "fogDensity": { "type": "number" },
+        "exposure": { "type": "number" },
+        "bloomIntensity": { "type": "number" }
+      }
+    }
+  },
+  {
+    "name": "sprite2d_and_anim_build",
+    "description": "Create and save a 2D/HD-2D Flipbook asset (.sflip.json) with Pixel Scale Lock (autoPixelScale) and grid slicing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "default": "MCP_Sprite2D" },
+        "texturePath": { "type": "string" },
+        "gridCols": { "type": "integer", "default": 4 },
+        "gridRows": { "type": "integer", "default": 1 },
+        "fps": { "type": "number", "default": 8.0 },
+        "pixelsPerUnit": { "type": "number", "default": 16.0 },
+        "autoPixelScale": { "type": "boolean", "default": true }
+      }
+    }
+  },
+  {
+    "name": "gi_bake_control",
+    "description": "Configure Strata-GI mode (0=Legacy 2.5D Radiance Cascades, 1=CWBVH Software RT GI), intensity, and radius.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "mode": { "type": "integer", "enum": [0, 1] },
+        "intensity": { "type": "number" },
+        "radius": { "type": "number" }
+      }
+    }
+  },
+  {
+    "name": "plugins_manage",
+    "description": "List all Core Native modules and Optional Plugins (compiled/enabled status) or toggle optional plugins per project.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "enum": ["list", "enable", "disable"], "default": "list" },
+        "pluginId": { "type": "string", "description": "Optional plugin ID: motion_matching, tinybvh, openxr_sdk, recast_detour, steam_audio" }
       }
     }
   }

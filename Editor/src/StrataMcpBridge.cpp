@@ -1,12 +1,18 @@
 #include "Editor/StrataMcpBridge.hpp"
 
 #include "Animation/StrataRigGraph.hpp"
+#include "Assets/AssetMeta.hpp"
 #include "Assets/MaterialAssetManager.hpp"
+#include "Assets/StrataPackager.hpp"
 #include "Assets/StrataWebExporter.hpp"
 #include "Core/Anim/Anim3DGraphAsset.hpp"
 #include "Core/ECS.hpp"
 #include "Core/PathResolver.hpp"
 #include "Core/PlatformTargets.hpp"
+#include "Core/PluginSystem.hpp"
+#include "Core/SpriteAsset.hpp"
+#include "Renderer/OpenWorld/AtmosphereSettings.hpp"
+#include "Renderer/PostProcessSettings.hpp"
 #include "Procedural/GeoGraph.hpp"
 #include "Procedural/ProceduralTerrainAndPCG.hpp"
 #include "Editor/EditorContext.hpp"
@@ -683,7 +689,22 @@ nlohmann::json StrataMcpBridge::DispatchToolOnMainThread(const std::string& tool
             auto r = Assets::StrataWebExporter::ExportSceneToWebGPU(reg, outDir, title);
             return { { "ok", r.success }, { "outputDir", r.outputDir }, { "message", r.message } };
         }
-        return { { "ok", false }, { "error", "Unsupported target. Currently supported via MCP: webgpu." } };
+        if (target == "windows_exe" || target == "exe" || target == "windows") {
+            Assets::PackageConfig cfg{};
+            cfg.projectName = title;
+            cfg.outputDir   = outDir;
+            cfg.windowWidth  = args.value("width", 1280u);
+            cfg.windowHeight = args.value("height", 720u);
+            cfg.fullscreen   = args.value("fullscreen", false);
+            auto rep = Assets::StrataPackager::PackageRegistry(reg, cfg, nullptr);
+            return {
+                { "ok", rep.success },
+                { "outputExePath", rep.outputExePath },
+                { "packedAssets", rep.packedAssets },
+                { "error", rep.errorMessage }
+            };
+        }
+        return { { "ok", false }, { "error", "Unsupported target. Use 'webgpu' or 'windows_exe'." } };
     }
 
     // 10. shader_graph_build (create/save PBR .smat.json and apply to target entities in 1 call)
@@ -937,6 +958,129 @@ nlohmann::json StrataMcpBridge::DispatchToolOnMainThread(const std::string& tool
         nlohmann::json out = report.ToJson();
         out["ok"] = true;
         return out;
+    }
+
+    // 18. asset_catalog (list project assets with Piccolo .smeta.json GUIDs & types)
+    if (tool == "asset_catalog") {
+        namespace fs = std::filesystem;
+        const std::string typeFilter = ToLowerStr(args.value("assetType", "all"));
+        const size_t limit = static_cast<size_t>(std::clamp(args.value("limit", 120), 1, 500));
+        const fs::path root = Core::PathResolver::GetContentDir();
+        nlohmann::json items = nlohmann::json::array();
+        std::error_code ec;
+        if (fs::exists(root, ec)) {
+            for (const auto& entry : fs::recursive_directory_iterator(root, ec)) {
+                if (!entry.is_regular_file()) continue;
+                const std::string fn = entry.path().filename().string();
+                if (fn.ends_with(".smeta.json")) continue;
+                const std::string atype = Assets::AssetMeta::DetectAssetType(entry.path());
+                if (typeFilter != "all" && ToLowerStr(atype) != typeFilter) continue;
+                const std::string rel = fs::relative(entry.path(), root, ec).generic_string();
+                items.push_back({
+                    { "path", entry.path().generic_string() },
+                    { "relativePath", rel },
+                    { "assetType", atype },
+                    { "bytes", entry.file_size(ec) },
+                    { "guid", Assets::AssetMeta::HashPathToGuid(rel) }
+                });
+                if (items.size() >= limit) break;
+            }
+        }
+        return { { "ok", true }, { "contentDir", root.generic_string() }, { "count", items.size() }, { "assets", items } };
+    }
+
+    // 19. asset_import_pipeline (zero-dialog import of .fbx/.glb/.vrm/.obj + .smeta.json + spawn)
+    if (tool == "asset_import_pipeline") {
+        const std::string srcPath = args.value("path", "");
+        if (srcPath.empty() || !std::filesystem::exists(srcPath)) {
+            return { { "ok", false }, { "error", "Source asset file not found: " + srcPath } };
+        }
+        auto meta = Assets::AssetMeta::LoadOrCreate(std::filesystem::path(srcPath));
+        const bool spawn = args.value("spawnInScene", true);
+        bool spawned = false;
+        if (spawn) spawned = EditorContext::SpawnGltfModel(srcPath);
+        return {
+            { "ok", true },
+            { "guid", meta.guid },
+            { "assetType", meta.assetType },
+            { "isVrmHumanoid", meta.isVrmHumanoid },
+            { "spawned", spawned }
+        };
+    }
+
+    // 20. lighting_and_sky_configure (physical sky, sun azimuth, fog, exposure, bloom)
+    if (tool == "lighting_and_sky_configure") {
+        auto& atmo = Renderer::GetGlobalAtmosphereSettings();
+        auto& pp   = Renderer::GetGlobalPostProcessSettings();
+        if (args.contains("physicalSky"))     atmo.physicalSkyEnabled = args["physicalSky"].get<bool>();
+        if (args.contains("enableFog"))       atmo.fogEnabled         = args["enableFog"].get<bool>();
+        if (args.contains("fogDensity"))      atmo.fogDensity         = args["fogDensity"].get<f32>();
+        if (args.contains("sunAzimuthDeg"))   atmo.sunAzimuthDeg      = args["sunAzimuthDeg"].get<f32>();
+        if (args.contains("exposure"))        pp.exposure             = args["exposure"].get<f32>();
+        if (args.contains("bloomIntensity"))  pp.bloomIntensity       = args["bloomIntensity"].get<f32>();
+        return {
+            { "ok", true },
+            { "physicalSky", atmo.physicalSkyEnabled },
+            { "fogEnabled", atmo.fogEnabled },
+            { "exposure", pp.exposure },
+            { "bloomIntensity", pp.bloomIntensity }
+        };
+    }
+
+    // 21. sprite2d_and_anim_build (create/save .sflip.json with Pixel Scale Lock & Pixel-Perfect)
+    if (tool == "sprite2d_and_anim_build") {
+        Sprites::FlipbookAsset fb{};
+        fb.name          = args.value("name", "MCP_Sprite2D");
+        fb.texturePath   = args.value("texturePath", "");
+        fb.gridCols      = args.value("gridCols", 4u);
+        fb.gridRows      = args.value("gridRows", 1u);
+        fb.pixelsPerUnit = args.value("pixelsPerUnit", 16.0f);
+
+        Sprites::FlipbookClip idle{};
+        idle.name           = "Idle";
+        idle.fps            = args.value("fps", 8.0f);
+        idle.loop           = true;
+        idle.autoPixelScale = args.value("autoPixelScale", true);
+        idle.frames         = Sprites::SliceGridFrames(fb.gridCols, fb.gridRows, 0u, fb.gridCols * fb.gridRows, idle.fps);
+        fb.clips.push_back(std::move(idle));
+
+        std::filesystem::path savePath = Core::PathResolver::GetContentDir() / "Sprites" / (fb.name + ".sflip.json");
+        std::error_code ec;
+        std::filesystem::create_directories(savePath.parent_path(), ec);
+        const bool saved = Sprites::SaveFlipbookToFile(fb, savePath.string());
+        return { { "ok", saved }, { "path", savePath.generic_string() }, { "clipCount", fb.clips.size() } };
+    }
+
+    // 22. gi_bake_control (toggle Strata-GI Cascades vs CWBVH Software RT GI + intensity/radius)
+    if (tool == "gi_bake_control") {
+        if (auto* vp = EditorContext::GetViewportPanel()) {
+            auto& sr = vp->GetSceneRenderer();
+            if (args.contains("enabled"))   sr.strataGiEnabled   = args["enabled"].get<bool>();
+            if (args.contains("mode"))      sr.strataGiMode      = args["mode"].get<int>(); // 0=Cascades, 1=CWBVH
+            if (args.contains("intensity")) sr.strataGiIntensity = args["intensity"].get<f32>();
+            if (args.contains("radius"))    sr.strataGiRadius    = args["radius"].get<f32>();
+            return {
+                { "ok", true },
+                { "enabled", sr.strataGiEnabled },
+                { "mode", sr.strataGiMode },
+                { "intensity", sr.strataGiIntensity },
+                { "radius", sr.strataGiRadius }
+            };
+        }
+        return { { "ok", false }, { "error", "ViewportPanel not initialized." } };
+    }
+
+    // 23. plugins_manage (list all native modules & toggle optional plugins per project)
+    if (tool == "plugins_manage") {
+        auto& pm = Core::PluginManager::Get();
+        const std::string action = ToLowerStr(args.value("action", "list"));
+        if (action == "enable" || action == "disable") {
+            const std::string pid = args.value("pluginId", "");
+            const bool ok = pm.SetEnabled(pid, action == "enable");
+            if (ok) pm.SaveProjectPluginState((Core::PathResolver::GetProjectRoot() / "strata_plugins.json").string());
+            return { { "ok", ok }, { "pluginId", pid }, { "enabled", pm.IsEnabled(pid) } };
+        }
+        return { { "ok", true }, { "plugins", pm.ToJson() } };
     }
 
     return { { "ok", false }, { "error", "Unknown StrataMCP tool: " + tool } };

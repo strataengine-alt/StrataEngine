@@ -1,3 +1,4 @@
+#include "Assets/AssetMeta.hpp"
 #include "Assets/GltfImporter.hpp"
 #include "Assets/Pipeline/PBRTranslator.hpp"
 #include "Assets/Pipeline/TexturePathResolver.hpp"
@@ -8,6 +9,10 @@
 
 #if defined(STRATA_HAS_UFBX) && STRATA_HAS_UFBX
 #include <ufbx.h>
+#endif
+
+#if defined(STRATA_HAS_MESHOPTIMIZER) && STRATA_HAS_MESHOPTIMIZER
+#include <meshoptimizer.h>
 #endif
 
 #if defined(STRATA_HAS_ASSIMP) && STRATA_HAS_ASSIMP
@@ -54,11 +59,42 @@ const char* CgltfResultToString(cgltf_result res) noexcept {
     }
 }
 
+void OptimizeMeshWithMeshOptimizer(MeshAsset& mesh) noexcept {
+#if defined(STRATA_HAS_MESHOPTIMIZER) && STRATA_HAS_MESHOPTIMIZER
+    const size_t indexCount  = mesh.indices.size();
+    const size_t vertexCount = mesh.vertices.size();
+    if (indexCount < 3 || vertexCount < 3 || (indexCount % 3) != 0) return;
+
+    // 1. Vertex cache optimization (Tipsify/Forsyth)
+    meshopt_optimizeVertexCache(mesh.indices.data(), mesh.indices.data(), indexCount, vertexCount);
+
+    // 2. Overdraw reduction (threshold 1.05 preserves cache efficiency)
+    meshopt_optimizeOverdraw(
+        mesh.indices.data(), mesh.indices.data(), indexCount,
+        &mesh.vertices[0].position.x, vertexCount, sizeof(Vertex), 1.05f);
+
+    // 3. Vertex fetch locality optimization
+    std::vector<Vertex> remappedVerts(vertexCount);
+    const size_t uniqueVerts = meshopt_optimizeVertexFetch(
+        remappedVerts.data(), mesh.indices.data(), indexCount,
+        mesh.vertices.data(), vertexCount, sizeof(Vertex));
+    if (uniqueVerts > 0 && uniqueVerts <= vertexCount) {
+        remappedVerts.resize(uniqueVerts);
+        mesh.vertices    = std::move(remappedVerts);
+        mesh.vertexCount = static_cast<u32>(mesh.vertices.size());
+    }
+#else
+    (void)mesh;
+#endif
+}
+
 bool UploadMeshToGpu(MeshAsset& mesh, std::string* outError) {
     if (mesh.vertices.empty() || mesh.indices.empty()) {
         if (outError) *outError = "La malla no contiene vertices o indices.";
         return false;
     }
+
+    OptimizeMeshWithMeshOptimizer(mesh);
 
     auto& gpu = RHI::GpuDevice::Get();
     if (!gpu.GetDevice()) {

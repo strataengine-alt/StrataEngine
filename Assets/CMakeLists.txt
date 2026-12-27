@@ -1,4 +1,5 @@
 find_path(CGLTF_INCLUDE_DIRS "cgltf.h" REQUIRED)
+find_package(meshoptimizer CONFIG QUIET)
 find_package(assimp CONFIG QUIET)
 
 add_library(StrataAssets STATIC
@@ -28,6 +29,11 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/External/ufbx/ufbx.c")
     endif()
     target_link_libraries(StrataAssets PUBLIC ufbx)
     target_compile_definitions(StrataAssets PUBLIC STRATA_HAS_UFBX=1)
+endif()
+
+if(meshoptimizer_FOUND)
+    target_link_libraries(StrataAssets PUBLIC meshoptimizer::meshoptimizer)
+    target_compile_definitions(StrataAssets PUBLIC STRATA_HAS_MESHOPTIMIZER=1)
 endif()
 
 if(assimp_FOUND)
