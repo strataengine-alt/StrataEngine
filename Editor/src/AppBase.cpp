@@ -1,6 +1,7 @@
 #include "Editor/AppBase.hpp"
 #include "Assets/StaticMeshCache.hpp"
 #include "Editor/EditorContext.hpp"
+#include "Editor/StrataMcpBridge.hpp"
 #include "EditorUI/panels/ViewportPanel.hpp"
 #include "EditorUI/panels/construct/ConstructViewportHost.hpp"
 #include "EditorUI/panels/material/MaterialPsoCache.hpp"
@@ -155,6 +156,7 @@ bool AppBase::Initialize(const AppDesc& desc) {
 
     EditorContext::Initialize(hwnd_);
     editorContextInit_ = true;
+    StrataMcpBridge::Get().Start();
 
     if (auto* vp = EditorContext::GetViewportPanel()) {
         vp->Initialize(1280, 720);
@@ -216,6 +218,9 @@ void AppBase::OnRender() noexcept {
     if (!backBuffer) return;
 
     ImGui::Render();
+
+    // Drain any AI-First MCP requests on the Main Thread BEFORE texture pre-upload & BeginFrame()
+    StrataMcpBridge::Get().ProcessPendingOnMainThread(hwnd_);
 
     // Pre-upload any newly referenced Sprite2D / Material textures BEFORE BeginFrame()
     // so DX12 never executes an upload command list + WaitForGPU() while the frame command list is open!
@@ -287,6 +292,7 @@ void AppBase::OnRender() noexcept {
 }
 
 void AppBase::Shutdown() noexcept {
+    StrataMcpBridge::Get().Stop();
     RHI::GpuDevice::Get().WaitForGPU();
 
     if (editorContextInit_) {

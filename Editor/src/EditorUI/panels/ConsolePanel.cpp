@@ -61,6 +61,18 @@ bool ConsolePanel::ExportToFile(const std::string& path) {
     return true;
 }
 
+std::vector<ConsolePanel::LogRecord> ConsolePanel::GetRecentLogs(size_t maxCount) {
+    std::lock_guard<std::mutex> lock(g_logMutex);
+    std::vector<LogRecord> out;
+    if (g_logs.empty() || maxCount == 0) return out;
+    const size_t start = (g_logs.size() > maxCount) ? (g_logs.size() - maxCount) : 0;
+    out.reserve(g_logs.size() - start);
+    for (size_t i = start; i < g_logs.size(); ++i) {
+        out.push_back(LogRecord{ g_logs[i].level, g_logs[i].text });
+    }
+    return out;
+}
+
 void ConsolePanel::Render() noexcept {
     if (ImGui::Begin("Console")) {
         if (ImGui::SmallButton("Clear")) Clear();

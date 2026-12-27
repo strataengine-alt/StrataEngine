@@ -4,6 +4,7 @@ add_executable(StrataEditor WIN32
     src/AppBase.cpp
     src/EditorContext.cpp
     src/EditorMain.cpp
+    src/StrataMcpBridge.cpp
     src/EditorUI/panels/AssetBrowserPanel.cpp
     src/EditorUI/panels/ConsolePanel.cpp
     src/EditorUI/panels/InspectorPanel.cpp
@@ -27,6 +28,7 @@ target_link_libraries(StrataEditor PRIVATE
     StrataAudio
     StrataRenderer
     StrataGameplay
+    ws2_32
 )
 
 if(TARGET imgui::imgui)

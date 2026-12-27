@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "strata-engine": {
+      "command": "E:/StrataEngine/build/Tools/StrataMCP/Debug/StrataMCP.exe",
+      "args": []
+    }
+  }
+}
