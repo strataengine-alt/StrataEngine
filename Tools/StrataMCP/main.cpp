@@ -276,6 +276,16 @@ json BuildToolsList() {
         "agentRadius": { "type": "number", "default": 0.45 }
       }
     }
+  },
+  {
+    "name": "platform_audit_export",
+    "description": "Audit the active scene against target platform budgets (draw calls, triangles, texture formats, OpenXR/Quest/Mobile/WebGPU readiness).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "target": { "type": "string", "enum": ["windows", "webgpu", "quest", "android", "ios"], "default": "webgpu" }
+      }
+    }
   }
 ])JSON";
     return json::parse(kToolsJson);

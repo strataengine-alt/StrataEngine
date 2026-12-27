@@ -48,7 +48,7 @@ public:
             f << sceneJson.dump(2);
         }
 
-        // 2. Copy referenced textures/sprites into assets/
+        // 2. Copy referenced textures & sprites into assets/
         auto copyIfExists = [&](const std::string& relOrAbs) {
             if (relOrAbs.empty() || relOrAbs.rfind("procedural://", 0) == 0) return;
             fs::path src = Core::PathResolver::Resolve(relOrAbs);
@@ -66,7 +66,7 @@ public:
             copyIfExists(sp.flipbookPath);
         }
 
-        // 3. Write index.html
+        // 3. Write index.html (with HP bar, Enemy Counter, Game Over / Restart overlay)
         {
             std::ofstream f(outDir / "index.html");
             f << R"HTML(<!DOCTYPE html>
@@ -79,16 +79,26 @@ public:
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0e1117; font-family: system-ui, sans-serif; color: #eef2f8; }
   canvas { width: 100vw; height: 100vh; display: block; }
-  #hud { position: fixed; top: 14px; left: 16px; background: rgba(14,18,26,0.78); padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(110,165,255,0.28); font-size: 13px; line-height: 1.5; pointer-events: none; }
+  #hud { position: fixed; top: 14px; left: 16px; background: rgba(14,18,26,0.82); padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(110,165,255,0.30); font-size: 13px; line-height: 1.5; pointer-events: none; min-width: 260px; }
+  #hpWrap { width: 100%; height: 10px; background: #262c38; border-radius: 5px; overflow: hidden; margin: 6px 0; }
+  #hpBar { width: 100%; height: 100%; background: linear-gradient(90deg,#2ecc71,#52e58e); transition: width 0.12s; }
+  #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10,12,18,0.82); flex-direction: column; gap: 14px; }
+  #overlay button { padding: 10px 22px; border: 0; border-radius: 6px; background: #3b82f6; color: #fff; font-weight: 600; cursor: pointer; font-size: 15px; }
   #err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10,12,18,0.94); padding: 24px; text-align: center; }
 </style>
 </head>
 <body>
 <canvas id="strataCanvas"></canvas>
 <div id="hud">
-  <div><strong id="title">)HTML" << gameTitle << R"HTML(</strong> &mdash; WebGPU Runtime</div>
-  <div>WASD / Left Stick: Move (Camera-Relative) &bull; Space / A: Jump &bull; Mouse / Right Stick: Look</div>
-  <div id="stats">Initializing WebGPU...</div>
+  <div><strong>)HTML" << gameTitle << R"HTML(</strong> &mdash; WebGPU v2</div>
+  <div id="hpWrap"><div id="hpBar"></div></div>
+  <div id="gameStats">HP: 100 | Enemies: 0</div>
+  <div style="opacity:0.78;font-size:12px">WASD/L-Stick: Move &bull; Space/A: Jump &bull; Click/F/X: Attack &bull; Drag/R-Stick: Look</div>
+  <div id="stats" style="opacity:0.72;font-size:12px">Initializing WebGPU...</div>
+</div>
+<div id="overlay">
+  <h1 id="ovTitle">Game Over</h1>
+  <button id="restartBtn">Restart</button>
 </div>
 <div id="err"><div><h2>WebGPU Not Available</h2><p id="errMsg" style="margin-top:8px;opacity:0.85"></p></div></div>
 <script type="module" src="strata_webgpu.js"></script>
@@ -97,43 +107,72 @@ public:
 )HTML";
         }
 
-        // 4. Write strata_webgpu.js (WebGPU + WGSL PBR + Procedural Terrain + Camera-Relative WASD/Gamepad)
+        // 4. Write strata_webgpu.js (WebGPU v2: GPUTexture + Pixel-Perfect Sprites + Terrain + Enemy AI + Web Audio)
         {
             std::ofstream f(outDir / "strata_webgpu.js");
-            f << GetWebGpuRuntimeJS();
+            WriteWebGpuRuntimeJS(f);
         }
 
         // 5. Write run_web_server.bat for one-click local testing
         {
             std::ofstream f(outDir / "run_web_server.bat");
             f << "@echo off\r\n"
-              << "echo Starting StrataEngine WebGPU local server at http://localhost:8080 ...\r\n"
+              << "echo Starting StrataEngine WebGPU v2 local server at http://localhost:8080 ...\r\n"
               << "start http://localhost:8080\r\n"
               << "python -m http.server 8080\r\n";
         }
 
         res.success   = true;
         res.outputDir = outDir.string();
-        res.message   = "WebGPU build exported to: " + outDir.string();
+        res.message   = "WebGPU v2 build exported to: " + outDir.string();
         return res;
     }
 
 private:
-    static const char* GetWebGpuRuntimeJS() noexcept {
-        return R"JS(
-// StrataEngine WebGPU Browser Runtime (WGSL PBR + Procedural Terrain + Camera-Relative Controls + Gamepad)
+    static void WriteWebGpuRuntimeJS(std::ofstream& f) {
+        f << R"JS(
+// StrataEngine WebGPU v2 Runtime (WGSL PBR + Textures + Pixel-Perfect HD-2D Sprites + Procedural Terrain + Enemy AI + Web Audio + Gamepad)
 const canvas = document.getElementById('strataCanvas');
 const statsEl = document.getElementById('stats');
+const gameStatsEl = document.getElementById('gameStats');
+const hpBarEl = document.getElementById('hpBar');
+const overlayEl = document.getElementById('overlay');
+const ovTitleEl = document.getElementById('ovTitle');
+const restartBtn = document.getElementById('restartBtn');
 const errBox = document.getElementById('err');
 const errMsg = document.getElementById('errMsg');
 
-function showError(msg) {
-  errMsg.textContent = msg;
-  errBox.style.display = 'flex';
+function showError(msg) { errMsg.textContent = msg; errBox.style.display = 'flex'; }
+
+// --- Lightweight Web Audio API Synthesizer (Jump / Attack / Hit / Victory) ---
+let audioCtx = null;
+function playSfx(type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    const t = audioCtx.currentTime;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (type === 'jump') {
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(220, t); osc.frequency.exponentialRampToValueAtTime(520, t + 0.14);
+      gain.gain.setValueAtTime(0.14, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.start(t); osc.stop(t + 0.16);
+    } else if (type === 'attack') {
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(340, t); osc.frequency.exponentialRampToValueAtTime(110, t + 0.11);
+      gain.gain.setValueAtTime(0.14, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      osc.start(t); osc.stop(t + 0.12);
+    } else if (type === 'hit') {
+      osc.type = 'square'; osc.frequency.setValueAtTime(140, t); osc.frequency.exponentialRampToValueAtTime(55, t + 0.15);
+      gain.gain.setValueAtTime(0.16, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.start(t); osc.stop(t + 0.16);
+    } else {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(440, t); osc.frequency.exponentialRampToValueAtTime(880, t + 0.25);
+      gain.gain.setValueAtTime(0.12, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      osc.start(t); osc.stop(t + 0.28);
+    }
+  } catch {}
 }
 
-// --- Minimal Mat4 helpers (column-major, WebGPU Z in [0,1]) ---
-function mat4Identity() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
 function mat4Mul(a, b) {
   const o = new Float32Array(16);
   for (let c = 0; c < 4; c++)
@@ -142,8 +181,7 @@ function mat4Mul(a, b) {
   return o;
 }
 function mat4Perspective(fovRad, aspect, near, far) {
-  const f = 1.0 / Math.tan(fovRad * 0.5);
-  const nf = 1.0 / (near - far);
+  const f = 1.0 / Math.tan(fovRad * 0.5), nf = 1.0 / (near - far);
   return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,near*far*nf,0]);
 }
 function mat4LookAt(eye, target, up) {
@@ -154,9 +192,7 @@ function mat4LookAt(eye, target, up) {
   let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
   return new Float32Array([
     xx, yx, zx, 0,  xy, yy, zy, 0,  xz, yz, zz, 0,
-    -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
-    -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
-    -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
   ]);
 }
 function mat4TRS(pos, rot, scl) {
@@ -164,26 +200,18 @@ function mat4TRS(pos, rot, scl) {
   const cy = Math.cos(rot[1]), sy = Math.sin(rot[1]);
   const cz = Math.cos(rot[2]), sz = Math.sin(rot[2]);
   const m = new Float32Array(16);
-  m[0] = (cy*cz)*scl[0];                  m[1] = (cy*sz)*scl[0];                  m[2] = (-sy)*scl[0];     m[3] = 0;
-  m[4] = (sx*sy*cz - cx*sz)*scl[1];       m[5] = (sx*sy*sz + cx*cz)*scl[1];       m[6] = (sx*cy)*scl[1];   m[7] = 0;
-  m[8] = (cx*sy*cz + sx*sz)*scl[2];       m[9] = (cx*sy*sz - sx*cz)*scl[2];       m[10] = (cx*cy)*scl[2];  m[11] = 0;
+  m[0] = (cy*cz)*scl[0];            m[1] = (cy*sz)*scl[0];            m[2] = (-sy)*scl[0];    m[3] = 0;
+  m[4] = (sx*sy*cz - cx*sz)*scl[1]; m[5] = (sx*sy*sz + cx*cz)*scl[1]; m[6] = (sx*cy)*scl[1];  m[7] = 0;
+  m[8] = (cx*sy*cz + sx*sz)*scl[2]; m[9] = (cx*sy*sz - sx*cz)*scl[2]; m[10] = (cx*cy)*scl[2]; m[11] = 0;
   m[12] = pos[0]; m[13] = pos[1]; m[14] = pos[2]; m[15] = 1;
   return m;
 }
 
-// --- Procedural Terrain FBM (matches ProceduralTerrainAndPCG.hpp) ---
-function hashU32(x) {
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d) >>> 0;
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b) >>> 0;
-  return (x ^ (x >>> 16)) >>> 0;
-}
-function hash2D(ix, iz, seed) {
-  const h = hashU32((Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(seed, 1442695041)) >>> 0);
-  return (h & 0x00ffffff) / 0x01000000;
-}
+// --- Procedural Terrain FBM (exact parity with ProceduralTerrainAndPCG.hpp) ---
+function hashU32(x) { x = Math.imul(x ^ (x >>> 16), 0x7feb352d) >>> 0; x = Math.imul(x ^ (x >>> 15), 0x846ca68b) >>> 0; return (x ^ (x >>> 16)) >>> 0; }
+function hash2D(ix, iz, seed) { return (hashU32((Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(seed, 1442695041)) >>> 0) & 0x00ffffff) / 0x01000000; }
 function valueNoise2D(x, z, seed) {
-  const x0 = Math.floor(x), z0 = Math.floor(z);
-  const fx = x - x0, fz = z - z0;
+  const x0 = Math.floor(x), z0 = Math.floor(z), fx = x - x0, fz = z - z0;
   const u = fx*fx*(3 - 2*fx), v = fz*fz*(3 - 2*fz);
   const n00 = hash2D(x0, z0, seed), n10 = hash2D(x0+1, z0, seed);
   const n01 = hash2D(x0, z0+1, seed), n11 = hash2D(x0+1, z0+1, seed);
@@ -191,32 +219,39 @@ function valueNoise2D(x, z, seed) {
 }
 function sampleTerrainHeight(wx, wz, cfg) {
   let amp = 1.0, freq = cfg.freq, sum = 0.0, norm = 0.0;
-  for (let oct = 0; oct < 4; oct++) {
-    sum += valueNoise2D(wx*freq, wz*freq, (cfg.seed + oct*97) >>> 0) * amp;
-    norm += amp; amp *= 0.5; freq *= 2.05;
-  }
+  for (let oct = 0; oct < 4; oct++) { sum += valueNoise2D(wx*freq, wz*freq, (cfg.seed + oct*97) >>> 0) * amp; norm += amp; amp *= 0.5; freq *= 2.05; }
   return ((norm > 1e-5 ? sum / norm : 0) - 0.35) * cfg.height;
 }
 
+// Vertex layout: pos(3), norm(3), uv(2) => 32 bytes stride
 function buildCubeMesh() {
   const V = [
-    // pos(3), norm(3)
-    -0.5,-0.5, 0.5, 0,0,1,   0.5,-0.5, 0.5, 0,0,1,   0.5, 0.5, 0.5, 0,0,1,  -0.5, 0.5, 0.5, 0,0,1,
-     0.5,-0.5,-0.5, 0,0,-1, -0.5,-0.5,-0.5, 0,0,-1, -0.5, 0.5,-0.5, 0,0,-1,  0.5, 0.5,-0.5, 0,0,-1,
-    -0.5, 0.5, 0.5, 0,1,0,   0.5, 0.5, 0.5, 0,1,0,   0.5, 0.5,-0.5, 0,1,0,  -0.5, 0.5,-0.5, 0,1,0,
-    -0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5, 0.5, 0,-1,0, -0.5,-0.5, 0.5, 0,-1,0,
-     0.5,-0.5, 0.5, 1,0,0,   0.5,-0.5,-0.5, 1,0,0,   0.5, 0.5,-0.5, 1,0,0,   0.5, 0.5, 0.5, 1,0,0,
-    -0.5,-0.5,-0.5,-1,0,0,  -0.5,-0.5, 0.5,-1,0,0,  -0.5, 0.5, 0.5,-1,0,0,  -0.5, 0.5,-0.5,-1,0,0
+    -0.5,-0.5, 0.5, 0,0,1, 0,1,   0.5,-0.5, 0.5, 0,0,1, 1,1,   0.5, 0.5, 0.5, 0,0,1, 1,0,  -0.5, 0.5, 0.5, 0,0,1, 0,0,
+     0.5,-0.5,-0.5, 0,0,-1,0,1,  -0.5,-0.5,-0.5, 0,0,-1,1,1,  -0.5, 0.5,-0.5, 0,0,-1,1,0,   0.5, 0.5,-0.5, 0,0,-1,0,0,
+    -0.5, 0.5, 0.5, 0,1,0, 0,1,   0.5, 0.5, 0.5, 0,1,0, 1,1,   0.5, 0.5,-0.5, 0,1,0, 1,0,  -0.5, 0.5,-0.5, 0,1,0, 0,0,
+    -0.5,-0.5,-0.5, 0,-1,0,0,1,   0.5,-0.5,-0.5, 0,-1,0,1,1,   0.5,-0.5, 0.5, 0,-1,0,1,0,  -0.5,-0.5, 0.5, 0,-1,0,0,0,
+     0.5,-0.5, 0.5, 1,0,0, 0,1,   0.5,-0.5,-0.5, 1,0,0, 1,1,   0.5, 0.5,-0.5, 1,0,0, 1,0,   0.5, 0.5, 0.5, 1,0,0, 0,0,
+    -0.5,-0.5,-0.5,-1,0,0, 0,1,  -0.5,-0.5, 0.5,-1,0,0, 1,1,  -0.5, 0.5, 0.5,-1,0,0, 1,0,  -0.5, 0.5,-0.5,-1,0,0, 0,0
   ];
   const I = [];
   for (let f = 0; f < 6; f++) { const b = f*4; I.push(b,b+1,b+2, b,b+2,b+3); }
   return { vertices: new Float32Array(V), indices: new Uint32Array(I) };
 }
 
+function buildQuadMesh() {
+  const V = [
+    -0.5, 0.0, 0.0, 0,0,1, 0,1,
+     0.5, 0.0, 0.0, 0,0,1, 1,1,
+     0.5, 1.0, 0.0, 0,0,1, 1,0,
+    -0.5, 1.0, 0.0, 0,0,1, 0,0
+  ];
+  return { vertices: new Float32Array(V), indices: new Uint32Array([0,1,2, 0,2,3]) };
+}
+
 function buildTerrainMesh(cfg) {
   const res = Math.max(8, Math.min(96, cfg.res));
   const half = cfg.size * 0.5, step = cfg.size / (res - 1);
-  const verts = new Float32Array(res * res * 6);
+  const verts = new Float32Array(res * res * 8);
   let k = 0;
   for (let z = 0; z < res; z++) {
     for (let x = 0; x < res; x++) {
@@ -227,6 +262,7 @@ function buildTerrainMesh(cfg) {
       const nx = hL - hR, ny = 0.5, nz = hD - hU, nl = Math.hypot(nx, ny, nz) || 1;
       verts[k++] = wx; verts[k++] = wy; verts[k++] = wz;
       verts[k++] = nx/nl; verts[k++] = ny/nl; verts[k++] = nz/nl;
+      verts[k++] = (wx + half) / 4.0; verts[k++] = (wz + half) / 4.0;
     }
   }
   const idx = new Uint32Array((res - 1) * (res - 1) * 6);
@@ -241,24 +277,31 @@ function buildTerrainMesh(cfg) {
   return { vertices: verts, indices: idx };
 }
 
-const WGSL_SHADER = `
+const WGSL_SHADER = `)JS";
+        f << R"JS(
 struct Uniforms {
   mvp      : mat4x4<f32>,
   model    : mat4x4<f32>,
   albedo   : vec4<f32>,
   lightDir : vec4<f32>,
+  uvRect   : vec4<f32>, // xy = offset, zw = scale
+  params   : vec4<f32>, // x = hasTex, y = alphaCutoff, z = isSprite, w = unused
 };
 @group(0) @binding(0) var<uniform> u : Uniforms;
+@group(0) @binding(1) var texSamp : sampler;
+@group(0) @binding(2) var texAlbedo : texture_2d<f32>;
 
 struct VSOut {
   @builtin(position) pos : vec4<f32>,
   @location(0) normalW   : vec3<f32>,
+  @location(1) uv        : vec2<f32>,
 };
 
-@vertex fn vs_main(@location(0) pos : vec3<f32>, @location(1) norm : vec3<f32>) -> VSOut {
+@vertex fn vs_main(@location(0) pos : vec3<f32>, @location(1) norm : vec3<f32>, @location(2) uv : vec2<f32>) -> VSOut {
   var o : VSOut;
   o.pos = u.mvp * vec4<f32>(pos, 1.0);
   o.normalW = normalize((u.model * vec4<f32>(norm, 0.0)).xyz);
+  o.uv = u.uvRect.xy + uv * u.uvRect.zw;
   return o;
 }
 
@@ -267,20 +310,23 @@ fn aces(x : vec3<f32>) -> vec3<f32> {
 }
 
 @fragment fn fs_main(i : VSOut) -> @location(0) vec4<f32> {
+  var baseCol = u.albedo.rgb;
+  if (u.params.x > 0.5) {
+    let ts = textureSample(texAlbedo, texSamp, i.uv);
+    if (u.params.y > 0.0 && ts.a < u.params.y) { discard; }
+    baseCol = baseCol * ts.rgb;
+  }
   let N = normalize(i.normalW);
   let L = normalize(u.lightDir.xyz);
-  let ndl = max(dot(N, L), 0.0);
-  let hemi = mix(vec3<f32>(0.18, 0.20, 0.24), vec3<f32>(0.42, 0.52, 0.68), N.y * 0.5 + 0.5);
-  let col = u.albedo.rgb * (hemi + vec3<f32>(1.25, 1.18, 1.05) * ndl);
+  let ndl = select(max(dot(N, L), 0.0), 0.85, u.params.z > 0.5);
+  let hemi = mix(vec3<f32>(0.22, 0.24, 0.28), vec3<f32>(0.48, 0.58, 0.72), N.y * 0.5 + 0.5);
+  let col = baseCol * (hemi + vec3<f32>(1.20, 1.14, 1.02) * ndl);
   return vec4<f32>(pow(aces(col), vec3<f32>(1.0 / 2.2)), 1.0);
 }
 `;
 
 async function main() {
-  if (!navigator.gpu) {
-    showError('Your browser does not support WebGPU. Use Chrome 113+, Edge 113+, or Firefox Nightly.');
-    return;
-  }
+  if (!navigator.gpu) { showError('Your browser does not support WebGPU. Use Chrome 113+, Edge 113+, or Firefox Nightly.'); return; }
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) { showError('No WebGPU adapter found.'); return; }
   const device = await adapter.requestDevice();
@@ -304,10 +350,11 @@ async function main() {
     vertex: {
       module, entryPoint: 'vs_main',
       buffers: [{
-        arrayStride: 24,
+        arrayStride: 32,
         attributes: [
-          { shaderLocation: 0, offset: 0, format: 'float32x3' },
-          { shaderLocation: 1, offset: 12, format: 'float32x3' }
+          { shaderLocation: 0, offset: 0,  format: 'float32x3' },
+          { shaderLocation: 1, offset: 12, format: 'float32x3' },
+          { shaderLocation: 2, offset: 24, format: 'float32x2' }
         ]
       }]
     },
@@ -315,6 +362,32 @@ async function main() {
     primitive: { topology: 'triangle-list', cullMode: 'none' },
     depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' }
   });
+
+  // White 1x1 fallback texture + linear & nearest (Pixel-Perfect) samplers
+  const whiteTex = device.createTexture({ size: [1,1,1], format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+  device.queue.writeTexture({ texture: whiteTex }, new Uint8Array([255,255,255,255]), { bytesPerRow: 4 }, [1,1,1]);
+  const linearSampler  = device.createSampler({ magFilter: 'linear',  minFilter: 'linear',  addressModeU: 'repeat', addressModeV: 'repeat' });
+  const nearestSampler = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' });
+
+  const texCache = new Map();
+  async function loadAssetTexture(rawPath) {
+    if (!rawPath) return null;
+    const fname = rawPath.split(/[\\/]/).pop();
+    if (!fname) return null;
+    if (texCache.has(fname)) return texCache.get(fname);
+    try {
+      const resp = await fetch('assets/' + fname);
+      if (!resp.ok) { texCache.set(fname, null); return null; }
+      const bmp = await createImageBitmap(await resp.blob());
+      const tex = device.createTexture({
+        size: [bmp.width, bmp.height, 1], format: 'rgba8unorm',
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
+      });
+      device.queue.copyExternalImageToTexture({ source: bmp }, { texture: tex }, [bmp.width, bmp.height]);
+      texCache.set(fname, tex);
+      return tex;
+    } catch { texCache.set(fname, null); return null; }
+  }
 
   function uploadMesh(m) {
     const vb = device.createBuffer({ size: m.vertices.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
@@ -325,11 +398,12 @@ async function main() {
   }
 
   const cubeGpu = uploadMesh(buildCubeMesh());
-  const sceneResp = await fetch('scene.strata.json');
-  const sceneData = await sceneResp.json();
+  const quadGpu = uploadMesh(buildQuadMesh());
+  const sceneData = await (await fetch('scene.strata.json')).json();
 
   const drawables = [];
   const terrains = [];
+  const enemies = [];
   let player = null;
 
   for (const ent of (sceneData.entities || [])) {
@@ -337,36 +411,68 @@ async function main() {
     const pos = ent.transform.position || [0,0,0];
     const rot = ent.transform.rotation || [0,0,0];
     const scl = ent.transform.scale || [1,1,1];
-    const col = (ent.material && ent.material.albedo) ? ent.material.albedo : [0.75, 0.78, 0.82];
     const name = ent.tag ? ent.tag.name : 'Entity';
 
-    let meshGpu = cubeGpu;
-    const srcPath = ent.mesh ? (ent.mesh.sourcePath || '') : '';
-    if (srcPath.startsWith('procedural://terrain?')) {
-      const q = new URLSearchParams(srcPath.slice(21));
-      const cfg = {
-        res: parseInt(q.get('res') || '48', 10),
-        size: parseFloat(q.get('size') || '24'),
-        height: parseFloat(q.get('height') || '3.2'),
-        freq: parseFloat(q.get('freq') || '0.16'),
-        seed: parseInt(q.get('seed') || '1337', 10)
-      };
+    let meshGpu = cubeGpu, isSprite = false, pixelPerfect = false, alphaCutoff = 0.0;
+    let col = (ent.material && ent.material.albedo) ? ent.material.albedo : [0.78, 0.80, 0.84];
+    let texPath = (ent.material && ent.material.albedoMapPath) ? ent.material.albedoMapPath : '';
+    let uvRect = [0, 0, 1, 1];
+
+    if (ent.sprite2D) {
+      isSprite = true;
+      meshGpu = quadGpu;
+      pixelPerfect = !!ent.sprite2D.pixelPerfect;
+      alphaCutoff = ent.sprite2D.alphaCutoff || 0.35;
+      texPath = ent.sprite2D.texturePath || '';
+      const sz = ent.sprite2D.size || [1.6, 1.6];
+      scl[0] = sz[0]; scl[1] = sz[1]; scl[2] = 1.0;
+      const cols = Math.max(1, ent.sprite2D.gridCols || 1), rows = Math.max(1, ent.sprite2D.gridRows || 1);
+      uvRect = [0, 0, 1.0 / cols, 1.0 / rows];
+      col = [1, 1, 1];
+    } else if (ent.mesh && (ent.mesh.sourcePath || '').startsWith('procedural://terrain?')) {
+      const q = new URLSearchParams(ent.mesh.sourcePath.slice(21));
+      const cfg = { res: parseInt(q.get('res')||'48',10), size: parseFloat(q.get('size')||'24'), height: parseFloat(q.get('height')||'3.2'), freq: parseFloat(q.get('freq')||'0.16'), seed: parseInt(q.get('seed')||'1337',10) };
       meshGpu = uploadMesh(buildTerrainMesh(cfg));
       terrains.push({ cfg, pos, scl });
     }
 
+    const loadedTex = await loadAssetTexture(texPath);
     const ubo = device.createBuffer({ size: 256, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    const bg = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: ubo } }] });
-    const item = { name, pos: [...pos], rot: [...rot], scl: [...scl], col: [...col], meshGpu, ubo, bg, vy: 0, grounded: true };
+    const bg = device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: ubo } },
+        { binding: 1, resource: pixelPerfect ? nearestSampler : linearSampler },
+        { binding: 2, resource: (loadedTex || whiteTex).createView() }
+      ]
+    });
+
+    const item = {
+      name, pos: [...pos], initPos: [...pos], rot: [...rot], scl: [...scl], col: [...col],
+      meshGpu, ubo, bg, vy: 0, grounded: true, isSprite, hasTex: !!loadedTex, alphaCutoff, uvRect,
+      hp: ent.health ? (ent.health.maxHealth || 100) : 100, maxHp: ent.health ? (ent.health.maxHealth || 100) : 100,
+      alive: true, atkCd: 0
+    };
     drawables.push(item);
     if (name === 'Player' || ent.characterController) player = item;
+    else if (ent.aiAgent) enemies.push(item);
   }
 
+  let gameOver = false;
+  function resetGame() {
+    gameOver = false; overlayEl.style.display = 'none';
+    if (player) { player.pos = [...player.initPos]; player.hp = player.maxHp; player.alive = true; player.vy = 0; }
+    for (const en of enemies) { en.pos = [...en.initPos]; en.hp = en.maxHp; en.alive = true; en.atkCd = 0; }
+  }
+  restartBtn.addEventListener('click', resetGame);
+
   const keys = {};
-  window.addEventListener('keydown', e => keys[e.code] = true);
+  let attackQueued = false;
+  window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyF') attackQueued = true; });
   window.addEventListener('keyup', e => keys[e.code] = false);
   let camYaw = 0.0, camPitch = 0.35, dragging = false;
-  canvas.addEventListener('mousedown', () => dragging = true);
+  canvas.addEventListener('mousedown', e => { if (e.button === 0) attackQueued = true; if (e.button === 2) dragging = true; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('mouseup', () => dragging = false);
   window.addEventListener('mousemove', e => {
     if (!dragging) return;
@@ -386,13 +492,12 @@ async function main() {
     return best;
   }
 
-  let lastT = performance.now();
+  let lastT = performance.now(), prevGpX = false;
   function frame(now) {
     const dt = Math.min(0.05, (now - lastT) * 0.001);
     lastT = now;
 
-    // Poll Browser Gamepad API
-    let gpLX = 0, gpLY = 0, gpRX = 0, gpRY = 0, gpJump = false;
+    let gpLX = 0, gpLY = 0, gpRX = 0, gpRY = 0, gpJump = false, gpAtk = false;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const gp of pads) {
       if (!gp) continue;
@@ -401,6 +506,9 @@ async function main() {
       if (Math.abs(gp.axes[2]) > 0.18) gpRX = gp.axes[2];
       if (Math.abs(gp.axes[3]) > 0.18) gpRY = -gp.axes[3];
       if (gp.buttons[0] && gp.buttons[0].pressed) gpJump = true;
+      const xNow = !!(gp.buttons[2] && gp.buttons[2].pressed);
+      if (xNow && !prevGpX) gpAtk = true;
+      prevGpX = xNow;
       break;
     }
     camYaw -= gpRX * 2.4 * dt;
@@ -409,7 +517,7 @@ async function main() {
     const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw);
     const rgtX =  Math.cos(camYaw), rgtZ = -Math.sin(camYaw);
 
-    if (player) {
+    if (player && !gameOver) {
       const inF = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0) + gpLY;
       const inR = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0) + gpLX;
       let mx = fwdX * inF + rgtX * inR, mz = fwdZ * inF + rgtZ * inR;
@@ -417,45 +525,70 @@ async function main() {
       if (ml > 1) { mx /= ml; mz /= ml; }
       player.pos[0] += mx * 6.0 * dt;
       player.pos[2] += mz * 6.0 * dt;
-      if ((keys['Space'] || gpJump) && player.grounded) { player.vy = 7.5; player.grounded = false; }
+      if ((keys['Space'] || gpJump) && player.grounded) { player.vy = 7.5; player.grounded = false; playSfx('jump'); }
       player.vy -= 18.0 * dt;
       player.pos[1] += player.vy * dt;
-      const gy = sampleGround(player.pos[0], player.pos[2]) + player.scl[1] * 0.5;
+      const gy = sampleGround(player.pos[0], player.pos[2]) + (player.isSprite ? 0.0 : player.scl[1] * 0.5);
       if (player.pos[1] <= gy) { player.pos[1] = gy; player.vy = 0; player.grounded = true; }
+
+      if (attackQueued || gpAtk) {
+        attackQueued = false; playSfx('attack');
+        for (const en of enemies) {
+          if (!en.alive) continue;
+          if (Math.hypot(en.pos[0] - player.pos[0], en.pos[2] - player.pos[2]) <= 3.6) {
+            en.hp -= 35; playSfx('hit');
+            if (en.hp <= 0) { en.alive = false; }
+          }
+        }
+      }
+
+      let aliveCount = 0;
+      for (const en of enemies) {
+        if (!en.alive) continue;
+        aliveCount++;
+        const dx = player.pos[0] - en.pos[0], dz = player.pos[2] - en.pos[2];
+        const dist = Math.hypot(dx, dz) || 1;
+        if (dist > 1.7 && dist < 14.0) {
+          en.pos[0] += (dx / dist) * 2.8 * dt;
+          en.pos[2] += (dz / dist) * 2.8 * dt;
+        } else if (dist <= 1.9) {
+          en.atkCd -= dt;
+          if (en.atkCd <= 0) { en.atkCd = 1.1; player.hp = Math.max(0, player.hp - 12); playSfx('hit'); }
+        }
+        en.pos[1] = sampleGround(en.pos[0], en.pos[2]) + (en.isSprite ? 0.0 : en.scl[1] * 0.5);
+      }
+
+      hpBarEl.style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+      gameStatsEl.textContent = `HP: ${Math.round(player.hp)} / ${player.maxHp} | Enemies: ${aliveCount}`;
+      if (player.hp <= 0) { gameOver = true; ovTitleEl.textContent = 'Game Over'; overlayEl.style.display = 'flex'; }
+      else if (enemies.length > 0 && aliveCount === 0) { gameOver = true; ovTitleEl.textContent = 'Victory!'; playSfx('win'); overlayEl.style.display = 'flex'; }
     }
 
     const focus = player ? player.pos : [0, 1, 0];
     const camDist = 9.0;
-    const eye = [
-      focus[0] - fwdX * camDist * Math.cos(camPitch),
-      focus[1] + 2.2 + Math.sin(camPitch) * camDist,
-      focus[2] - fwdZ * camDist * Math.cos(camPitch)
-    ];
+    const eye = [focus[0] - fwdX * camDist * Math.cos(camPitch), focus[1] + 2.4 + Math.sin(camPitch) * camDist, focus[2] - fwdZ * camDist * Math.cos(camPitch)];
     const proj = mat4Perspective(Math.PI / 3, canvas.width / canvas.height, 0.1, 300.0);
     const view = mat4LookAt(eye, [focus[0], focus[1] + 1.0, focus[2]], [0, 1, 0]);
     const vp = mat4Mul(proj, view);
 
     const enc = device.createCommandEncoder();
     const pass = enc.beginRenderPass({
-      colorAttachments: [{
-        view: ctx.getCurrentTexture().createView(),
-        clearValue: { r: 0.42, g: 0.58, b: 0.78, a: 1.0 },
-        loadOp: 'clear', storeOp: 'store'
-      }],
-      depthStencilAttachment: {
-        view: depthTex.createView(), depthClearValue: 1.0, depthLoadOp: 'clear', depthStoreOp: 'store'
-      }
+      colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.42, g: 0.58, b: 0.78, a: 1.0 }, loadOp: 'clear', storeOp: 'store' }],
+      depthStencilAttachment: { view: depthTex.createView(), depthClearValue: 1.0, depthLoadOp: 'clear', depthStoreOp: 'store' }
     });
     pass.setPipeline(pipeline);
 
-    const uData = new Float32Array(40);
+    const uData = new Float32Array(48);
     for (const d of drawables) {
-      const model = mat4TRS(d.pos, d.rot, d.scl);
-      const mvp = mat4Mul(vp, model);
-      uData.set(mvp, 0);
+      if (!d.alive) continue;
+      const rot = d.isSprite ? [0, camYaw, 0] : d.rot;
+      const model = mat4TRS(d.pos, rot, d.scl);
+      uData.set(mat4Mul(vp, model), 0);
       uData.set(model, 16);
       uData.set([d.col[0], d.col[1], d.col[2], 1.0], 32);
       uData.set([0.45, 0.85, 0.35, 0.0], 36);
+      uData.set(d.uvRect, 40);
+      uData.set([d.hasTex ? 1.0 : 0.0, d.alphaCutoff, d.isSprite ? 1.0 : 0.0, 0.0], 44);
       device.queue.writeBuffer(d.ubo, 0, uData);
       pass.setBindGroup(0, d.bg);
       pass.setVertexBuffer(0, d.meshGpu.vb);
@@ -464,7 +597,7 @@ async function main() {
     }
     pass.end();
     device.queue.submit([enc.finish()]);
-    statsEl.textContent = `Entities: ${drawables.length} | FPS: ${Math.round(1 / Math.max(dt, 0.001))} | WebGPU Active`;
+    statsEl.textContent = `Entities: ${drawables.length} | FPS: ${Math.round(1 / Math.max(dt, 0.001))} | WebGPU v2`;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

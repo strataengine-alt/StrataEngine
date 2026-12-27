@@ -6,6 +6,7 @@
 #include "Core/Anim/Anim3DGraphAsset.hpp"
 #include "Core/ECS.hpp"
 #include "Core/PathResolver.hpp"
+#include "Core/PlatformTargets.hpp"
 #include "Procedural/GeoGraph.hpp"
 #include "Procedural/ProceduralTerrainAndPCG.hpp"
 #include "Editor/EditorContext.hpp"
@@ -927,6 +928,15 @@ nlohmann::json StrataMcpBridge::DispatchToolOnMainThread(const std::string& tool
             { "gridH", nav.gridH },
             { "walkableCells", nav.walkableCount }
         };
+    }
+
+    // 17. platform_audit_export (validate scene GPU/draw-call/texture budgets for DX12, WebGPU, Meta Quest, Android, iOS)
+    if (tool == "platform_audit_export") {
+        const auto target = Core::ParsePlatformTarget(args.value("target", "webgpu"));
+        const auto report = Core::AuditSceneForPlatform(reg, target);
+        nlohmann::json out = report.ToJson();
+        out["ok"] = true;
+        return out;
     }
 
     return { { "ok", false }, { "error", "Unknown StrataMCP tool: " + tool } };
