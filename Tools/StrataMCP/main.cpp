@@ -253,6 +253,29 @@ json BuildToolsList() {
         }
       }
     }
+  },
+  {
+    "name": "vfx_spawn_preset",
+    "description": "Spawn a live 3D/HD-2D StrataFX particle emitter preset (Campfire, Electric Sparks, Magic Aura, Smoke Plume, Healing Fountain, Hit Burst).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "preset": { "type": "string", "enum": ["Campfire", "Electric Sparks", "Magic Aura", "Smoke Plume", "Healing Fountain", "Hit Burst"], "default": "Campfire" },
+        "position": { "type": "array", "items": { "type": "number" } }
+      }
+    }
+  },
+  {
+    "name": "navmesh_bake",
+    "description": "Bake the 3D terrain-aware and slope-aware NavMesh for Enemy AI pathfinding and crowd avoidance.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cellSize": { "type": "number", "default": 0.85 },
+        "maxStepHeight": { "type": "number", "default": 0.65 },
+        "agentRadius": { "type": "number", "default": 0.45 }
+      }
+    }
   }
 ])JSON";
     return json::parse(kToolsJson);

@@ -93,6 +93,7 @@ cmake --build build --config Debug --parallel
 ### Output Executables
 - **Editor**: `build/Editor/Debug/StrataEditor.exe`
 - **Standalone Runtime**: `build/Runtime/Debug/StrataRuntime.exe`
+- **Native AI MCP Server**: `build/Tools/StrataMCP/Debug/StrataMCP.exe` (16 AI-First tools; see [Tools/StrataMCP/mcp_config_example.json](Tools/StrataMCP/mcp_config_example.json))
 
 ---
 

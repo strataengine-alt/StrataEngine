@@ -197,6 +197,23 @@ public:
                 }
             }
 
+            // Crowd separation steering so multiple enemies spread out instead of stacking
+            {
+                Vec3 sep = Vec3::Zero();
+                for (auto [otherE, otherTr, otherAi] : reg->view<TransformComponent, AIAgentComponent>().each()) {
+                    if (otherE == entity || !otherAi.enabled) continue;
+                    Vec3 diff(tr.position.x - otherTr.position.x, 0.0f, tr.position.z - otherTr.position.z);
+                    const f32 d = diff.Length();
+                    if (d > 1e-4f && d < 1.35f) {
+                        sep = sep + diff * ((1.35f - d) / d);
+                    }
+                }
+                if (sep.Length() > 1e-4f) {
+                    tr.position.x += sep.x * 2.2f * dt;
+                    tr.position.z += sep.z * 2.2f * dt;
+                }
+            }
+
             // Ground enemies dynamically onto procedural terrain hills & valleys
             tr.position.y = Procedural::SampleSceneGroundHeight(*reg, tr.position.x, tr.position.z, 0.0f);
 

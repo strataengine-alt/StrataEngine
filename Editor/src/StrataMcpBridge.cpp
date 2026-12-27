@@ -11,7 +11,9 @@
 #include "Editor/EditorContext.hpp"
 #include "EditorUI/panels/ConsolePanel.hpp"
 #include "EditorUI/panels/ViewportPanel.hpp"
+#include "EditorUI/panels/VfxStudioPanel.hpp"
 #include "EditorUI/panels/nodecode/NodeCodeTypes.hpp"
+#include "Gameplay/NavMeshSystem.hpp"
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -896,6 +898,34 @@ nlohmann::json StrataMcpBridge::DispatchToolOnMainThread(const std::string& tool
             { "nodeCount", g.nodes.size() },
             { "linkCount", g.links.size() },
             { "attached", attached }
+        };
+    }
+
+    // 15. vfx_spawn_preset (spawn a real-time 3D/HD-2D StrataFX particle emitter in 1 call)
+    if (tool == "vfx_spawn_preset") {
+        const std::string preset = args.value("preset", "Campfire");
+        const Vec3 pos = ReadVec3(args.value("position", nlohmann::json::array({ 0.0f, 0.5f, 0.0f })), Vec3(0.0f, 0.5f, 0.0f));
+        entt::entity e = VfxStudioPanel::SpawnVfxPreset(reg, preset, pos);
+        return {
+            { "ok", e != entt::null },
+            { "entityId", static_cast<u32>(e) },
+            { "preset", preset }
+        };
+    }
+
+    // 16. navmesh_bake (bake 3D terrain & obstacle-aware NavMesh for AI pathfinding)
+    if (tool == "navmesh_bake") {
+        auto& nav = Gameplay::NavMeshManager::Get().grid;
+        if (args.contains("cellSize"))      nav.config.cellSize      = args["cellSize"].get<f32>();
+        if (args.contains("maxStepHeight")) nav.config.maxStepHeight = args["maxStepHeight"].get<f32>();
+        if (args.contains("agentRadius"))   nav.config.agentRadius   = args["agentRadius"].get<f32>();
+        nav.BakeFromRegistry(reg);
+        ConsolePanel::LogInfo("[StrataMCP] 3D NavMesh baked: " + std::to_string(nav.walkableCount) + " walkable cells.");
+        return {
+            { "ok", nav.IsBaked() },
+            { "gridW", nav.gridW },
+            { "gridH", nav.gridH },
+            { "walkableCells", nav.walkableCount }
         };
     }
 

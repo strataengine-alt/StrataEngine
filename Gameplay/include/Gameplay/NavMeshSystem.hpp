@@ -2,6 +2,7 @@
 
 #include "Core/ECS.hpp"
 #include "Core/Types.hpp"
+#include "Procedural/ProceduralTerrainAndPCG.hpp"
 
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -94,6 +95,8 @@ public:
                 const auto* rb   = reg->try_get<RigidBodyComponent>(e);
                 const auto* mesh = reg->try_get<MeshComponent>(e);
                 if ((!rb || !rb->isStatic) && !mesh) continue;
+                // Procedural terrain is the walkable surface, not a blocking wall
+                if (mesh && mesh->sourcePath.rfind("procedural://terrain?", 0) == 0) continue;
 
                 const Mat4 w = ComputeEntityWorldMatrix(*reg, e);
                 Vec3 bMin, bMax;
@@ -133,18 +136,51 @@ public:
             }
         }
 
+        // 1. Sample 3D procedural terrain elevation per cell
+        if (reg) {
+            for (u32 gz = 0; gz < gridH; ++gz) {
+                for (u32 gx = 0; gx < gridW; ++gx) {
+                    const f32 wx = config.boundsMin.x + (static_cast<f32>(gx) + 0.5f) * config.cellSize;
+                    const f32 wz = config.boundsMin.z + (static_cast<f32>(gz) + 0.5f) * config.cellSize;
+                    height[static_cast<size_t>(gz) * gridW + gx] =
+                        Procedural::SampleSceneGroundHeight(*reg, wx, wz, config.groundY);
+                }
+            }
+        }
+
+        // 2. Mark obstacles & steep cliffs (slope > maxStepHeight) non-walkable
         walkableCount = 0;
         for (u32 gz = 0; gz < gridH; ++gz) {
             for (u32 gx = 0; gx < gridW; ++gx) {
+                const size_t idx = static_cast<size_t>(gz) * gridW + gx;
                 const Vec3 p = CellToWorld(gx, gz);
                 bool blocked = false;
                 for (const auto& ob : obstacles) {
                     if (p.x >= ob.bMin.x && p.x <= ob.bMax.x && p.z >= ob.bMin.z && p.z <= ob.bMax.z) {
-                        blocked = true;
-                        break;
+                        if (ob.bMax.y > p.y + config.maxStepHeight) {
+                            blocked = true;
+                            break;
+                        }
                     }
                 }
-                walkable[static_cast<size_t>(gz) * gridW + gx] = blocked ? 0u : 1u;
+                // Check neighbor height deltas for impassable cliffs
+                if (!blocked) {
+                    const f32 hC = height[idx];
+                    const int dx4[4] = { 1, -1, 0, 0 };
+                    const int dz4[4] = { 0, 0, 1, -1 };
+                    for (int k = 0; k < 4; ++k) {
+                        int nx = static_cast<int>(gx) + dx4[k];
+                        int nz = static_cast<int>(gz) + dz4[k];
+                        if (nx >= 0 && nz >= 0 && nx < static_cast<int>(gridW) && nz < static_cast<int>(gridH)) {
+                            const f32 hN = height[static_cast<size_t>(nz) * gridW + static_cast<size_t>(nx)];
+                            if (std::fabs(hN - hC) > config.maxStepHeight * 1.35f) {
+                                blocked = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                walkable[idx] = blocked ? 0u : 1u;
                 if (!blocked) walkableCount++;
             }
         }

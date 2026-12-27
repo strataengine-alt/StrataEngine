@@ -54,14 +54,17 @@ StrataEngine is an **open-source C++20 game engine** built on **DirectX 12**, **
 
 ---
 
-## 5. 3D Rigging & Procedural Tools
+## 5. 3D Rigging, 3D Animation, VFX & Procedural Tools
+- **3D Anim Studio (`.sanim3d.json`)**:
+  - Visual 3D Animation State Machine editor with **1D Blend Spaces**, **Inertialization** (GDC 2018 quintic pop-free transitions), **Anim Notifies** dispatched to `SignalBus`, live parameter preview sliders, and DX12 3-frame ring-buffered skeletal playback (`SkeletalAnimPlayer`).
 - **3D Rig & IK (`StrataRig`)**:
   - **`StrataHumanoid` Standard** (`.sskel.json`): 22-bone canonical humanoid skeleton with semantic roles and **Auto-Mapper** for **Mixamo (`mixamorig:*`)**, **VRM/glTF**, **Blender Rigify (`DEF-*`)**, and **KayKit/Quaternius**.
   - **Procedural Rig Graph (`.srig.json`)**: Visual node editor to program any rig (humanoid or custom `chainTag`) with `Two-Bone IK`, `FABRIK Chain`, `Aim / Look-At`, `Foot Placement`, `Spring Bone` (secondary motion), and `Procedural Oscillator`.
+- **StrataFX (VFX Studio — `.svfx.json`)**: Live 3D/HD-2D particle emitter editor with 6 instant presets (`Campfire`, `Electric Sparks`, `Magic Aura`, `Smoke Plume`, `Healing Fountain`, `Hit Burst`).
 - **Geo Graph (`.sgeo.json` — Geometry Nodes-Inspired)**:
   - Unified `GeoSet` stream (Mesh + PointCloud + Instances) with batch Field evaluation.
   - Visual node editor supporting `Mesh Grid`, `Mesh Cube`, `Set Position (Noise Field)`, `Transform Geometry`, `Distribute Points on Faces`, and `Instance on Points` with live viewport sync.
-- **Terrain & Scatter**: Procedural FBM heightfield terrain generation with uniform world-space UVs, PCG surface scatter, and automatic reconstruction in exported `.exe` builds.
+- **Terrain & Scatter**: Procedural FBM heightfield terrain generation with uniform world-space UVs, PCG surface scatter, and automatic reconstruction in exported `.exe` and WebGPU builds.
 
 ---
 
@@ -72,6 +75,7 @@ StrataEngine is an **open-source C++20 game engine** built on **DirectX 12**, **
 - **Camera-Relative Movement & Universal Gamepad Support**:
   - Player movement always aligns with the active camera's horizontal forward/right direction.
   - Hot-plug support for **Xbox controllers (XInput)** and **generic USB/Bluetooth gamepads (WinMM)** with radial deadzones (Left Stick move, Right Stick camera look, `A` jump, `X`/`RT` attack, `B`/`LB` sprint).
-- **Enemy AI & Combat Framework**: Patrol, chase, melee/combat, health/damage, level progression, and game-over/restart UI flow.
-- **Logic Graph & Audio**: Visual logic scripting (`Logic Graph`) and XAudio2 sound mixer.
-- **Standalone Game Packager (`StrataPackager` → `.exe`)**: Exports self-contained playable Windows games powered by `StrataRuntime.exe` with packed assets, scenes, sprites, shaders, and procedural terrains.
+- **Enemy AI, 3D Terrain NavMesh & Combat Framework**: 3D height-aware & slope-aware NavMesh baking over procedural terrains and obstacles, crowd separation steering, patrol/chase/attack AI, health/damage, level progression, and game-over/restart UI flow.
+- **Logic Graph & Audio**: Blueprint-style visual scripting with **Pin-Drop Contextual Search & Auto-Connect**, animated live execution wire pulse glow, context-aware Undo/Redo, and XAudio2 sound mixer.
+- **Native AI-First MCP Server (`StrataMCP.exe`)**: Embedded loopback JSON-RPC bridge (`127.0.0.1:47712`) exposing **16 batch/declarative AI tools** (`entity_batch_mutate`, `scene_query`, `shader_graph_build`, `geo_graph_build`, `anim3d_graph_build`, `rig_graph_build`, `logic_graph_build`, `vfx_spawn_preset`, `navmesh_bake`, `terrain_and_scatter`, `viewport_capture`, `playtest_run_and_assert`, `package_export`, etc.) with 1 transactional Undo per batch.
+- **Standalone `.exe` & WebGPU Exporters**: Export playable Windows games (`StrataPackager` → `StrataRuntime.exe`) or browser builds (`File → Export to Web (WebGPU)...` with WGSL PBR + procedural terrain + Gamepad API).

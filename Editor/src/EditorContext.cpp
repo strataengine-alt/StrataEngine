@@ -16,6 +16,7 @@
 #include "EditorUI/panels/Anim3DGraphPanel.hpp"
 #include "EditorUI/panels/AnimIKPanel.hpp"
 #include "EditorUI/panels/GeoGraphPanel.hpp"
+#include "EditorUI/panels/VfxStudioPanel.hpp"
 #include "EditorUI/panels/AssetBrowserPanel.hpp"
 #include "EditorUI/panels/AudioMixerPanel.hpp"
 #include "EditorUI/panels/CineCameraPanel.hpp"
@@ -353,6 +354,7 @@ void EditorContext::Initialize(void* hwnd) {
     s_impl->toolPanels.Register<Anim3DGraphPanel>("3D Anim Studio", true);
     s_impl->toolPanels.Register<AnimIKPanel>("3D Rig & IK", true);
     s_impl->toolPanels.Register<GeoGraphPanel>("Geo Graph", true);
+    s_impl->toolPanels.Register<VfxStudioPanel>("StrataFX (VFX Studio)", true);
     s_impl->toolPanels.Register<ProceduralPanel>("Terrain & Scatter", true);
     s_impl->toolPanels.Register<PostProcessPanel>("Post-FX & Grading", true);
     s_impl->toolPanels.Register<AudioMixerPanel>("Audio Mixer", true);
