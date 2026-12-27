@@ -183,10 +183,12 @@ struct AnimSourceAsset {
         std::error_code ec;
         fs::path resolved(path);
         if (!fs::exists(resolved, ec)) {
-            fs::path pExe  = Core::PathResolver::GetExecutableDir() / resolved;
-            fs::path pRoot = Core::PathResolver::GetProjectRoot() / resolved;
+            fs::path pExe    = Core::PathResolver::GetExecutableDir() / resolved;
+            fs::path pRoot   = Core::PathResolver::GetProjectRoot() / resolved;
+            fs::path pEngine = Core::PathResolver::GetEngineRoot() / resolved;
             if (fs::exists(pExe, ec)) resolved = pExe;
             else if (fs::exists(pRoot, ec)) resolved = pRoot;
+            else if (fs::exists(pEngine, ec)) resolved = pEngine;
         }
         std::ifstream in(resolved);
         if (!in.is_open()) return false;
@@ -395,10 +397,12 @@ struct AnimLogicGraphAsset {
         std::error_code ec;
         fs::path resolved(path);
         if (!fs::exists(resolved, ec)) {
-            fs::path pExe  = Core::PathResolver::GetExecutableDir() / resolved;
-            fs::path pRoot = Core::PathResolver::GetProjectRoot() / resolved;
+            fs::path pExe    = Core::PathResolver::GetExecutableDir() / resolved;
+            fs::path pRoot   = Core::PathResolver::GetProjectRoot() / resolved;
+            fs::path pEngine = Core::PathResolver::GetEngineRoot() / resolved;
             if (fs::exists(pExe, ec)) resolved = pExe;
             else if (fs::exists(pRoot, ec)) resolved = pRoot;
+            else if (fs::exists(pEngine, ec)) resolved = pEngine;
         }
         std::ifstream in(resolved);
         if (!in.is_open()) return false;
@@ -569,10 +573,12 @@ struct Character2DPresetAsset {
         std::error_code ec;
         fs::path resolved(path);
         if (!fs::exists(resolved, ec)) {
-            fs::path pExe  = Core::PathResolver::GetExecutableDir() / resolved;
-            fs::path pRoot = Core::PathResolver::GetProjectRoot() / resolved;
+            fs::path pExe    = Core::PathResolver::GetExecutableDir() / resolved;
+            fs::path pRoot   = Core::PathResolver::GetProjectRoot() / resolved;
+            fs::path pEngine = Core::PathResolver::GetEngineRoot() / resolved;
             if (fs::exists(pExe, ec)) resolved = pExe;
             else if (fs::exists(pRoot, ec)) resolved = pRoot;
+            else if (fs::exists(pEngine, ec)) resolved = pEngine;
         }
         std::ifstream in(resolved);
         if (!in.is_open()) return false;

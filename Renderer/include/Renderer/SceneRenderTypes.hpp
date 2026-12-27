@@ -171,7 +171,8 @@ inline bool IsDynamicShadowCaster(const entt::registry& reg, entt::entity e) noe
     if (const auto* rb = reg.try_get<RigidBodyComponent>(e)) {
         return !rb->isStatic;
     }
-    if (reg.all_of<AnimationComponent>(e) || reg.all_of<ClothComponent>(e) ||
+    if (reg.all_of<AnimationComponent>(e) || reg.all_of<SkeletalAnimationComponent>(e) ||
+        reg.all_of<ClothComponent>(e) ||
         reg.all_of<Sprite2DComponent>(e) || reg.all_of<CharacterControllerComponent>(e) ||
         reg.all_of<AIAgentComponent>(e)) {
         return true;

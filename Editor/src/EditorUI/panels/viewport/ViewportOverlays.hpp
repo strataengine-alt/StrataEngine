@@ -64,15 +64,28 @@ inline void RenderFramingGuides(
 
 inline void RenderGiPopup(
     bool& strataGiEnabled,
+    int& strataGiMode,
     bool& strataGi15HzBayer,
     bool& strataGiDebugOnly,
     f32& strataGiIntensity,
     f32& strataGiRadius) noexcept
 {
     if (ImGui::BeginPopup("ViewportGiPopup")) {
-        ImGui::TextUnformatted("Strata-GI (2.5D Radiance Cascades)");
+        ImGui::TextUnformatted("Global Illumination (GI)");
         ImGui::Separator();
-        ImGui::Checkbox("Enable Strata-GI", &strataGiEnabled);
+        ImGui::Checkbox("Enable GI", &strataGiEnabled);
+
+        const char* giModes[] = {
+            "Legacy (2.5D Radiance Cascades)",
+            "CWBVH Software RT GI (New)"
+        };
+        ImGui::SetNextItemWidth(220.0f);
+        ImGui::Combo("GI Method", &strataGiMode, giModes, 2);
+        if (strataGiMode == 1) {
+            ImGui::TextColored(ImVec4(0.45f, 0.90f, 1.0f, 1.0f), "CWBVH 8-wide Compute Traversal (4-6GB GPU)");
+        }
+
+        ImGui::Separator();
         ImGui::Checkbox("15 Hz Bayer 2x2 Mode", &strataGi15HzBayer);
         ImGui::Checkbox("Debug: GI Only", &strataGiDebugOnly);
         StrataUI::SliderFloat("GI Intensity", &strataGiIntensity, 0.0f, 2.5f);

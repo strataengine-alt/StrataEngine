@@ -2,6 +2,7 @@
 #include "Assets/MaterialAssetManager.hpp"
 #include "Core/ConstructAsset.hpp"
 #include "Core/ECS.hpp"
+#include "Core/PathResolver.hpp"
 #include "Core/S2DAnimAsset.hpp"
 #include "Core/SpriteAsset.hpp"
 #include "Editor/EditorContext.hpp"
@@ -297,6 +298,7 @@ void ImportAssetIntoDirectory(const std::filesystem::path& targetDir) {
     char fileBuf[MAX_PATH] = {};
     OPENFILENAMEA ofn{};
     ofn.lStructSize = sizeof(OPENFILENAMEA);
+    ofn.hwndOwner   = GetActiveWindow();
     ofn.lpstrFilter =
         "Supported Assets (*.glb;*.gltf;*.obj;*.fbx;*.hdr;*.png;*.jpg;*.jpeg;*.bmp;*.wav;*.ogg;*.mp3)\0"
         "*.glb;*.gltf;*.obj;*.fbx;*.hdr;*.png;*.jpg;*.jpeg;*.bmp;*.wav;*.ogg;*.mp3\0"
@@ -313,11 +315,12 @@ void ImportAssetIntoDirectory(const std::filesystem::path& targetDir) {
     if (!GetOpenFileNameA(&ofn)) return;
 
     namespace fs = std::filesystem;
+    fs::path destDir = targetDir.empty() ? Core::PathResolver::GetContentDir() : targetDir;
     fs::path src(fileBuf);
-    fs::path dst = targetDir / src.filename();
+    fs::path dst = destDir / src.filename();
 
     std::error_code ec;
-    fs::create_directories(targetDir, ec);
+    fs::create_directories(destDir, ec);
     if (fs::weakly_canonical(src, ec) != fs::weakly_canonical(dst, ec)) {
         fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
         if (ec) {
@@ -334,6 +337,29 @@ void ImportAssetIntoDirectory(const std::filesystem::path& targetDir) {
     } else if (ext == ".glb" || ext == ".gltf" || ext == ".obj" || ext == ".fbx") {
         fs::path outDir = dst.parent_path() / dst.stem();
         EditorContext::ImportGltfAsStaticMeshes(dst.string(), outDir.string());
+
+        // Export materials (.smat.json) into <Model>/Materials/ so they appear in Asset Explorer
+        if (const Assets::SceneAsset* scn = Assets::StaticMeshCache::Get().GetOrLoadScene(dst.string())) {
+            if (!scn->materials.empty()) {
+                fs::path matDir = outDir / "Materials";
+                fs::create_directories(matDir, ec);
+                for (size_t mi = 0; mi < scn->materials.size(); ++mi) {
+                    const auto& srcMat = scn->materials[mi];
+                    MaterialComponent mc{};
+                    mc.albedo    = Vec3(srcMat.albedoColor.x, srcMat.albedoColor.y, srcMat.albedoColor.z);
+                    mc.metallic  = srcMat.metallic;
+                    mc.roughness = srcMat.roughness;
+                    mc.emissive  = Vec3(srcMat.emissiveColor.x, srcMat.emissiveColor.y, srcMat.emissiveColor.z);
+                    mc.albedoMapPath            = srcMat.albedoMap;
+                    mc.normalMapPath            = srcMat.normalMap;
+                    mc.metallicRoughnessMapPath = !srcMat.metallicMap.empty() ? srcMat.metallicMap : srcMat.roughnessMap;
+                    const fs::path matFile = matDir / (dst.stem().string() + "_Mat_" + std::to_string(mi) + ".smat.json");
+                    Assets::MaterialAssetManager::SaveMaterialToFile(mc, matFile.string());
+                }
+            }
+        }
+
+        EditorContext::SpawnGltfModel(dst.string());
     }
 }
 
@@ -345,8 +371,8 @@ void OpenInExplorer(const std::filesystem::path& p) {
 } // namespace
 
 AssetBrowserPanel::AssetBrowserPanel()
-    : rootDir_(kContentRoot)
-    , currentDir_(kContentRoot)
+    : rootDir_(Core::PathResolver::GetContentDir())
+    , currentDir_(Core::PathResolver::GetContentDir())
 {
     EnsureBaseDirectories();
 }
@@ -398,7 +424,7 @@ void AssetBrowserPanel::DrawFolderTree(const std::filesystem::path& dir) {
     if (ImGui::BeginPopupContextItem()) {
         if (ImGui::MenuItem("Import Asset Here...")) {
             currentDir_ = dir;
-            ImportAssetIntoDirectory(dir);
+            EditorContext::ImportModelInteractive(dir.string());
         }
         ImGui::Separator();
         if (ImGui::MenuItem("New Subfolder...")) {
@@ -458,7 +484,7 @@ void AssetBrowserPanel::DrawToolbar() {
 
     ImGui::SameLine();
     if (ImGui::Button("Import")) {
-        ImportAssetIntoDirectory(currentDir_);
+        EditorContext::ImportModelInteractive(currentDir_.string());
     }
 
     ImGui::SameLine();
@@ -1005,6 +1031,12 @@ void AssetBrowserPanel::Render() noexcept {
         DrawToolbar();
         ImGui::Separator();
 
+        const auto activeContent = Core::PathResolver::GetContentDir();
+        if (rootDir_ != activeContent) {
+            rootDir_    = activeContent;
+            currentDir_ = activeContent;
+            EnsureBaseDirectories();
+        }
         if (ImGui::BeginChild("AssetTreePane", ImVec2(210.0f, 0.0f), true)) {
             DrawFolderTree(rootDir_);
         }

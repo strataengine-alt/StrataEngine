@@ -451,4 +451,14 @@ struct S2DAnimAnimComponent {
     bool        invulnerableWindowActive = false;
 };
 
+struct SkeletalAnimationComponent {
+    bool        enabled      = true;
+    std::string animFilePath; // .fbx containing skeletal animation (defaults to mesh sourcePath)
+    i32         clipIndex    = 0;
+    f32         playbackRate = 1.0f;
+    bool        playing      = true;
+    bool        loop         = true;
+    f32         currentTime  = 0.0f;
+};
+
 } // namespace StrataEngine

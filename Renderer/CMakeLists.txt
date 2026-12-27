@@ -1,5 +1,6 @@
 add_library(StrataRenderer STATIC
     src/ClusteredLighting.cpp
+    src/CWBVHBuilder.cpp
     src/RenderGraph.cpp
     src/Renderer.cpp
     src/ShadowCache.cpp

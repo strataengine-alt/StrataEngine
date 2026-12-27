@@ -48,6 +48,25 @@ Step-by-step guides for every tool in StrataEngine are available in **[docs/READ
 
 ---
 
+## Roadmap & Recent Updates
+
+### Completed
+- [x] **Native `.fbx` (Binary & ASCII) Importer (`ufbx`)**: Direct import of Mixamo/DCC `.fbx` models with RH Y-Up / 1m normalization, automatic extraction of embedded textures (`<Model>_textures/`), automatic `.smat.json` material generation, and material/texture assignment on spawned entities.
+- [x] **Skeletal Animation & Real-Time Playback**: `SkeletalAnimationComponent`, Inspector **Skeletal Animation (FBX)** panel, real-time `ufbx` skeletal evaluation & skinning in Play mode (`SkeletalAnimPlayer`), dynamic animated shadows (`IsDynamicShadowCaster`), and core skeletal animation modules (`SkeletonAsset`, `AnimatorComponent`, `ProceduralIK`, `GlobalSkinningBuffer`, `Shaders/SkinnedMesh.hlsl`).
+- [x] **CWBVH (Compressed Wide BVH) GPU Traversal for GI & Path Tracing**: 16-byte aligned `GPUBVHTypes` (`GPUCWBVHNode`, `GPUTriangle`, `GPUBLASInstance`), `CWBVHBuilder` (optional `tiny_bvh.h` + built-in fallback), `Shaders/CWBVHTrace.hlsl` (`TraceBLAS` + `TraceTLAS`), and Viewport **GI Method** selector (`Legacy 2.5D Radiance Cascades` vs `CWBVH Software RT GI`).
+- [x] **Universal Asset Pipeline**: Unified `AssetPipelineIR`, `TexturePathResolver` (with DCC subfolder fallback search), and `PBRTranslator` (Phong/SpecGloss to Metallic-Roughness & coordinate conversion).
+- [x] **Editor & Runtime Fixes**:
+  - Fixed **Asset Explorer** directory resolution (`Core::PathResolver::GetContentDir()`) and unified both **Import** buttons (Scene Tree & Asset Explorer).
+  - Fixed 2D sprite texture/flipbook/S2DAnim path resolution (`GetEngineRoot()` fallback) and texture cache eviction on `Ctrl+Z` / `Ctrl+Y`.
+  - Fixed **Runtime HUD** so clean/empty scenes without player health or enemies no longer display default minigame HUD overlays.
+
+### Planned
+- [ ] Full GPU Compute Dispatch integration for CWBVH Real-Time GI & Wavefront Path Tracing.
+- [ ] GPU-driven Skeletal Skinning pipeline (`GlobalSkinningBuffer` + `SkinnedMesh.hlsl`) with `ozz-animation` runtime integration.
+- [ ] KTX2 / BC7 offline texture conditioning & NanoVDB sparse volume support.
+
+---
+
 ## Open Source & Community
 
 StrataEngine is **open source**. You are welcome to:

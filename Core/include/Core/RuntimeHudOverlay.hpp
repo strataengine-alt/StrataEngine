@@ -50,6 +50,7 @@ inline HudActionResult DrawRuntimeHudOverlay(
     // Gather live telemetry from ECS
     f32 playerHp = 100.0f, playerMaxHp = 100.0f;
     bool hasPlayerHp = false;
+    bool hasEnemies  = false;
     bool playerDead  = false;
     u32 enemyCount = 0u;
     if (reg) {
@@ -65,6 +66,7 @@ inline HudActionResult DrawRuntimeHudOverlay(
         }
         for (auto [e, ai] : reg->view<AIAgentComponent>().each()) {
             if (!ai.enabled) continue;
+            hasEnemies = true;
             if (const auto* hp = reg->try_get<HealthComponent>(e); hp && hp->isDead) continue;
             enemyCount++;
         }
@@ -72,6 +74,12 @@ inline HudActionResult DrawRuntimeHudOverlay(
     if (playerDead) {
         state.isGameOver = true;
         state.isPaused   = false;
+    }
+
+    // Do not render default minigame HUD residues on clean/empty scenes without player health or enemies
+    const bool isDefaultHud = (state.activeHud.name == "InGameHUD" || state.activeHud.name == "DefaultHUD" || state.activeHud.name == "Default Gameplay HUD");
+    if (isDefaultHud && !hasPlayerHp && !hasEnemies && !state.isPaused && !state.isGameOver) {
+        return res;
     }
 
     ImDrawList* dl = ImGui::GetForegroundDrawList();
@@ -94,6 +102,8 @@ inline HudActionResult DrawRuntimeHudOverlay(
     for (const auto& w : state.activeHud.widgets) {
         if (!w.visible) continue;
         if (w.showOnlyWhenPaused && !state.isPaused) continue;
+        if (w.binding == "PlayerHealth" && !hasPlayerHp) continue;
+        if ((w.binding == "EnemyCount" || w.binding == "Objective") && !hasEnemies) continue;
 
         const ImVec2 p0 = ComputeAnchoredPos(w.anchor, w.offset, vpMin, vpMax);
         const ImVec2 p1(p0.x + w.size.x, p0.y + w.size.y);

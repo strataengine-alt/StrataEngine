@@ -50,6 +50,7 @@ public:
     static constexpr u32 kCbStride         = 1536;
 
     bool strataGiEnabled   = true;
+    int  strataGiMode      = 0; // 0 = Legacy (2.5D Radiance Cascades), 1 = CWBVH Software RT GI
     bool strataGi15HzBayer = false;
     bool strataGiDebugOnly = false;
     f32  strataGiIntensity = 0.85f;
@@ -1373,6 +1374,7 @@ public:
                 postCtx.height            = height_;
                 postCtx.currentFrameSlot  = currentFrameSlot;
                 postCtx.strataGiEnabled   = strataGiEnabled && !useMsaa;
+                postCtx.strataGiMode      = strataGiMode;
                 postCtx.strataGi15HzBayer = strataGi15HzBayer;
                 postCtx.strataGiDebugOnly = strataGiDebugOnly;
                 postCtx.strataGiIntensity = strataGiIntensity;

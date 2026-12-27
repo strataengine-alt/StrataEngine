@@ -1,8 +1,14 @@
 #include "Assets/GltfImporter.hpp"
+#include "Assets/Pipeline/PBRTranslator.hpp"
+#include "Assets/Pipeline/TexturePathResolver.hpp"
 #include "RHI/Device.hpp"
 
 #define CGLTF_IMPLEMENTATION
 #include <cgltf.h>
+
+#if defined(STRATA_HAS_UFBX) && STRATA_HAS_UFBX
+#include <ufbx.h>
+#endif
 
 #if defined(STRATA_HAS_ASSIMP) && STRATA_HAS_ASSIMP
 #include <assimp/Importer.hpp>
@@ -268,7 +274,219 @@ bool LoadObjFile(const std::string& path, SceneAsset* outScene, std::string* out
 }
 
 bool LoadFbxFile(const std::string& path, SceneAsset* outScene, std::string* outError) {
-#if defined(STRATA_HAS_ASSIMP) && STRATA_HAS_ASSIMP
+#if defined(STRATA_HAS_UFBX) && STRATA_HAS_UFBX
+    namespace fs = std::filesystem;
+    ufbx_load_opts opts{};
+    opts.target_axes              = ufbx_axes_right_handed_y_up;
+    opts.target_unit_meters       = 1.0f;
+    opts.generate_missing_normals = true;
+    opts.load_external_files      = false;
+
+    ufbx_error ufbxErr{};
+    ufbx_scene* scene = ufbx_load_file(path.c_str(), &opts, &ufbxErr);
+    if (!scene) {
+        if (outError) {
+            *outError = std::string("ufbx fallo al cargar .fbx: ") +
+                        (ufbxErr.description.data ? ufbxErr.description.data : "error desconocido");
+        }
+        return false;
+    }
+
+    *outScene = SceneAsset{};
+    outScene->path = path;
+    outScene->name = fs::path(path).stem().string();
+
+    const fs::path fbxPath(path);
+    const fs::path extractDir = fbxPath.parent_path() / (outScene->name + "_textures");
+
+    auto resolveUfbxTex = [&](const ufbx_texture* tex, bool isSrgb, bool isNormal) -> std::string {
+        if (!tex) return {};
+        // 1. Extract embedded texture bytes (very common in Mixamo .fbx)
+        if (tex->content.size > 0 && tex->content.data != nullptr) {
+            std::error_code ec;
+            fs::create_directories(extractDir, ec);
+            std::string fname;
+            if (tex->relative_filename.length > 0) {
+                fname = fs::path(std::string(tex->relative_filename.data, tex->relative_filename.length)).filename().string();
+            } else if (tex->filename.length > 0) {
+                fname = fs::path(std::string(tex->filename.data, tex->filename.length)).filename().string();
+            } else if (tex->name.length > 0) {
+                fname = std::string(tex->name.data, tex->name.length) + ".png";
+            } else {
+                fname = "fbx_tex_" + std::to_string(tex->element_id) + ".png";
+            }
+            if (fs::path(fname).extension().empty()) fname += ".png";
+            const fs::path outFile = extractDir / fname;
+            if (!fs::exists(outFile, ec)) {
+                std::ofstream fout(outFile, std::ios::binary);
+                if (fout.is_open()) {
+                    fout.write(reinterpret_cast<const char*>(tex->content.data), static_cast<std::streamsize>(tex->content.size));
+                }
+            }
+            return outFile.generic_string();
+        }
+        // 2. External texture path via universal Pipeline::ResolveTexturePath
+        Pipeline::TextureRefIR ref{};
+        ref.is_srgb       = isSrgb;
+        ref.is_normal_map = isNormal;
+        if (tex->relative_filename.length > 0) {
+            ref.uri.assign(tex->relative_filename.data, tex->relative_filename.length);
+        } else if (tex->filename.length > 0) {
+            ref.uri.assign(tex->filename.data, tex->filename.length);
+        }
+        if (ref.uri.empty()) return {};
+        const auto resolved = Pipeline::ResolveTexturePath(ref, fbxPath);
+        return resolved.Valid() ? resolved.disk_path.generic_string() : ref.uri;
+    };
+
+    // 1. Convert materials
+    outScene->materials.reserve(scene->materials.count);
+    for (size_t mi = 0; mi < scene->materials.count; ++mi) {
+        const ufbx_material* um = scene->materials.data[mi];
+        MaterialAsset mat{};
+        if (um->pbr.base_color.has_value) {
+            mat.albedoColor = Vec4(
+                static_cast<f32>(um->pbr.base_color.value_vec4.x),
+                static_cast<f32>(um->pbr.base_color.value_vec4.y),
+                static_cast<f32>(um->pbr.base_color.value_vec4.z),
+                static_cast<f32>(um->pbr.base_color.value_vec4.w));
+        } else if (um->fbx.diffuse_color.has_value) {
+            mat.albedoColor = Vec4(
+                static_cast<f32>(um->fbx.diffuse_color.value_vec3.x),
+                static_cast<f32>(um->fbx.diffuse_color.value_vec3.y),
+                static_cast<f32>(um->fbx.diffuse_color.value_vec3.z),
+                1.0f);
+        }
+        if (um->pbr.metalness.has_value) {
+            mat.metallic = std::clamp(static_cast<f32>(um->pbr.metalness.value_real), 0.0f, 1.0f);
+        }
+        if (um->pbr.roughness.has_value) {
+            mat.roughness = std::clamp(static_cast<f32>(um->pbr.roughness.value_real), 0.04f, 1.0f);
+        } else if (um->fbx.specular_exponent.has_value) {
+            mat.roughness = Pipeline::PhongShininessToRoughness(static_cast<f32>(um->fbx.specular_exponent.value_real));
+        }
+
+        const ufbx_texture* albedoTex = um->pbr.base_color.texture ? um->pbr.base_color.texture : um->fbx.diffuse_color.texture;
+        const ufbx_texture* normalTex = um->pbr.normal_map.texture ? um->pbr.normal_map.texture : um->fbx.normal_map.texture;
+        const ufbx_texture* metalTex  = um->pbr.metalness.texture;
+        const ufbx_texture* roughTex  = um->pbr.roughness.texture;
+        const ufbx_texture* aoTex     = um->pbr.ambient_occlusion.texture;
+        const ufbx_texture* emisTex   = um->pbr.emission_color.texture ? um->pbr.emission_color.texture : um->fbx.emission_color.texture;
+
+        mat.albedoMap    = resolveUfbxTex(albedoTex, true,  false);
+        mat.normalMap    = resolveUfbxTex(normalTex, false, true);
+        mat.metallicMap  = resolveUfbxTex(metalTex,  false, false);
+        mat.roughnessMap = resolveUfbxTex(roughTex,  false, false);
+        mat.aoMap        = resolveUfbxTex(aoTex,     false, false);
+        mat.emissiveMap  = resolveUfbxTex(emisTex,   true,  false);
+        outScene->materials.push_back(std::move(mat));
+    }
+
+    // 2. Convert mesh nodes
+    std::vector<uint32_t> triIndices;
+    for (size_t ni = 0; ni < scene->nodes.count; ++ni) {
+        const ufbx_node* unode = scene->nodes.data[ni];
+        if (!unode || !unode->mesh) continue;
+        const ufbx_mesh* umesh = unode->mesh;
+        if (umesh->num_faces == 0) continue;
+
+        MeshAsset mesh{};
+        mesh.bounds = AABB();
+        triIndices.resize(umesh->max_face_triangles * 3u);
+
+        const ufbx_matrix toWorld = unode->geometry_to_world;
+        const ufbx_matrix normMat = ufbx_matrix_for_normals(&toWorld);
+
+        for (size_t fi = 0; fi < umesh->faces.count; ++fi) {
+            const ufbx_face face = umesh->faces.data[fi];
+            const uint32_t numTris = ufbx_triangulate_face(triIndices.data(), triIndices.size(), umesh, face);
+            for (uint32_t t = 0; t < numTris * 3u; ++t) {
+                const uint32_t idx = triIndices[t];
+                const ufbx_vec3 pW = ufbx_transform_position(&toWorld, ufbx_get_vertex_vec3(&umesh->vertex_position, idx));
+
+                Vertex v{};
+                v.position = Vec3(static_cast<f32>(pW.x), static_cast<f32>(pW.y), static_cast<f32>(pW.z));
+
+                if (umesh->vertex_normal.exists) {
+                    const ufbx_vec3 nW = ufbx_transform_direction(&normMat, ufbx_get_vertex_vec3(&umesh->vertex_normal, idx));
+                    Vec3 n(static_cast<f32>(nW.x), static_cast<f32>(nW.y), static_cast<f32>(nW.z));
+                    const f32 nLen = n.Length();
+                    v.normal = (nLen > 1e-5f) ? (n * (1.0f / nLen)) : Vec3::Up();
+                } else {
+                    v.normal = Vec3::Up();
+                }
+
+                if (umesh->vertex_uv.exists) {
+                    const ufbx_vec2 uv = ufbx_get_vertex_vec2(&umesh->vertex_uv, idx);
+                    v.texCoord = Vec2(static_cast<f32>(uv.x), 1.0f - static_cast<f32>(uv.y));
+                }
+
+                if (umesh->vertex_tangent.exists) {
+                    const ufbx_vec3 tgW = ufbx_transform_direction(&normMat, ufbx_get_vertex_vec3(&umesh->vertex_tangent, idx));
+                    Vec3 tg(static_cast<f32>(tgW.x), static_cast<f32>(tgW.y), static_cast<f32>(tgW.z));
+                    const f32 tgLen = tg.Length();
+                    if (tgLen > 1e-5f) tg = tg * (1.0f / tgLen);
+                    v.tangent = Vec4(tg.x, tg.y, tg.z, 1.0f);
+                }
+
+                mesh.bounds.Expand(v.position);
+                mesh.indices.push_back(static_cast<u32>(mesh.vertices.size()));
+                mesh.vertices.push_back(v);
+            }
+        }
+
+        if (mesh.vertices.empty() || mesh.indices.empty()) continue;
+
+        mesh.vertexCount = static_cast<u32>(mesh.vertices.size());
+        mesh.indexCount  = static_cast<u32>(mesh.indices.size());
+
+        std::string gpuErr;
+        if (!UploadMeshToGpu(mesh, &gpuErr)) {
+            if (outError) *outError = gpuErr;
+            continue;
+        }
+
+        const i32 meshIdx = static_cast<i32>(outScene->meshes.size());
+        outScene->meshes.push_back(std::move(mesh));
+
+        i32 matIdx = -1;
+        if (umesh->materials.count > 0 && umesh->materials.data[0]) {
+            const ufbx_material* firstMat = umesh->materials.data[0];
+            for (size_t mi = 0; mi < scene->materials.count; ++mi) {
+                if (scene->materials.data[mi] == firstMat) {
+                    matIdx = static_cast<i32>(mi);
+                    break;
+                }
+            }
+        }
+
+        SceneNode node{};
+        node.name = (unode->name.length > 0)
+            ? std::string(unode->name.data, unode->name.length)
+            : (outScene->name + "_FBX_" + std::to_string(meshIdx));
+        node.meshIndex     = meshIdx;
+        node.materialIndex = matIdx;
+        const i32 nodeIdx  = static_cast<i32>(outScene->nodes.size());
+        outScene->nodes.push_back(std::move(node));
+        outScene->rootNodes.push_back(nodeIdx);
+    }
+
+    const size_t animCount = scene->anim_stacks.count;
+    ufbx_free_scene(scene);
+
+    if (outScene->meshes.empty()) {
+        if (outError) {
+            if (animCount > 0) {
+                *outError = "El archivo .fbx solo contiene animacion (" + std::to_string(animCount) +
+                            " clips) sin malla (ej. Mixamo 'Without Skin'). Exporta con 'With Skin' para importar el personaje.";
+            } else {
+                *outError = "El archivo .fbx no contiene mallas validas.";
+            }
+        }
+        return false;
+    }
+    return true;
+#elif defined(STRATA_HAS_ASSIMP) && STRATA_HAS_ASSIMP
     Assimp::Importer importer;
     const unsigned int flags =
         aiProcess_Triangulate |

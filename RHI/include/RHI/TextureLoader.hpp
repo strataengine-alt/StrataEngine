@@ -93,6 +93,14 @@ public:
         return path.empty() || cache_.find(path) != cache_.end();
     }
 
+    // Remove previously failed sentinel entries so Undo/Redo/Scene reloads can retry resolution.
+    void EvictFailed() noexcept {
+        for (auto it = cache_.begin(); it != cache_.end(); ) {
+            if (!it->second.Valid()) it = cache_.erase(it);
+            else ++it;
+        }
+    }
+
     void PrewarmDefaults() noexcept {
         (void)GetDefaultWhiteSrv();
         (void)GetDefaultNormalSrv();
@@ -116,8 +124,25 @@ public:
             if (!std::filesystem::exists(p, ec)) {
                 auto pExe = Core::PathResolver::GetExecutableDir() / p;
                 auto pRoot = Core::PathResolver::GetProjectRoot() / p;
+                auto pEngine = Core::PathResolver::GetEngineRoot() / p;
                 if (std::filesystem::exists(pExe, ec)) resolvedPath = pExe.string();
                 else if (std::filesystem::exists(pRoot, ec)) resolvedPath = pRoot.string();
+                else if (std::filesystem::exists(pEngine, ec)) resolvedPath = pEngine.string();
+                else if (const auto fname = p.filename(); !fname.empty()) {
+                    const std::filesystem::path fallbacks[] = {
+                        Core::PathResolver::GetProjectRoot() / "Textures" / fname,
+                        Core::PathResolver::GetProjectRoot() / "textures" / fname,
+                        Core::PathResolver::GetProjectRoot() / "maps" / fname,
+                        Core::PathResolver::GetEngineRoot()  / "Content" / "Textures" / fname,
+                        Core::PathResolver::GetEngineRoot()  / "Content" / "textures" / fname
+                    };
+                    for (const auto& fb : fallbacks) {
+                        if (std::filesystem::exists(fb, ec)) {
+                            resolvedPath = fb.string();
+                            break;
+                        }
+                    }
+                }
             }
         }
         LoadedTexture2D loaded = LoadFromFile(resolvedPath);

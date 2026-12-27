@@ -947,9 +947,53 @@ void InspectorPanel::Render() noexcept {
             }
         }
 
+        if (auto* sk = reg->try_get<SkeletalAnimationComponent>(entity)) {
+            if (ImGui::CollapsingHeader("Skeletal Animation (FBX)", ImGuiTreeNodeFlags_DefaultOpen)) {
+                ImGui::Checkbox("Enabled##SkelAnim", &sk->enabled);
+                ImGui::SameLine();
+                ImGui::Checkbox("Play##SkelAnim", &sk->playing);
+                ImGui::SameLine();
+                ImGui::Checkbox("Loop##SkelAnim", &sk->loop);
+                StrataUI::DragFloat("Playback Rate##SkelPR", &sk->playbackRate, 0.05f, 0.0f, 4.0f);
+                ImGui::DragInt("Clip Index##SkelClip", &sk->clipIndex, 1.0f, 0, 32);
+
+                const std::string disp = sk->animFilePath.empty()
+                    ? "<None>"
+                    : std::filesystem::path(sk->animFilePath).filename().string();
+                ImGui::Text("FBX Anim: %s", disp.c_str());
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Browse .fbx...##SkelAnim")) {
+                    char fb[MAX_PATH] = {};
+                    OPENFILENAMEA ofn{};
+                    ofn.lStructSize = sizeof(OPENFILENAMEA);
+                    ofn.lpstrFilter = "FBX Animation (*.fbx)\0*.fbx\0All Files (*.*)\0*.*\0";
+                    ofn.lpstrFile   = fb;
+                    ofn.nMaxFile    = MAX_PATH;
+                    ofn.lpstrTitle  = "Select Skeletal Animation (.fbx)";
+                    ofn.Flags       = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+                    if (GetOpenFileNameA(&ofn)) {
+                        EditorContext::PushUndoSnapshot();
+                        sk->animFilePath = fb;
+                        sk->currentTime  = 0.0f;
+                    }
+                }
+                if (ImGui::SmallButton("Remove Skeletal Animation")) {
+                    EditorContext::PushUndoSnapshot();
+                    reg->remove<SkeletalAnimationComponent>(entity);
+                }
+            }
+        }
+
         ImGui::Separator();
         if (ImGui::Button("+ Add Component")) ImGui::OpenPopup("AddComponentPopup");
         if (ImGui::BeginPopup("AddComponentPopup")) {
+            if (!reg->all_of<SkeletalAnimationComponent>(entity) && ImGui::MenuItem("Skeletal Animation (FBX)")) {
+                EditorContext::PushUndoSnapshot();
+                auto& sk = reg->emplace<SkeletalAnimationComponent>(entity);
+                if (const auto* mc = reg->try_get<MeshComponent>(entity); mc && !mc->sourcePath.empty()) {
+                    sk.animFilePath = mc->sourcePath;
+                }
+            }
             if (!reg->all_of<NodeCodeComponent>(entity) && ImGui::MenuItem("NodeCode Script")) { EditorContext::PushUndoSnapshot(); reg->emplace<NodeCodeComponent>(entity); }
             if (!reg->all_of<MaterialComponent>(entity) && ImGui::MenuItem("Material")) { EditorContext::PushUndoSnapshot(); reg->emplace<MaterialComponent>(entity); }
             if (!reg->all_of<Sprite2DComponent>(entity) && ImGui::MenuItem("2D Sprite / Strip (HD-2D)")) { EditorContext::PushUndoSnapshot(); reg->emplace<Sprite2DComponent>(entity); }

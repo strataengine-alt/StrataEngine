@@ -354,6 +354,7 @@ void ViewportPanel::Render() noexcept {
         if (ImGui::Button("GI")) ImGui::OpenPopup("ViewportGiPopup");
         RenderGiPopup(
             sceneRenderer_.strataGiEnabled,
+            sceneRenderer_.strataGiMode,
             sceneRenderer_.strataGi15HzBayer,
             sceneRenderer_.strataGiDebugOnly,
             sceneRenderer_.strataGiIntensity,
@@ -784,6 +785,7 @@ void ViewportPanel::RenderEmbedded(entt::registry* customRegistry, entt::entity&
     if (ImGui::Button("GI")) ImGui::OpenPopup("ViewportGiPopup");
     RenderGiPopup(
         sceneRenderer_.strataGiEnabled,
+        sceneRenderer_.strataGiMode,
         sceneRenderer_.strataGi15HzBayer,
         sceneRenderer_.strataGiDebugOnly,
         sceneRenderer_.strataGiIntensity,

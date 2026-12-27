@@ -2,6 +2,7 @@
 #include "Editor/EditorHistory.hpp"
 #include "Assets/GltfImporter.hpp"
 #include "Assets/MaterialAssetManager.hpp"
+#include "Assets/SkeletalAnimPlayer.hpp"
 #include "Assets/StaticMeshCache.hpp"
 #include "Assets/StrataPackager.hpp"
 #include "Assets/StrataWebExporter.hpp"
@@ -979,7 +980,17 @@ bool EditorContext::SpawnGltfModel(const std::string& path) {
         tag.name = node.name.empty() ? ("Mesh_" + std::to_string(spawnedMeshes)) : node.name;
         auto& tr = reg->emplace<TransformComponent>(entity);
         tr.position = Vec3(0.0f, 0.0f, 0.0f);
-        reg->emplace<MaterialComponent>(entity);
+        auto& mat = reg->emplace<MaterialComponent>(entity);
+        if (node.materialIndex >= 0 && static_cast<size_t>(node.materialIndex) < sceneAsset->materials.size()) {
+            const auto& srcMat = sceneAsset->materials[static_cast<size_t>(node.materialIndex)];
+            mat.albedo    = Vec3(srcMat.albedoColor.x, srcMat.albedoColor.y, srcMat.albedoColor.z);
+            mat.metallic  = srcMat.metallic;
+            mat.roughness = srcMat.roughness;
+            mat.emissive  = Vec3(srcMat.emissiveColor.x, srcMat.emissiveColor.y, srcMat.emissiveColor.z);
+            mat.albedoMapPath            = srcMat.albedoMap;
+            mat.normalMapPath            = srcMat.normalMap;
+            mat.metallicRoughnessMapPath = !srcMat.metallicMap.empty() ? srcMat.metallicMap : srcMat.roughnessMap;
+        }
 
         auto& mc = reg->emplace<MeshComponent>(entity);
         mc.mesh        = meshAsset.vertexBuffer;
@@ -991,6 +1002,18 @@ bool EditorContext::SpawnGltfModel(const std::string& path) {
         mc.hasBounds   = true;
         mc.sourcePath  = path;
         mc.meshIndex   = node.meshIndex;
+
+        {
+            std::string extLow = std::filesystem::path(path).extension().string();
+            for (char& ch : extLow) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (extLow == ".fbx") {
+                auto& sk = reg->emplace<SkeletalAnimationComponent>(entity);
+                sk.animFilePath = path;
+                sk.enabled      = true;
+                sk.playing      = true;
+                sk.loop         = true;
+            }
+        }
 
         SetParent(entity, groupEntity);
         spawnedMeshes++;
@@ -1007,26 +1030,73 @@ bool EditorContext::SpawnGltfModel(const std::string& path) {
     return true;
 }
 
-bool EditorContext::ImportModelInteractive() {
+bool EditorContext::ImportModelInteractive(const std::string& targetDir) {
     char fileBuf[MAX_PATH] = {};
     OPENFILENAMEA ofn{};
     ofn.lStructSize     = sizeof(OPENFILENAMEA);
-    ofn.hwndOwner       = static_cast<HWND>(s_hwnd);
-    ofn.lpstrFilter     = "3D Models (*.glb;*.gltf;*.obj;*.fbx)\0*.glb;*.gltf;*.obj;*.fbx\0All Files (*.*)\0*.*\0";
+    ofn.hwndOwner       = s_hwnd ? static_cast<HWND>(s_hwnd) : GetActiveWindow();
+    ofn.lpstrFilter     =
+        "3D Models (*.fbx;*.glb;*.gltf;*.obj)\0*.fbx;*.glb;*.gltf;*.obj\0"
+        "All Supported Assets (*.fbx;*.glb;*.gltf;*.obj;*.hdr;*.png;*.jpg;*.jpeg;*.bmp;*.wav;*.ogg;*.mp3)\0*.fbx;*.glb;*.gltf;*.obj;*.hdr;*.png;*.jpg;*.jpeg;*.bmp;*.wav;*.ogg;*.mp3\0"
+        "All Files (*.*)\0*.*\0";
     ofn.lpstrFile       = fileBuf;
     ofn.nMaxFile        = MAX_PATH;
     const std::string modelsDir = GetModelsDirectory();
     ofn.lpstrInitialDir = modelsDir.c_str();
-    ofn.lpstrTitle      = "Import 3D Model (.glb / .gltf) -> Static Meshes";
+    ofn.lpstrTitle      = "Import 3D Model / Asset into StrataEngine";
     ofn.Flags           = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
 
-    if (GetOpenFileNameA(&ofn)) {
-        // Both calls share StaticMeshCache::GetOrLoadScene so GPU buffers are uploaded once with zero leak
-        const bool decomposed = ImportGltfAsStaticMeshes(fileBuf);
-        const bool spawned    = SpawnGltfModel(fileBuf);
+    if (!GetOpenFileNameA(&ofn)) return false;
+
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::path src(fileBuf);
+    fs::path destDir = targetDir.empty() ? Core::PathResolver::GetModelsDir() : fs::path(targetDir);
+    fs::create_directories(destDir, ec);
+    fs::path dst = destDir / src.filename();
+
+    if (fs::weakly_canonical(src, ec) != fs::weakly_canonical(dst, ec)) {
+        fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+        if (ec) {
+            ConsolePanel::LogWarning("[Import] Could not copy into Content, importing from source: " + src.string());
+            dst = src;
+        }
+    }
+
+    std::string ext = dst.extension().string();
+    for (char& ch : ext) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+
+    if (ext == ".glb" || ext == ".gltf" || ext == ".obj" || ext == ".fbx") {
+        const fs::path outDir = dst.parent_path() / dst.stem();
+        const bool decomposed = ImportGltfAsStaticMeshes(dst.string(), outDir.string());
+
+        // Export materials (.smat.json) into <Model>/Materials/ so they appear in Asset Explorer
+        if (const Assets::SceneAsset* scn = Assets::StaticMeshCache::Get().GetOrLoadScene(dst.string())) {
+            if (!scn->materials.empty()) {
+                const fs::path matDir = outDir / "Materials";
+                fs::create_directories(matDir, ec);
+                for (size_t mi = 0; mi < scn->materials.size(); ++mi) {
+                    const auto& srcMat = scn->materials[mi];
+                    MaterialComponent mc{};
+                    mc.albedo    = Vec3(srcMat.albedoColor.x, srcMat.albedoColor.y, srcMat.albedoColor.z);
+                    mc.metallic  = srcMat.metallic;
+                    mc.roughness = srcMat.roughness;
+                    mc.emissive  = Vec3(srcMat.emissiveColor.x, srcMat.emissiveColor.y, srcMat.emissiveColor.z);
+                    mc.albedoMapPath            = srcMat.albedoMap;
+                    mc.normalMapPath            = srcMat.normalMap;
+                    mc.metallicRoughnessMapPath = !srcMat.metallicMap.empty() ? srcMat.metallicMap : srcMat.roughnessMap;
+                    const fs::path matFile = matDir / (dst.stem().string() + "_Mat_" + std::to_string(mi) + ".smat.json");
+                    Assets::MaterialAssetManager::SaveMaterialToFile(mc, matFile.string());
+                }
+            }
+        }
+
+        const bool spawned = SpawnGltfModel(dst.string());
         return decomposed || spawned;
     }
-    return false;
+
+    ConsolePanel::LogInfo("[Import] Copied asset to: " + dst.string());
+    return true;
 }
 
 void EditorContext::PushUndoSnapshot() {
@@ -1048,6 +1118,8 @@ void EditorContext::Undo() {
     s_impl->undoStack.pop_back();
 
     EditorDetail::DeserializeJsonToRegistry(s_impl->registry, nlohmann::json::parse(prev), false);
+    RHI::TextureLoader::Get().EvictFailed();
+    Sprites::UpdateSprite2DAnimations(s_impl->registry, 0.0f);
     s_impl->selectedEntities.clear();
     ConsolePanel::LogInfo("Undo applied.");
 }
@@ -1059,6 +1131,8 @@ void EditorContext::Redo() {
     s_impl->redoStack.pop_back();
 
     EditorDetail::DeserializeJsonToRegistry(s_impl->registry, nlohmann::json::parse(next), false);
+    RHI::TextureLoader::Get().EvictFailed();
+    Sprites::UpdateSprite2DAnimations(s_impl->registry, 0.0f);
     s_impl->selectedEntities.clear();
     ConsolePanel::LogInfo("Redo applied.");
 }
@@ -1912,6 +1986,9 @@ void EditorContext::Render() noexcept {
     const f32 animDt = std::min(ImGui::GetIO().DeltaTime, 0.1f);
     Gameplay::S2DAnimRuntime::Step(s_impl->registry, animDt);
     Sprites::UpdateSprite2DAnimations(s_impl->registry, animDt);
+    if (s_impl->isPlaying && !s_impl->isPaused) {
+        Assets::SkeletalAnimPlayer::Get().Step(s_impl->registry, animDt);
+    }
 
     s_impl->toolPanels.RenderVisiblePanels();
 }

@@ -21,6 +21,7 @@ struct PostPassContext {
     u32 currentFrameSlot = 0;
 
     bool strataGiEnabled   = true;
+    int  strataGiMode      = 0; // 0 = Legacy (2.5D Radiance Cascades), 1 = CWBVH Software RT GI
     bool strataGi15HzBayer = false;
     bool strataGiDebugOnly = false;
     f32  strataGiIntensity = 0.85f;

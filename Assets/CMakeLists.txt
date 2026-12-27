@@ -20,6 +20,16 @@ target_link_libraries(StrataAssets PUBLIC
     nlohmann_json::nlohmann_json
 )
 
+if(EXISTS "${CMAKE_SOURCE_DIR}/External/ufbx/ufbx.c")
+    add_library(ufbx STATIC "${CMAKE_SOURCE_DIR}/External/ufbx/ufbx.c")
+    target_include_directories(ufbx PUBLIC "${CMAKE_SOURCE_DIR}/External/ufbx")
+    if(MSVC)
+        target_compile_options(ufbx PRIVATE /W0)
+    endif()
+    target_link_libraries(StrataAssets PUBLIC ufbx)
+    target_compile_definitions(StrataAssets PUBLIC STRATA_HAS_UFBX=1)
+endif()
+
 if(assimp_FOUND)
     target_link_libraries(StrataAssets PRIVATE assimp::assimp)
     target_compile_definitions(StrataAssets PRIVATE STRATA_HAS_ASSIMP=1)

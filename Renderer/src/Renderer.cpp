@@ -1,7 +1,10 @@
 #include "Renderer/Renderer.hpp"
 #include "Renderer/ClusteredLighting.hpp"
+#include "Renderer/GlobalSkinningBuffer.hpp"
 #include "Renderer/RenderGraph.hpp"
 #include "Renderer/ShadowCache.hpp"
+#include "Core/Anim/FbxAnimImporter.hpp"
+#include "Core/Anim/ProceduralIK.hpp"
 
 namespace StrataEngine::Renderer {
 

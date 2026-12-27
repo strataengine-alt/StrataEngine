@@ -1,6 +1,7 @@
 {
   "name": "strata-engine",
   "version-string": "1.0.0",
+  "builtin-baseline": "fe091f932f6acbd44973fea03b0e0169208067fe",
   "dependencies": [
     "entt",
     "nlohmann-json",

@@ -76,7 +76,7 @@ public:
     static entt::entity SpawnStaticMesh(const std::string& smeshPath);
     static bool ImportGltfAsStaticMeshes(const std::string& glbPath, const std::string& targetDir = "");
     static bool SpawnGltfModel(const std::string& path);
-    static bool ImportModelInteractive();
+    static bool ImportModelInteractive(const std::string& targetDir = "");
 
     // Undo / Redo
     static void PushUndoSnapshot();
