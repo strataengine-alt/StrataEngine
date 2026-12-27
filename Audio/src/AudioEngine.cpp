@@ -1,4 +1,8 @@
 #include "Audio/AudioEngine.hpp"
+#if defined(STRATA_HAS_MINIAUDIO) && STRATA_HAS_MINIAUDIO
+#define MINIAUDIO_IMPLEMENTATION
+#endif
+#include "Audio/MiniaudioBackend.hpp"
 #include "Audio/DspFilters.hpp"
 
 #include <Windows.h>

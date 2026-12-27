@@ -19,6 +19,7 @@ External/vcpkg/downloads/
 External/vcpkg/buildtrees/
 External/vcpkg/packages/
 External/vcpkg/installed/
+External/ozz-animation/
 
 # Editor / runtime transient files
 imgui.ini

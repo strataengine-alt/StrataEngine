@@ -8,6 +8,7 @@
     "joltphysics",
     "cgltf",
     "meshoptimizer",
+    "miniaudio",
     {
       "name": "imgui",
       "features": [

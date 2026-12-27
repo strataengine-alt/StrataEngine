@@ -2,13 +2,20 @@
   <img src="docs/images/strata_banner.jpg" alt="StrataEngine" width="680" />
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++20" />
+  <img src="https://img.shields.io/badge/Graphics-DirectX%2012%20%7C%20WebGPU-107C10?style=for-the-badge" alt="DX12 & WebGPU" />
+  <img src="https://img.shields.io/badge/StrataMCP-23%20AI--First%20Tools-6E40C9?style=for-the-badge" alt="StrataMCP 23 Tools" />
+  <a href="https://buymeacoffee.com/pablostrada">
+    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20StrataEngine-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me A Coffee" />
+  </a>
+</p>
+
 # StrataEngine
 
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20StrataEngine-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/pablostrada)
+**StrataEngine** is an **open-source, AI-First C++20 game engine** powered by **DirectX 12**, **EnTT**, **Jolt Physics**, **ozz-animation**, **meshoptimizer**, **miniaudio**, **ufbx**, and **ImGui Docking**.
 
-**StrataEngine** is an **open-source C++20 game engine** powered by **DirectX 12**, **EnTT**, **Jolt Physics**, **XAudio2**, and **ImGui Docking**.
-
-It is built for creators and developers who want a fast, hackable, self-contained C++ engine with modern visual tools—focused on **baked global illumination (StrataBake GI)** instead of heavy real-time ray tracing, plus **one-click standalone `.exe` game exports**.
+It is built for indie developers, technical artists, and AI-assisted workflows who want a fast, hackable C++ engine focused on **baked & software global illumination (StrataBake GI + CWBVH — 0% hardware ray tracing required)**, visual node editors, a **native 23-tool MCP server (`StrataMCP.exe`)**, and **one-click Windows `.exe` + WebGPU v2 browser exports**.
 
 ---
 
@@ -24,19 +31,39 @@ It is built for creators and developers who want a fast, hackable, self-containe
 
 ## What Can You Build Right Now?
 
-Even in active development, StrataEngine already lets you build and export complete playable games:
-- **3D & HD-2D Action Games**: Combine 3D PBR environments and dynamic lighting with crisp, pixel-perfect animated 2D characters that cast real alpha-cutout shadows.
-- **Procedural Worlds & Terrains**: Generate heightfield terrains with proper UVs, scatter props using the **Geo Graph** (Geometry Nodes-inspired), and walk/fight over hills with automatic Player and Enemy terrain grounding.
-- **Custom Materials & Shaders**: Author PBR materials visually in the multi-tab **Shader Graph** with a live 3D preview sphere and drag-and-drop them onto any object.
-- **Procedural 3D Rigs & IK**: Build and test procedural bone graphs (**Two-Bone IK**, **FABRIK**, **Look-At**, **Foot Placement**, **Spring Bones**) on the built-in **StrataHumanoid** rig (with Mixamo/VRM/Rigify auto-mapping).
-- **Playable Standalone `.exe` Builds**: Package your project directly from the Editor (`File → Package Game (.exe)...`) into a standalone Windows executable with full **Keyboard + Mouse** and **Xbox / Generic Gamepad** support.
+- **3D & HD-2D Action Games**: Combine 3D PBR environments, CWBVH/StrataBake GI, and dynamic lighting with crisp **Pixel-Perfect HD-2D sprites** casting real alpha-cutout shadows.
+- **3D Animation, Rigging & VFX**:
+  - **3D Anim Studio (`.sanim3d.json`)**: Visual 3D State Machine with **1D Blend Spaces**, **Inertialization** (GDC 2018 pop-free transitions), and **Anim Notifies**.
+  - **3D Rig & IK (`StrataRig`)**: 22-bone `StrataHumanoid` (Mixamo / **VRM 1.0** / Rigify auto-mapping) + procedural **Rig Graph** (`Two-Bone IK`, `FABRIK`, `Look-At`, `Foot Placement`, `Spring Bones`).
+  - **StrataFX (VFX Studio)**: Real-time 3D/HD-2D particle presets (`Campfire`, `Electric Sparks`, `Magic Aura`, `Smoke Plume`, `Healing Fountain`, `Hit Burst`).
+- **Blueprint-Grade Visual Scripting & Procedural Worlds**:
+  - **Logic Graph**: Register-based bytecode VM (`StrataGameplayVM`), **Pin-Drop Contextual Search & Auto-Connect**, animated live execution wire pulse glow, and context-aware Undo/Redo.
+  - **Geo Graph** (Geometry Nodes-inspired) + **Procedural FBM Terrain** with **3D Terrain/Slope-Aware NavMesh + Crowd Avoidance**.
+  - **Multi-Tab Shader Graph**: Live 3D Material Preview (Studio IBL + ACES), drag-and-drop `.smat.json` materials, and per-object UV projection modes.
+- **AI-First Engine Control (`StrataMCP.exe` — 23 Tools)**: Connect Antigravity, Claude, or Cursor directly to the live Editor (`127.0.0.1:47712`, zero UI clicking, 1 transactional Undo per batch) to query scenes, batch-mutate entities, build shaders/logic/geo/rig/anim graphs, bake NavMesh, spawn VFX, capture viewports, audit multi-platform budgets, and export builds.
+- **One-Click Exports (`.exe` & WebGPU v2 Browser)**:
+  - **Windows Standalone `.exe`** (`File → Package Game (.exe)...`) with **Keyboard + Mouse** and **Xbox (XInput) / Generic Gamepad** support.
+  - **WebGPU v2 Browser Build** (`File → Export to Web (WebGPU)...`) with WGSL PBR, real `GPUTexture` loading, Pixel-Perfect HD-2D sprites, Enemy AI, Web Audio API SFX, and Browser Gamepad API.
 
-👉 See the full list of implemented capabilities in **[FEATURES.md](FEATURES.md)**.
+👉 See the complete list of implemented capabilities in **[FEATURES.md](FEATURES.md)**.
 
 ---
 
-## Documentation (User Manual)
+## Core Native Modules & Plugin Architecture
 
+Manage modules directly inside the Editor via **`Plugins Manager`** (`strata_plugins.json`):
+
+| Category | Modules |
+| :--- | :--- |
+| **Core Native (Compiled-In)** | **`meshoptimizer`** (vertex cache, overdraw & fetch optimization), **`ozz-animation`** (SSE2 SIMD skeletal runtime), **`miniaudio`** (cross-platform 3D spatial audio), **`ufbx`** (native FBX), **`VRM 1.0`** (humanoid + SpringBone), **`Asset Meta (.smeta.json)`** (64-bit stable GUIDs) |
+| **Core Native (SDK-Ready)** | `Basis Universal / KTX2`, `Slang Shader Compiler`, `Effekseer` |
+| **Optional Plugins (Toggleable)** | `Motion Matching`, `tinybvh` (CWBVH accelerator), `OpenXR SDK` (Meta Quest / VR), `Recast & Detour` (3D NavMesh), `Steam Audio` (acoustic occlusion) |
+
+---
+
+## Documentation & Architecture Roadmaps
+
+### User Manual (`docs/`)
 Step-by-step guides for every tool in StrataEngine are available in **[docs/README.md](docs/README.md)**:
 1. [Getting Started & Project Launcher](docs/01_Getting_Started_and_Launcher.md)
 2. [Viewport, Scene Tree & Inspector](docs/02_Viewport_SceneTree_and_Inspector.md)
@@ -46,33 +73,12 @@ Step-by-step guides for every tool in StrataEngine are available in **[docs/READ
 6. [Terrain, Sky, StrataBake GI & Post-FX](docs/06_Terrain_Lighting_Sky_and_PostFX.md)
 7. [Gameplay, Gamepad, AI & Standalone `.exe` Packaging](docs/07_Gameplay_Gamepad_AI_and_Packaging.md)
 
----
-
-## Roadmap & Recent Updates
-
-### Completed
-- [x] **Native `.fbx` (Binary & ASCII) Importer (`ufbx`)**: Direct import of Mixamo/DCC `.fbx` models with RH Y-Up / 1m normalization, automatic extraction of embedded textures (`<Model>_textures/`), automatic `.smat.json` material generation, and material/texture assignment on spawned entities.
-- [x] **Skeletal Animation & Real-Time Playback**: `SkeletalAnimationComponent`, Inspector **Skeletal Animation (FBX)** panel, real-time `ufbx` skeletal evaluation & skinning in Play mode (`SkeletalAnimPlayer`), dynamic animated shadows (`IsDynamicShadowCaster`), and core skeletal animation modules (`SkeletonAsset`, `AnimatorComponent`, `ProceduralIK`, `GlobalSkinningBuffer`, `Shaders/SkinnedMesh.hlsl`).
-- [x] **CWBVH (Compressed Wide BVH) GPU Traversal for GI & Path Tracing**: 16-byte aligned `GPUBVHTypes` (`GPUCWBVHNode`, `GPUTriangle`, `GPUBLASInstance`), `CWBVHBuilder` (optional `tiny_bvh.h` + built-in fallback), `Shaders/CWBVHTrace.hlsl` (`TraceBLAS` + `TraceTLAS`), and Viewport **GI Method** selector (`Legacy 2.5D Radiance Cascades` vs `CWBVH Software RT GI`).
-- [x] **Universal Asset Pipeline**: Unified `AssetPipelineIR`, `TexturePathResolver` (with DCC subfolder fallback search), and `PBRTranslator` (Phong/SpecGloss to Metallic-Roughness & coordinate conversion).
-- [x] **Editor & Runtime Fixes**:
-  - Fixed **Asset Explorer** directory resolution (`Core::PathResolver::GetContentDir()`) and unified both **Import** buttons (Scene Tree & Asset Explorer).
-  - Fixed 2D sprite texture/flipbook/S2DAnim path resolution (`GetEngineRoot()` fallback) and texture cache eviction on `Ctrl+Z` / `Ctrl+Y`.
-  - Fixed **Runtime HUD** so clean/empty scenes without player health or enemies no longer display default minigame HUD overlays.
-
-### Planned
-- [ ] Full GPU Compute Dispatch integration for CWBVH Real-Time GI & Wavefront Path Tracing.
-- [ ] GPU-driven Skeletal Skinning pipeline (`GlobalSkinningBuffer` + `SkinnedMesh.hlsl`) with `ozz-animation` runtime integration.
-- [ ] KTX2 / BC7 offline texture conditioning & NanoVDB sparse volume support.
-
----
-
-## Open Source & Community
-
-StrataEngine is **open source**. You are welcome to:
-- Clone, build, and experiment with the engine.
-- Open issues for bugs, ideas, or feature requests.
-- Submit pull requests to improve rendering, physics, tooling, or documentation.
+### Architecture Research & Multi-Platform Roadmaps (`docs/research/`)
+- [UE5 Gap Analysis](docs/research/01_UE5_Gap_Analysis.md)
+- [Open-Source Repositories & Scientific Papers Catalog](docs/research/OPEN_SOURCE_AND_PAPERS.md)
+- [StrataMCP AI-First Specification](docs/research/03_StrataMCP_AI_First_Spec.md)
+- [Master Execution Roadmap](docs/research/04_Master_Execution_Roadmap.md)
+- [Plugin Architecture & Full MCP Plan](docs/research/05_Plugin_Architecture_and_Full_MCP_Plan.md)
 
 ---
 
@@ -80,9 +86,10 @@ StrataEngine is **open source**. You are welcome to:
 
 ### Requirements
 - **Windows 10 / 11 (x64)**
-- **Visual Studio 2022** (with *Desktop development with C++* and Windows SDK)
-- **CMake 3.20+**
-- **vcpkg** (manifest mode via `vcpkg.json` handles `entt`, `joltphysics`, `imgui`, `nlohmann-json`, `cgltf`, etc.)
+- **Visual Studio 2022** (*Desktop development with C++* + Windows SDK)
+- **CMake 3.25+**
+- **vcpkg** (`vcpkg.json` automatically installs `entt`, `joltphysics`, `imgui`, `nlohmann-json`, `cgltf`, `meshoptimizer`, `miniaudio`)
+- *(Optional for `STRATA_HAS_OZZ=1`)*: `git clone --depth 1 https://github.com/guillaumeblanc/ozz-animation.git External/ozz-animation`
 
 ### Build Commands
 ```powershell
@@ -93,7 +100,7 @@ cmake --build build --config Debug --parallel
 ### Output Executables
 - **Editor**: `build/Editor/Debug/StrataEditor.exe`
 - **Standalone Runtime**: `build/Runtime/Debug/StrataRuntime.exe`
-- **Native AI MCP Server**: `build/Tools/StrataMCP/Debug/StrataMCP.exe` (16 AI-First tools; see [Tools/StrataMCP/mcp_config_example.json](Tools/StrataMCP/mcp_config_example.json))
+- **Native AI MCP Server**: `build/Tools/StrataMCP/Debug/StrataMCP.exe` (23 AI-First tools; see [Tools/StrataMCP/mcp_config_example.json](Tools/StrataMCP/mcp_config_example.json))
 
 ---
 
@@ -101,7 +108,7 @@ cmake --build build --config Debug --parallel
 
 StrataEngine is **100% open source** and built with passion for indie developers, technical artists, and engine enthusiasts.
 
-If you find this project useful or want to help accelerate new features, optimizations, and documentation, consider supporting its ongoing development:
+If you find this project useful or want to help accelerate new features, multi-platform backends (Meta Quest, WebGPU, Android, iOS), and documentation, consider supporting its ongoing development:
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20the%20Project-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/pablostrada)
 
