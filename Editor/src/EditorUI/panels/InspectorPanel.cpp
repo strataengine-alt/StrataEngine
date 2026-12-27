@@ -956,6 +956,13 @@ void InspectorPanel::Render() noexcept {
                 ImGui::Checkbox("Loop##SkelAnim", &sk->loop);
                 StrataUI::DragFloat("Playback Rate##SkelPR", &sk->playbackRate, 0.05f, 0.0f, 4.0f);
                 ImGui::DragInt("Clip Index##SkelClip", &sk->clipIndex, 1.0f, 0, 32);
+                {
+                    char agBuf[260]{};
+                    std::snprintf(agBuf, sizeof(agBuf), "%s", sk->animGraphPath.c_str());
+                    if (ImGui::InputText("3D Anim Graph (.sanim3d.json)", agBuf, sizeof(agBuf))) {
+                        sk->animGraphPath = agBuf;
+                    }
+                }
 
                 const std::string disp = sk->animFilePath.empty()
                     ? "<None>"

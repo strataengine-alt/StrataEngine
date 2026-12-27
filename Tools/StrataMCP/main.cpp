@@ -30,123 +30,232 @@ namespace {
 constexpr uint16_t kDefaultPort = 47712;
 
 json BuildToolsList() {
-    return json::array({
-        {
-            { "name", "engine_status_and_schema" },
-            { "description", "Get active project, scene status, entity count, FPS, Play/Edit state, Undo/Redo state, and supported ECS component names in one call." },
-            { "inputSchema", { { "type", "object" }, { "properties", json::object() } } }
-        },
-        {
-            { "name", "scene_query" },
-            { "description", "Query entities in the active StrataEngine scene with optional tag/name filters and compact field projection to save tokens." },
-            { "inputSchema", {
-                { "type", "object" },
-                { "properties", {
-                    { "tag", { { "type", "string" }, { "description", "Exact TagComponent.tag filter" } } },
-                    { "nameContains", { { "type", "string" }, { "description", "Case-insensitive substring match on entity name" } } },
-                    { "fields", { { "type", "array" }, { "items", { { "type", "string" } } }, { "description", "Subset of: transform, material, light, camera, collider, health, all" } } },
-                    { "limit", { { "type", "integer" }, { "default", 100 } } }
-                } }
-            } }
-        },
-        {
-            { "name", "entity_batch_mutate" },
-            { "description", "Create, update, reparent, or delete multiple entities and components atomically in a single Undo transaction (zero UI clicking)." },
-            { "inputSchema", {
-                { "type", "object" },
-                { "properties", {
-                    { "operations", {
-                        { "type", "array" },
-                        { "items", {
-                            { "type", "object" },
-                            { "properties", {
-                                { "op", { { "type", "string" }, { "enum", { "create", "update", "delete" } } } },
-                                { "tempId", { { "type", "string" } } },
-                                { "name", { { "type", "string" } } },
-                                { "target", { { "description", "Entity ID (int) or exact name (string) or earlier tempId" } } },
-                                { "parent", { { "description", "Optional parent entity ID, name, or tempId" } } },
-                                { "components", { { "type", "object" }, { "description", "Component patches: tag, transform, material, light, camera, collider, rigidBody, health, aiAgent" } } }
-                            } },
-                            { "required", { "op" } }
-                        } }
-                    } }
-                } },
-                { "required", { "operations" } }
-            } }
-        },
-        {
-            { "name", "console_read_logs" },
-            { "description", "Read recent StrataEngine ConsolePanel logs filtered by severity (all, info, warning, error)." },
-            { "inputSchema", {
-                { "type", "object" },
-                { "properties", {
-                    { "maxCount", { { "type", "integer" }, { "default", 40 } } },
-                    { "level", { { "type", "string" }, { "enum", { "all", "info", "warning", "error" } }, { "default", "all" } } }
-                } }
-            } }
-        },
-        {
-            { "name", "terrain_and_scatter" },
-            { "description", "Generate or update a procedural FBM terrain with world-space UVs and optional PCG biome scatter in a single call." },
-            { "inputSchema", {
-                { "type", "object" },
-                { "properties", {
-                    { "resolution", { { "type", "integer" }, { "default", 48 } } },
-                    { "worldSize", { { "type", "number" }, { "default", 24.0 } } },
-                    { "heightScale", { { "type", "number" }, { "default", 3.2 } } },
-                    { "noiseFrequency", { { "type", "number" }, { "default", 0.16 } } },
-                    { "seed", { { "type", "integer" }, { "default", 1337 } } },
-                    { "runScatter", { { "type", "boolean" }, { "default", false } } },
-                    { "scatterSamples", { { "type", "integer" }, { "default", 120 } } },
-                    { "minSpacing", { { "type", "number" }, { "default", 1.5 } } }
-                } }
-            } }
-        },
-        {
-            { "name", "playtest_run_and_assert" },
-            { "description", "Start/stop Play Mode or query live gameplay state (Player position/grounded/HP, alive enemy count, FPS)." },
-            { "inputSchema", {
-                { "type", "object" },
-                { "properties", {
-                    { "action", { { "type", "string" }, { "enum", { "status", "start", "stop" } }, { "default", "status" } } }
-                } }
-            } }
-        },
-        {
-            { "name", "viewport_capture" },
-            { "description", "Capture the live StrataEditor viewport window to a BMP image file on disk for visual inspection." },
-            { "inputSchema", {
-                { "type", "object" },
-                { "properties", {
-                    { "outputPath", { { "type", "string" }, { "description", "Optional absolute path for the captured image" } } }
-                } }
-            } }
-        },
-        {
-            { "name", "project_and_scene_io" },
-            { "description", "Load or save a .strata.json scene, create a new empty scene, or trigger transactional Undo/Redo." },
-            { "inputSchema", {
-                { "type", "object" },
-                { "properties", {
-                    { "action", { { "type", "string" }, { "enum", { "load_scene", "save_scene", "new_scene", "undo", "redo" } } } },
-                    { "path", { { "type", "string" } } }
-                } },
-                { "required", { "action" } }
-            } }
-        },
-        {
-            { "name", "package_export" },
-            { "description", "Export the current scene without UI modals (currently supports target='webgpu' browser bundle)." },
-            { "inputSchema", {
-                { "type", "object" },
-                { "properties", {
-                    { "target", { { "type", "string" }, { "enum", { "webgpu" } }, { "default", "webgpu" } } },
-                    { "outputDir", { { "type", "string" } } },
-                    { "title", { { "type", "string" }, { "default", "StrataGame" } } }
-                } }
-            } }
+    static const char* kToolsJson = R"JSON([
+  {
+    "name": "engine_status_and_schema",
+    "description": "Get active project, scene status, entity count, FPS, draw calls, Play/Edit state, Undo/Redo state, and supported ECS component names in one call.",
+    "inputSchema": { "type": "object", "properties": {} }
+  },
+  {
+    "name": "scene_query",
+    "description": "Query entities in the active StrataEngine scene with optional tag/name filters and compact field projection to save tokens.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tag": { "type": "string", "description": "Exact TagComponent.tag filter" },
+        "nameContains": { "type": "string", "description": "Case-insensitive substring match on entity name" },
+        "fields": { "type": "array", "items": { "type": "string" }, "description": "Subset of: transform, material, light, camera, collider, health, all" },
+        "limit": { "type": "integer", "default": 100 }
+      }
+    }
+  },
+  {
+    "name": "entity_batch_mutate",
+    "description": "Create, update, reparent, or delete multiple entities and components atomically in a single Undo transaction (zero UI clicking).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "op": { "type": "string", "enum": ["create", "update", "delete"] },
+              "tempId": { "type": "string" },
+              "name": { "type": "string" },
+              "target": { "description": "Entity ID (int), exact name (string), or earlier tempId" },
+              "parent": { "description": "Optional parent entity ID, name, or tempId" },
+              "components": { "type": "object", "description": "Component patches: tag, transform, material, light, camera, collider, rigidBody, health, aiAgent" }
+            },
+            "required": ["op"]
+          }
         }
-    });
+      },
+      "required": ["operations"]
+    }
+  },
+  {
+    "name": "console_read_logs",
+    "description": "Read recent StrataEngine ConsolePanel logs filtered by severity (all, info, warning, error).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "maxCount": { "type": "integer", "default": 40 },
+        "level": { "type": "string", "enum": ["all", "info", "warning", "error"], "default": "all" }
+      }
+    }
+  },
+  {
+    "name": "terrain_and_scatter",
+    "description": "Generate or update a procedural FBM terrain with world-space UVs and optional PCG biome scatter in a single call.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "resolution": { "type": "integer", "default": 48 },
+        "worldSize": { "type": "number", "default": 24.0 },
+        "heightScale": { "type": "number", "default": 3.2 },
+        "noiseFrequency": { "type": "number", "default": 0.16 },
+        "seed": { "type": "integer", "default": 1337 },
+        "runScatter": { "type": "boolean", "default": false },
+        "scatterSamples": { "type": "integer", "default": 120 },
+        "minSpacing": { "type": "number", "default": 1.5 }
+      }
+    }
+  },
+  {
+    "name": "playtest_run_and_assert",
+    "description": "Start/stop Play Mode or query live gameplay state (Player position/grounded/HP, alive enemy count, FPS).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "enum": ["status", "start", "stop"], "default": "status" }
+      }
+    }
+  },
+  {
+    "name": "viewport_capture",
+    "description": "Capture the live StrataEditor viewport window to a BMP image file on disk for visual inspection.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "outputPath": { "type": "string", "description": "Optional absolute path for the captured image" }
+      }
+    }
+  },
+  {
+    "name": "project_and_scene_io",
+    "description": "Load or save a .strata.json scene, create a new empty scene, or trigger transactional Undo/Redo.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "enum": ["load_scene", "save_scene", "new_scene", "undo", "redo"] },
+        "path": { "type": "string" }
+      },
+      "required": ["action"]
+    }
+  },
+  {
+    "name": "package_export",
+    "description": "Export the current scene without UI modals (currently supports target='webgpu' browser bundle).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "target": { "type": "string", "enum": ["webgpu"], "default": "webgpu" },
+        "outputDir": { "type": "string" },
+        "title": { "type": "string", "default": "StrataGame" }
+      }
+    }
+  },
+  {
+    "name": "shader_graph_build",
+    "description": "Create and save a reusable PBR .smat.json material and optionally apply it to target entities in one atomic Undo step.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "default": "MCP_Material" },
+        "albedo": { "type": "array", "items": { "type": "number" } },
+        "metallic": { "type": "number", "default": 0.0 },
+        "roughness": { "type": "number", "default": 0.5 },
+        "emissive": { "type": "array", "items": { "type": "number" } },
+        "emissiveIntensity": { "type": "number", "default": 0.0 },
+        "albedoMapPath": { "type": "string" },
+        "normalMapPath": { "type": "string" },
+        "uvProjection": { "type": "integer", "default": 0 },
+        "uvTiling": { "type": "array", "items": { "type": "number" } },
+        "applyTo": { "type": "array", "description": "Entity IDs or names to assign this material to" }
+      }
+    }
+  },
+  {
+    "name": "geo_graph_build",
+    "description": "Build, save (.sgeo.json), and evaluate a procedural Geo Graph (Grid + Noise Field + Scatter + Instance) directly into the scene.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "default": "MCP_GeoGraph" },
+        "sizeX": { "type": "number", "default": 18.0 },
+        "sizeZ": { "type": "number", "default": 18.0 },
+        "noiseScale": { "type": "number", "default": 0.22 },
+        "noiseStrength": { "type": "number", "default": 1.6 },
+        "pointCount": { "type": "integer", "default": 18 },
+        "minScale": { "type": "number", "default": 0.55 },
+        "maxScale": { "type": "number", "default": 1.35 },
+        "seed": { "type": "integer", "default": 42 },
+        "origin": { "type": "array", "items": { "type": "number" } },
+        "instanceColor": { "type": "array", "items": { "type": "number" } }
+      }
+    }
+  },
+  {
+    "name": "anim3d_graph_build",
+    "description": "Create and save a 3D Animation State Machine (.sanim3d.json) with BlendSpace1D, Inertialization transitions, and Anim Notifies.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "default": "MCP_3D_Locomotion" },
+        "notifies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stateId": { "type": "integer" },
+              "timeRatio": { "type": "number" },
+              "eventName": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "rig_graph_build",
+    "description": "Create and save a StrataHumanoid skeleton (.sskel.json) and procedural Rig Graph (.srig.json) with Two-Bone IK, Look-At, Foot Placement, and Spring Bones.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "default": "MCP_ProceduralRig" }
+      }
+    }
+  },
+  {
+    "name": "logic_graph_build",
+    "description": "Declaratively create and save a Logic Graph (.snc.json) with nodes and pin links, and optionally attach it to a scene entity.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "default": "MCP_LogicGraph" },
+        "attachTo": { "description": "Optional entity ID or name to attach NodeCodeComponent to" },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "kind": { "type": "string", "description": "EventBeginPlay, EventTick, OnSignal, EmitSignal, Delay, Branch, PrintString, SetActorLocation, AddActorLocalRotation, DestroyActor, FindEntityByName" },
+              "title": { "type": "string" },
+              "strVal": { "type": "string" },
+              "floatVal": { "type": "number" },
+              "vecVal": { "type": "array", "items": { "type": "number" } }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fromNode": { "type": "string" },
+              "fromPin": { "type": "integer", "default": 0 },
+              "toNode": { "type": "string" },
+              "toPin": { "type": "integer", "default": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+])JSON";
+    return json::parse(kToolsJson);
 }
 
 json ForwardToEditor(const std::string& toolName, const json& args, uint16_t port) {
@@ -236,7 +345,7 @@ int main() {
                 { "result", {
                     { "protocolVersion", "2024-11-05" },
                     { "capabilities", { { "tools", { { "listChanged", false } } } } },
-                    { "serverInfo", { { "name", "strata-mcp" }, { "version", "0.1.0" } } }
+                    { "serverInfo", { { "name", "strata-mcp" }, { "version", "0.2.0" } } }
                 } }
             });
         } else if (method == "notifications/initialized") {

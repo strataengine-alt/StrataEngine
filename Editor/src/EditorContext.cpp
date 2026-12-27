@@ -13,6 +13,7 @@
 #include "EditorUI/core/ProjectManager.hpp"
 #include "EditorUI/core/SceneFileDialog.hpp"
 #include "EditorUI/core/SceneJsonCodec.hpp"
+#include "EditorUI/panels/Anim3DGraphPanel.hpp"
 #include "EditorUI/panels/AnimIKPanel.hpp"
 #include "EditorUI/panels/GeoGraphPanel.hpp"
 #include "EditorUI/panels/AssetBrowserPanel.hpp"
@@ -349,6 +350,7 @@ void EditorContext::Initialize(void* hwnd) {
     s_impl->toolPanels.Register<S2DAnimEditorPanel>("2D Anim Studio (S2D)", false);
     s_impl->toolPanels.Register<AIGraphPanel>("AI & NavMesh", false);
     s_impl->toolPanels.Register<UIEditorPanel>("UI & HUD Designer", false);
+    s_impl->toolPanels.Register<Anim3DGraphPanel>("3D Anim Studio", true);
     s_impl->toolPanels.Register<AnimIKPanel>("3D Rig & IK", true);
     s_impl->toolPanels.Register<GeoGraphPanel>("Geo Graph", true);
     s_impl->toolPanels.Register<ProceduralPanel>("Terrain & Scatter", true);

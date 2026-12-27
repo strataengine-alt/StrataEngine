@@ -503,6 +503,17 @@ inline nlohmann::json SerializeEntityToJson(entt::registry* reg, entt::entity en
             {"animJump",      sp->animJump}
         };
     }
+    if (auto* sk = reg->try_get<SkeletalAnimationComponent>(entity)) {
+        e["skeletalAnimation"] = {
+            {"enabled",       sk->enabled},
+            {"animFilePath",  sk->animFilePath},
+            {"animGraphPath", sk->animGraphPath},
+            {"clipIndex",     sk->clipIndex},
+            {"playbackRate",  sk->playbackRate},
+            {"playing",       sk->playing},
+            {"loop",          sk->loop}
+        };
+    }
     if (auto* cc = reg->try_get<CharacterControllerComponent>(entity)) {
         e["characterController"] = {
             {"enabled",          cc->enabled},
@@ -1010,6 +1021,17 @@ inline entt::entity DeserializeEntityFromJson(
                 }
             }
         }
+    }
+    if (e.contains("skeletalAnimation") && e["skeletalAnimation"].is_object()) {
+        const auto& j = e["skeletalAnimation"];
+        auto& sk = reg->emplace<SkeletalAnimationComponent>(entity);
+        sk.enabled       = j.value("enabled", true);
+        sk.animFilePath  = j.value("animFilePath", "");
+        sk.animGraphPath = j.value("animGraphPath", "");
+        sk.clipIndex     = j.value("clipIndex", 0);
+        sk.playbackRate  = j.value("playbackRate", 1.0f);
+        sk.playing       = j.value("playing", true);
+        sk.loop          = j.value("loop", true);
     }
     if (e.contains("constructInstance")) {
         const auto& j = e["constructInstance"];

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/AssetTypes.hpp"
+#include "Core/Anim/Anim3DGraphAsset.hpp"
 #include "Core/ECS.hpp"
 #include "Core/PathResolver.hpp"
 #include "RHI/Device.hpp"
@@ -8,6 +9,7 @@
 #include <entt/entt.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <string>
@@ -39,6 +41,7 @@ public:
         sceneCache_.clear();
 #endif
         dynamicVbs_.clear();
+        animGraphCache_.clear();
     }
 
     void Step(entt::registry* reg, f32 dt) noexcept {
@@ -46,9 +49,33 @@ public:
         if (!reg || dt <= 0.0f) return;
         auto& gpu = RHI::GpuDevice::Get();
         if (!gpu.GetCommandList()) return;
+        ++frameCounter_;
 
         for (auto [entity, sk, mc] : reg->view<SkeletalAnimationComponent, MeshComponent>().each()) {
             if (!sk.enabled || !sk.playing) continue;
+
+            // Optional 3D Anim Studio State Machine (.sanim3d.json) drives clipIndex & playbackRate live
+            if (!sk.animGraphPath.empty()) {
+                if (const auto* graph = GetOrLoadAnimGraph(sk.animGraphPath)) {
+                    std::unordered_map<std::string, f32> params = graph->defaultParams;
+                    if (const auto* cc = reg->try_get<CharacterControllerComponent>(entity)) {
+                        const f32 spd = std::sqrt(cc->velocity.x * cc->velocity.x + cc->velocity.z * cc->velocity.z);
+                        params["Speed"]      = std::clamp(spd / std::max(cc->moveSpeed, 0.1f), 0.0f, 1.5f);
+                        params["IsGrounded"] = cc->isGrounded ? 1.0f : 0.0f;
+                    } else if (const auto* ai = reg->try_get<AIAgentComponent>(entity)) {
+                        params["Speed"]       = (ai->state == 1u || ai->state == 2u) ? 0.5f : (ai->state == 3u ? 1.0f : 0.0f);
+                        params["IsAttacking"] = (ai->state == 4u) ? 1.0f : 0.0f;
+                    }
+                    std::vector<std::string> firedNotifies;
+                    graph->EvaluateStep(dt, params, sk.activeStateId, sk.stateTimeRatio, firedNotifies);
+                    if (const auto* st = graph->FindState(sk.activeStateId)) {
+                        sk.clipIndex    = st->clipIndex;
+                        sk.playbackRate = st->playbackSpeed;
+                        sk.loop         = st->looping;
+                    }
+                }
+            }
+
             const std::string& fbxPath = !sk.animFilePath.empty() ? sk.animFilePath : mc.sourcePath;
             if (fbxPath.empty()) continue;
 
@@ -134,10 +161,12 @@ public:
                 }
 
                 if (!scratchVerts_.empty() && scratchVerts_.size() == mc.vertexCount) {
+                    // Use a 3-slot ring buffer per entity so we never destroy a VB that is still in flight on the GPU
                     const u64 entKey = static_cast<u64>(entt::to_integral(entity));
-                    auto itOld = dynamicVbs_.find(entKey);
-                    if (itOld != dynamicVbs_.end() && itOld->second.Valid()) {
-                        gpu.DestroyBuffer(itOld->second);
+                    auto& ring = dynamicVbs_[entKey];
+                    const size_t slot = static_cast<size_t>(frameCounter_ % 3u);
+                    if (ring[slot].Valid()) {
+                        gpu.DestroyBuffer(ring[slot]);
                     }
                     RHI::BufferDesc vbDesc{};
                     vbDesc.size   = static_cast<u64>(scratchVerts_.size() * sizeof(Vertex));
@@ -145,7 +174,7 @@ public:
                     vbDesc.usage  = RHI::BufferUsage::Vertex;
                     RHI::Handle newVb = gpu.CreateBufferWithData(vbDesc, scratchVerts_.data(), vbDesc.size);
                     if (newVb.Valid()) {
-                        dynamicVbs_[entKey] = newVb;
+                        ring[slot] = newVb;
                         mc.mesh = newVb;
                     }
                 }
@@ -184,9 +213,28 @@ private:
         return scn;
     }
 
+    const Anim::Anim3DGraphAsset* GetOrLoadAnimGraph(const std::string& rawPath) noexcept {
+        auto it = animGraphCache_.find(rawPath);
+        if (it != animGraphCache_.end()) return it->second.states.empty() ? nullptr : &it->second;
+
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        fs::path p(rawPath);
+        if (!fs::exists(p, ec)) {
+            if (fs::exists(Core::PathResolver::GetProjectRoot() / p, ec)) p = Core::PathResolver::GetProjectRoot() / p;
+            else if (fs::exists(Core::PathResolver::GetEngineRoot() / p, ec)) p = Core::PathResolver::GetEngineRoot() / p;
+        }
+        Anim::Anim3DGraphAsset g{};
+        g.LoadFromFile(p.string());
+        auto [insIt, _] = animGraphCache_.emplace(rawPath, std::move(g));
+        return insIt->second.states.empty() ? nullptr : &insIt->second;
+    }
+
     std::unordered_map<std::string, ufbx_scene*> sceneCache_;
 #endif
-    std::unordered_map<u64, RHI::Handle> dynamicVbs_;
+    u64                                                      frameCounter_ = 0;
+    std::unordered_map<std::string, Anim::Anim3DGraphAsset>  animGraphCache_;
+    std::unordered_map<u64, std::array<RHI::Handle, 3>>      dynamicVbs_;
     std::vector<Vertex>                  scratchVerts_;
     std::vector<uint32_t>                scratchTriIndices_;
 };

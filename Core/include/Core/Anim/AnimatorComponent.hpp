@@ -28,6 +28,19 @@ struct CrossFadeTransition {
     bool                      active      = false;
 };
 
+struct BlendSpace1DSample {
+    f32                       param = 0.0f; // e.g., 0.0=Idle, 0.5=Walk, 1.0=Run
+    const AnimationClipAsset* clip  = nullptr;
+};
+
+// Inertialization state (GDC 2018 Gears of War): zero double-sampling cost smooth quintic transition.
+struct InertializationState {
+    bool                        active   = false;
+    f32                         duration = 0.20f;
+    f32                         elapsed  = 0.0f;
+    std::vector<JointTransform> prev_pose;
+};
+
 // Zero per-frame heap allocation skeletal animator with layered blending, masks, cross-fade & root motion.
 class AnimatorComponent {
 public:
@@ -72,6 +85,58 @@ public:
         transition_.duration    = std::max(duration, 0.001f);
         transition_.elapsed     = 0.0f;
         transition_.active      = true;
+    }
+
+    // Instantaneous zero-double-sample transition using quintic polynomial decay (Inertialization).
+    void InertializeTo(const AnimationClipAsset* target_clip, f32 duration = 0.18f, f32 speed = 1.0f) noexcept {
+        if (!target_clip || target_clip == layers_[0].clip) return;
+        inertial_.prev_pose = blended_local_pose_;
+        inertial_.duration  = std::max(duration, 0.01f);
+        inertial_.elapsed   = 0.0f;
+        inertial_.active    = !inertial_.prev_pose.empty();
+
+        transition_.active       = false;
+        layers_[1].clip          = nullptr;
+        layers_[1].weight        = 0.0f;
+        layers_[0].clip          = target_clip;
+        layers_[0].time_ratio    = 0.0f;
+        layers_[0].playback_speed = speed;
+        layers_[0].weight        = 1.0f;
+    }
+
+    // 1D Blend Space (e.g. Idle -> Walk -> Run driven by normalized speed).
+    void SetBlendSpace1D(f32 param, const std::vector<BlendSpace1DSample>& sortedSamples) noexcept {
+        if (sortedSamples.empty()) return;
+        if (sortedSamples.size() == 1 || param <= sortedSamples.front().param) {
+            layers_[0].clip   = sortedSamples.front().clip;
+            layers_[0].weight = 1.0f;
+            layers_[1].clip   = nullptr;
+            layers_[1].weight = 0.0f;
+            return;
+        }
+        if (param >= sortedSamples.back().param) {
+            layers_[0].clip   = sortedSamples.back().clip;
+            layers_[0].weight = 1.0f;
+            layers_[1].clip   = nullptr;
+            layers_[1].weight = 0.0f;
+            return;
+        }
+        for (size_t i = 0; i + 1 < sortedSamples.size(); ++i) {
+            const auto& a = sortedSamples[i];
+            const auto& b = sortedSamples[i + 1];
+            if (param >= a.param && param <= b.param) {
+                const f32 span = std::max(b.param - a.param, 1e-5f);
+                const f32 alpha = std::clamp((param - a.param) / span, 0.0f, 1.0f);
+                layers_[0].clip   = a.clip;
+                layers_[0].weight = 1.0f - alpha;
+                layers_[1].clip   = b.clip;
+                layers_[1].weight = alpha;
+                layers_[1].mask   = nullptr;
+                layers_[1].additive = false;
+                transition_.active = false;
+                return;
+            }
+        }
     }
 
     void SetLayerMask(size_t layer_idx, const BoneMask* mask, f32 weight, bool additive = false) noexcept {
@@ -174,6 +239,25 @@ public:
             blended_local_pose_[j] = accum;
         }
 
+        // 3b. Apply Inertialization quintic polynomial decay (1 - 10t^3 + 15t^4 - 6t^5)
+        if (inertial_.active && inertial_.prev_pose.size() == n) {
+            inertial_.elapsed += dt;
+            const f32 t = std::clamp(inertial_.elapsed / inertial_.duration, 0.0f, 1.0f);
+            const f32 t3 = t * t * t;
+            const f32 decay = std::clamp(1.0f - (10.0f * t3 - 15.0f * t3 * t + 6.0f * t3 * t * t), 0.0f, 1.0f);
+            if (t >= 1.0f || decay <= 0.0001f) {
+                inertial_.active = false;
+            } else {
+                for (size_t j = 0; j < n; ++j) {
+                    const auto& prev = inertial_.prev_pose[j];
+                    auto& cur = blended_local_pose_[j];
+                    cur.translation = cur.translation * (1.0f - decay) + prev.translation * decay;
+                    cur.scale       = cur.scale       * (1.0f - decay) + prev.scale       * decay;
+                    cur.rotation    = Quat::Nlerp(cur.rotation, prev.rotation, decay);
+                }
+            }
+        }
+
         // 4. Local-to-Model (depth-first order: parent < child)
         ComputeModelMatricesFrom(0);
     }
@@ -237,6 +321,7 @@ private:
     const SkeletonAsset*        skeleton_asset_ = nullptr;
     AnimLayerState              layers_[MAX_LAYERS];
     CrossFadeTransition         transition_;
+    InertializationState        inertial_;
     std::vector<JointTransform> blended_local_pose_;
     std::vector<Mat4>           model_matrices_;
     Vec3                        prev_root_pos_     = Vec3(0.0f, 0.0f, 0.0f);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Editor/EditorContext.hpp"
+#include "Editor/EditorHistory.hpp"
 #include "EditorUI/core/EditableWidgets.hpp"
 #include "EditorUI/core/SceneJsonCodec.hpp"
 #include "EditorUI/panels/ConsolePanel.hpp"
@@ -73,6 +74,14 @@ public:
         LogicGraph::ScreenMessageOverlay::Get().RenderOnViewport();
 
         if (ImGui::Begin("Logic Graph")) {
+            if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)) {
+                EditorHistoryRouter::Get().SetActivePanel(
+                    "Logic Graph",
+                    [this]() { PerformUndo(); },
+                    [this]() { PerformRedo(); },
+                    [this]() { return !undoStack_.empty(); },
+                    [this]() { return !redoStack_.empty(); });
+            }
             DrawContextHeader();
             DrawToolbar(dt);
             ImGui::Separator();
@@ -397,18 +406,51 @@ private:
 
     void DrawAddNodeMenuContents(ImVec2 spawnPos) {
         if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+        if (pendingAutoConnect_) {
+            ImGui::TextColored(ImVec4(0.45f, 0.90f, 1.0f, 1.0f), "Context Pin-Drop: Auto-Connect");
+        }
         ImGui::SetNextItemWidth(195.0f);
         ImGui::InputTextWithHint("##NcNodeSearch", "Buscar nodo NodeCode...", nodeSearchBuf_, sizeof(nodeSearchBuf_));
         ImGui::Separator();
 
-        auto matches = [&](const char* name) {
+        // Determine dragged output pin type for Blueprint-style compatibility filtering
+        bool filterByPin = false;
+        BpPinType draggedType = BpPinType::Exec;
+        if (pendingAutoConnect_) {
+            if (const auto* srcNode = graph_.FindNode(pendingFromNode_)) {
+                const auto srcOuts = LogicGraph::GetOutputPins(srcNode->kind);
+                if (pendingFromPin_ < srcOuts.size()) {
+                    draggedType = srcOuts[pendingFromPin_].type;
+                    filterByPin = true;
+                }
+            }
+        }
+
+        auto findCompatibleInputPin = [&](BpNodeKind k) -> i32 {
+            if (!filterByPin) return -1;
+            const auto ins = LogicGraph::GetInputPins(k);
+            for (u32 i = 0; i < ins.size(); ++i) {
+                if (ins[i].type == draggedType) return static_cast<i32>(i);
+            }
+            return -1;
+        };
+
+        auto matches = [&](const char* name, BpNodeKind k) {
+            if (filterByPin && findCompatibleInputPin(k) < 0) return false;
             if (nodeSearchBuf_[0] == '\0') return true;
             return ToLower(name).find(ToLower(nodeSearchBuf_)) != std::string::npos;
         };
         auto item = [&](const char* label, BpNodeKind k) {
-            if (matches(label) && ImGui::MenuItem(label)) {
+            if (matches(label, k) && ImGui::MenuItem(label)) {
                 PushUndo();
                 u32 id = LogicGraph::CreateNode(graph_, k, spawnPos);
+                if (pendingAutoConnect_) {
+                    const i32 compatIn = findCompatibleInputPin(k);
+                    if (compatIn >= 0) {
+                        LogicGraph::ConnectNodes(graph_, pendingFromNode_, pendingFromPin_, id, static_cast<u32>(compatIn));
+                    }
+                    pendingAutoConnect_ = false;
+                }
                 SelectSingleNode(id);
             }
         };
@@ -1016,11 +1058,13 @@ private:
         HandleShortcuts(origin);
 
         if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+            pendingAutoConnect_ = false;
             contextSpawnPos_ = ScreenToGraph(origin, ImGui::GetMousePos());
             nodeSearchBuf_[0] = '\0';
             ImGui::OpenPopup("NcCanvasContextMenu");
         }
         if (ImGui::BeginPopup("NcCanvasContextMenu")) { DrawAddNodeMenuContents(contextSpawnPos_); ImGui::EndPopup(); }
+        else if (!draggingLink_) { pendingAutoConnect_ = false; }
 
         if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::GetIO().KeyAlt) {
             boxSelecting_ = true; boxStart_ = ImGui::GetMousePos();
@@ -1074,9 +1118,21 @@ private:
                 const auto outs = LogicGraph::GetOutputPins(src->kind);
                 if (l.fromPin < outs.size()) col = LogicGraph::PinColor(outs[l.fromPin].type);
             }
-            if (vm_.IsLinkActive(l.id)) { col = IM_COL32(255, 190, 45, 255); thickness = 4.2f * zoom_; }
-            dl->AddBezierCubic(itA->second, ImVec2(itA->second.x + 55.0f * zoom_, itA->second.y),
-                               ImVec2(itB->second.x - 55.0f * zoom_, itB->second.y), itB->second, col, thickness);
+            const ImVec2 cp1(itA->second.x + 55.0f * zoom_, itA->second.y);
+            const ImVec2 cp2(itB->second.x - 55.0f * zoom_, itB->second.y);
+            if (vm_.IsLinkActive(l.id)) {
+                // Blueprint-style outer execution glow + animated traveling pulse dot
+                dl->AddBezierCubic(itA->second, cp1, cp2, itB->second, IM_COL32(255, 190, 45, 75), 9.5f * zoom_);
+                col = IM_COL32(255, 225, 95, 255);
+                thickness = 4.2f * zoom_;
+                const f32 t = std::fmod(static_cast<f32>(ImGui::GetTime()) * 2.2f, 1.0f);
+                const f32 u = 1.0f - t;
+                const ImVec2 pulsePt(
+                    u*u*u*itA->second.x + 3*u*u*t*cp1.x + 3*u*t*t*cp2.x + t*t*t*itB->second.x,
+                    u*u*u*itA->second.y + 3*u*u*t*cp1.y + 3*u*t*t*cp2.y + t*t*t*itB->second.y);
+                dl->AddCircleFilled(pulsePt, 5.5f * zoom_, IM_COL32(255, 250, 185, 255));
+            }
+            dl->AddBezierCubic(itA->second, cp1, cp2, itB->second, col, thickness);
         }
         if (draggingLink_) {
             auto itA = outputPinPos.find(pinKey(dragFromNode_, dragFromPin_));
@@ -1184,7 +1240,18 @@ private:
             }
         }
 
-        if (draggingLink_ && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) draggingLink_ = false;
+        if (draggingLink_ && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+            // Blueprint-style Pin-Drop: releasing a dragged wire on empty canvas opens contextual search + auto-connect
+            if (ImGui::IsWindowHovered()) {
+                pendingAutoConnect_ = true;
+                pendingFromNode_    = dragFromNode_;
+                pendingFromPin_     = dragFromPin_;
+                contextSpawnPos_    = ScreenToGraph(origin, ImGui::GetMousePos());
+                nodeSearchBuf_[0]   = '\0';
+                ImGui::OpenPopup("NcCanvasContextMenu");
+            }
+            draggingLink_ = false;
+        }
         DrawMinimap(dl, origin, avail);
     }
 
@@ -1206,6 +1273,9 @@ private:
     bool   draggingLink_     = false;
     u32    dragFromNode_     = 0;
     u32    dragFromPin_      = 0;
+    bool   pendingAutoConnect_ = false;
+    u32    pendingFromNode_    = 0;
+    u32    pendingFromPin_     = 0;
 
     bool   openGroupPopup_    = false;
     char   groupNameBuf_[96]  = "Logic Group";

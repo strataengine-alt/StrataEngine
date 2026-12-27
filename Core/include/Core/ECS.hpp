@@ -453,12 +453,15 @@ struct S2DAnimAnimComponent {
 
 struct SkeletalAnimationComponent {
     bool        enabled      = true;
-    std::string animFilePath; // .fbx containing skeletal animation (defaults to mesh sourcePath)
+    std::string animFilePath;  // .fbx containing skeletal animation (defaults to mesh sourcePath)
+    std::string animGraphPath; // Optional .sanim3d.json State Machine (3D Anim Studio)
     i32         clipIndex    = 0;
     f32         playbackRate = 1.0f;
     bool        playing      = true;
     bool        loop         = true;
     f32         currentTime  = 0.0f;
+    u32         activeStateId  = 1u;
+    f32         stateTimeRatio = 0.0f;
 };
 
 } // namespace StrataEngine

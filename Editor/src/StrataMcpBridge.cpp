@@ -1,12 +1,17 @@
 #include "Editor/StrataMcpBridge.hpp"
 
+#include "Animation/StrataRigGraph.hpp"
+#include "Assets/MaterialAssetManager.hpp"
 #include "Assets/StrataWebExporter.hpp"
+#include "Core/Anim/Anim3DGraphAsset.hpp"
 #include "Core/ECS.hpp"
 #include "Core/PathResolver.hpp"
+#include "Procedural/GeoGraph.hpp"
 #include "Procedural/ProceduralTerrainAndPCG.hpp"
 #include "Editor/EditorContext.hpp"
 #include "EditorUI/panels/ConsolePanel.hpp"
 #include "EditorUI/panels/ViewportPanel.hpp"
+#include "EditorUI/panels/nodecode/NodeCodeTypes.hpp"
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -676,6 +681,222 @@ nlohmann::json StrataMcpBridge::DispatchToolOnMainThread(const std::string& tool
             return { { "ok", r.success }, { "outputDir", r.outputDir }, { "message", r.message } };
         }
         return { { "ok", false }, { "error", "Unsupported target. Currently supported via MCP: webgpu." } };
+    }
+
+    // 10. shader_graph_build (create/save PBR .smat.json and apply to target entities in 1 call)
+    if (tool == "shader_graph_build") {
+        MaterialComponent mc{};
+        mc.albedo            = ReadVec3(args.value("albedo", nlohmann::json::array({ 0.8f, 0.8f, 0.8f })), mc.albedo);
+        mc.metallic          = args.value("metallic", 0.0f);
+        mc.roughness         = args.value("roughness", 0.5f);
+        mc.emissive          = ReadVec3(args.value("emissive", nlohmann::json::array({ 0.0f, 0.0f, 0.0f })), mc.emissive);
+        mc.emissiveIntensity = args.value("emissiveIntensity", 0.0f);
+        mc.albedoMapPath     = args.value("albedoMapPath", "");
+        mc.normalMapPath     = args.value("normalMapPath", "");
+        mc.uvProjection      = args.value("uvProjection", 0u);
+        if (args.contains("uvTiling") && args["uvTiling"].is_array() && args["uvTiling"].size() == 2) {
+            mc.uvTiling = Vec2(args["uvTiling"][0].get<f32>(), args["uvTiling"][1].get<f32>());
+        }
+
+        const std::string matName = args.value("name", "MCP_Material");
+        std::filesystem::path savePath = args.contains("savePath") && !args["savePath"].get<std::string>().empty()
+            ? std::filesystem::path(args["savePath"].get<std::string>())
+            : (Core::PathResolver::GetContentDir() / "Materials" / (matName + ".smat.json"));
+        std::error_code ec;
+        if (savePath.has_parent_path()) std::filesystem::create_directories(savePath.parent_path(), ec);
+        const bool saved = Assets::MaterialAssetManager::SaveMaterialToFile(mc, savePath.string());
+
+        u32 appliedCount = 0;
+        if (args.contains("applyTo") && args["applyTo"].is_array()) {
+            EditorContext::PushUndoSnapshot();
+            std::unordered_map<std::string, entt::entity> emptyTmp;
+            for (const auto& t : args["applyTo"]) {
+                entt::entity e = FindEntityByTarget(reg, t, emptyTmp);
+                if (e != entt::null && reg->valid(e)) {
+                    auto& dst = reg->get_or_emplace<MaterialComponent>(e);
+                    dst = mc;
+                    ++appliedCount;
+                }
+            }
+        }
+        return { { "ok", saved }, { "path", savePath.generic_string() }, { "appliedCount", appliedCount } };
+    }
+
+    // 11. geo_graph_build (build/evaluate procedural GeoGraph and spawn instances in 1 call)
+    if (tool == "geo_graph_build") {
+        EditorContext::PushUndoSnapshot();
+        Procedural::GeoGraphAsset g = Procedural::GeoGraphAsset::CreateDefaultStarterGraph();
+        g.name = args.value("name", "MCP_GeoGraph");
+        for (auto& n : g.nodes) {
+            if (n.type == Procedural::GeoNodeType::MeshGrid) {
+                n.sizeX   = args.value("sizeX", n.sizeX);
+                n.sizeZ   = args.value("sizeZ", n.sizeZ);
+                n.subdivX = args.value("subdivX", n.subdivX);
+                n.subdivZ = args.value("subdivZ", n.subdivZ);
+            } else if (n.type == Procedural::GeoNodeType::SetPositionNoise) {
+                n.noiseScale    = args.value("noiseScale", n.noiseScale);
+                n.noiseStrength = args.value("noiseStrength", n.noiseStrength);
+                n.noiseSeed     = args.value("seed", n.noiseSeed);
+            } else if (n.type == Procedural::GeoNodeType::DistributePointsOnFaces) {
+                n.pointCount = args.value("pointCount", n.pointCount);
+                n.noiseSeed  = args.value("seed", n.noiseSeed);
+            } else if (n.type == Procedural::GeoNodeType::InstanceOnPoints) {
+                n.minScale = args.value("minScale", n.minScale);
+                n.maxScale = args.value("maxScale", n.maxScale);
+                if (args.contains("instanceColor")) n.instanceColor = ReadVec3(args["instanceColor"], n.instanceColor);
+            }
+        }
+
+        const auto geo = g.Evaluate();
+        const Vec3 originOffset = ReadVec3(args.value("origin", nlohmann::json::array({ 0.0f, 0.0f, 0.0f })), Vec3::Zero());
+        u32 spawned = 0;
+        for (size_t i = 0; i < geo.instances.size(); ++i) {
+            const auto& inst = geo.instances[i];
+            entt::entity e = reg->create();
+            auto& tag = reg->emplace<TagComponent>(e);
+            tag.name = g.name + "_Inst_" + std::to_string(i);
+            tag.tag  = "GeoGraph";
+            auto& tr = reg->emplace<TransformComponent>(e);
+            tr.position = inst.position + originOffset;
+            tr.rotation = inst.rotation;
+            tr.scale    = inst.scale;
+            auto& mat = reg->emplace<MaterialComponent>(e);
+            mat.albedo = inst.color;
+            mat.roughness = 0.65f;
+            ++spawned;
+        }
+
+        std::filesystem::path savePath = Core::PathResolver::GetContentDir() / "GeoGraphs" / (g.name + ".sgeo.json");
+        std::error_code ec;
+        std::filesystem::create_directories(savePath.parent_path(), ec);
+        g.SaveToFile(savePath.string());
+        return {
+            { "ok", true },
+            { "path", savePath.generic_string() },
+            { "vertices", geo.vertices.size() },
+            { "spawnedInstances", spawned }
+        };
+    }
+
+    // 12. anim3d_graph_build (create/save .sanim3d.json State Machine + BlendSpace1D + Notifies)
+    if (tool == "anim3d_graph_build") {
+        Anim::Anim3DGraphAsset g = Anim::Anim3DGraphAsset::CreateDefaultLocomotionGraph();
+        g.name = args.value("name", "MCP_3D_Locomotion");
+        if (args.contains("notifies") && args["notifies"].is_array()) {
+            for (const auto& jn : args["notifies"]) {
+                g.notifies.push_back({
+                    jn.value("stateId", g.entryStateId),
+                    jn.value("timeRatio", 0.5f),
+                    jn.value("eventName", "MCP_Notify")
+                });
+            }
+        }
+        std::filesystem::path savePath = Core::PathResolver::GetContentDir() / "Animations" / (g.name + ".sanim3d.json");
+        std::error_code ec;
+        std::filesystem::create_directories(savePath.parent_path(), ec);
+        const bool saved = g.SaveToFile(savePath.string());
+        return {
+            { "ok", saved },
+            { "path", savePath.generic_string() },
+            { "stateCount", g.states.size() },
+            { "transitionCount", g.transitions.size() },
+            { "notifyCount", g.notifies.size() }
+        };
+    }
+
+    // 13. rig_graph_build (create/save StrataHumanoid .sskel.json + procedural .srig.json)
+    if (tool == "rig_graph_build") {
+        Animation::SkeletonAsset skel = Animation::SkeletonAsset::CreateDefaultStrataHumanoid();
+        Animation::RigGraphAsset rig  = Animation::RigGraphAsset::CreateDefaultHumanoidRigGraph();
+        rig.name  = args.value("name", "MCP_ProceduralRig");
+        skel.name = rig.name + "_Skeleton";
+
+        std::filesystem::path dir = Core::PathResolver::GetContentDir() / "Rigs";
+        std::error_code ec;
+        std::filesystem::create_directories(dir, ec);
+        const std::string skelPath = (dir / (skel.name + ".sskel.json")).generic_string();
+        const std::string rigPath  = (dir / (rig.name + ".srig.json")).generic_string();
+        const bool ok1 = skel.SaveToFile(skelPath);
+        const bool ok2 = rig.SaveToFile(rigPath);
+        return {
+            { "ok", ok1 && ok2 },
+            { "skeletonPath", skelPath },
+            { "rigGraphPath", rigPath },
+            { "boneCount", skel.bones.size() },
+            { "nodeCount", rig.nodes.size() }
+        };
+    }
+
+    // 14. logic_graph_build (declaratively build & save .snc.json Logic Graph and attach to an entity)
+    if (tool == "logic_graph_build") {
+        LogicGraph::BpGraphData g{};
+        const std::string graphName = args.value("name", "MCP_LogicGraph");
+        std::unordered_map<std::string, u32> symMap;
+
+        if (args.contains("nodes") && args["nodes"].is_array()) {
+            f32 autoX = 40.0f;
+            for (const auto& jn : args["nodes"]) {
+                const std::string kindStr = ToLowerStr(jn.value("kind", "printstring"));
+                LogicGraph::BpNodeKind k = LogicGraph::BpNodeKind::PrintString;
+                if (kindStr == "eventbeginplay")             k = LogicGraph::BpNodeKind::EventBeginPlay;
+                else if (kindStr == "eventtick")             k = LogicGraph::BpNodeKind::EventTick;
+                else if (kindStr == "onsignal")              k = LogicGraph::BpNodeKind::OnSignal;
+                else if (kindStr == "emitsignal")            k = LogicGraph::BpNodeKind::EmitSignal;
+                else if (kindStr == "delay")                 k = LogicGraph::BpNodeKind::Delay;
+                else if (kindStr == "branch")                k = LogicGraph::BpNodeKind::Branch;
+                else if (kindStr == "setposition" || kindStr == "setactorlocation") k = LogicGraph::BpNodeKind::SetActorLocation;
+                else if (kindStr == "addrotation" || kindStr == "addactorlocalrotation") k = LogicGraph::BpNodeKind::AddActorLocalRotation;
+                else if (kindStr == "destroyentity" || kindStr == "destroyactor") k = LogicGraph::BpNodeKind::DestroyActor;
+                else if (kindStr == "findentitybyname")      k = LogicGraph::BpNodeKind::FindEntityByName;
+
+                const f32 px = jn.value("x", autoX);
+                const f32 py = jn.value("y", 100.0f);
+                autoX += 240.0f;
+                const u32 nid = LogicGraph::CreateNode(g, k, ImVec2(px, py), jn.value("title", ""));
+                if (auto* node = g.FindNode(nid)) {
+                    if (jn.contains("strVal"))   node->strVal   = jn["strVal"].get<std::string>();
+                    if (jn.contains("floatVal")) node->floatVal = jn["floatVal"].get<f32>();
+                    if (jn.contains("vecVal"))   node->vecVal   = ReadVec3(jn["vecVal"], node->vecVal);
+                }
+                if (jn.contains("id") && jn["id"].is_string()) {
+                    symMap[jn["id"].get<std::string>()] = nid;
+                }
+            }
+        }
+        if (args.contains("links") && args["links"].is_array()) {
+            for (const auto& jl : args["links"]) {
+                const std::string fn = jl.value("fromNode", "");
+                const std::string tn = jl.value("toNode", "");
+                if (symMap.count(fn) && symMap.count(tn)) {
+                    LogicGraph::ConnectNodes(g, symMap[fn], jl.value("fromPin", 0u), symMap[tn], jl.value("toPin", 0u));
+                }
+            }
+        }
+
+        std::filesystem::path savePath = Core::PathResolver::GetContentDir() / "Scripts" / (graphName + ".snc.json");
+        std::error_code ec;
+        std::filesystem::create_directories(savePath.parent_path(), ec);
+        const bool saved = LogicGraph::SaveLogicGraphToFile(g, savePath.string());
+
+        bool attached = false;
+        if (args.contains("attachTo")) {
+            EditorContext::PushUndoSnapshot();
+            std::unordered_map<std::string, entt::entity> emptyTmp;
+            entt::entity e = FindEntityByTarget(reg, args["attachTo"], emptyTmp);
+            if (e != entt::null && reg->valid(e)) {
+                auto& nc = reg->get_or_emplace<NodeCodeComponent>(e);
+                nc.graphPath = savePath.generic_string();
+                nc.enabled   = true;
+                attached     = true;
+            }
+        }
+        return {
+            { "ok", saved },
+            { "path", savePath.generic_string() },
+            { "nodeCount", g.nodes.size() },
+            { "linkCount", g.links.size() },
+            { "attached", attached }
+        };
     }
 
     return { { "ok", false }, { "error", "Unknown StrataMCP tool: " + tool } };

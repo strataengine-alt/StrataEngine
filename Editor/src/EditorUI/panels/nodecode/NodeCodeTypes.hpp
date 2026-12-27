@@ -15,6 +15,10 @@
 #include <utility>
 #include <vector>
 
+#ifdef PlaySound
+#undef PlaySound
+#endif
+
 namespace StrataEngine::LogicGraph {
 
 struct PlaySessionConfig {

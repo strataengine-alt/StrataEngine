@@ -17,6 +17,9 @@
 #include <mmsystem.h>
 #include <xinput.h>
 #pragma comment(lib, "winmm.lib")
+#ifdef PlaySound
+#undef PlaySound
+#endif
 #endif
 
 namespace StrataEngine::Core {
