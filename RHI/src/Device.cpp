@@ -735,7 +735,7 @@ Handle GpuDevice::CreatePipeline(const PipelineDesc& desc) {
     psoDesc.SampleMask = UINT_MAX;
 
     psoDesc.RasterizerState.FillMode = desc.wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;
-    psoDesc.RasterizerState.CullMode = (desc.lineList || desc.wireframe || desc.noInputLayout) ? D3D12_CULL_MODE_NONE : D3D12_CULL_MODE_BACK;
+    psoDesc.RasterizerState.CullMode = (desc.lineList || desc.wireframe || desc.noInputLayout || desc.twoSided) ? D3D12_CULL_MODE_NONE : D3D12_CULL_MODE_BACK;
     psoDesc.RasterizerState.FrontCounterClockwise = TRUE;
     psoDesc.RasterizerState.DepthClipEnable = TRUE;
     psoDesc.RasterizerState.MultisampleEnable = (sampleDesc.Count > 1u) ? TRUE : FALSE;
@@ -746,10 +746,28 @@ Handle GpuDevice::CreatePipeline(const PipelineDesc& desc) {
         psoDesc.RasterizerState.SlopeScaledDepthBias = 1.5f;
     }
 
-    psoDesc.BlendState.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+    auto& rtBlend = psoDesc.BlendState.RenderTarget[0];
+    rtBlend.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+    if (desc.blendMode == BlendMode::PremultipliedAlpha) {
+        rtBlend.BlendEnable           = TRUE;
+        rtBlend.SrcBlend              = D3D12_BLEND_ONE;
+        rtBlend.DestBlend             = D3D12_BLEND_INV_SRC_ALPHA;
+        rtBlend.BlendOp               = D3D12_BLEND_OP_ADD;
+        rtBlend.SrcBlendAlpha         = D3D12_BLEND_ONE;
+        rtBlend.DestBlendAlpha        = D3D12_BLEND_INV_SRC_ALPHA;
+        rtBlend.BlendOpAlpha          = D3D12_BLEND_OP_ADD;
+    } else if (desc.blendMode == BlendMode::Additive) {
+        rtBlend.BlendEnable           = TRUE;
+        rtBlend.SrcBlend              = D3D12_BLEND_SRC_ALPHA;
+        rtBlend.DestBlend             = D3D12_BLEND_ONE;
+        rtBlend.BlendOp               = D3D12_BLEND_OP_ADD;
+        rtBlend.SrcBlendAlpha         = D3D12_BLEND_ONE;
+        rtBlend.DestBlendAlpha        = D3D12_BLEND_ONE;
+        rtBlend.BlendOpAlpha          = D3D12_BLEND_OP_ADD;
+    }
 
     psoDesc.DepthStencilState.DepthEnable = desc.depthEnable ? TRUE : FALSE;
-    psoDesc.DepthStencilState.DepthWriteMask = desc.depthEnable ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO;
+    psoDesc.DepthStencilState.DepthWriteMask = (desc.depthEnable && desc.depthWrite) ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO;
     psoDesc.DepthStencilState.DepthFunc = desc.reversedZ ? D3D12_COMPARISON_FUNC_GREATER_EQUAL : D3D12_COMPARISON_FUNC_LESS;
 
     ID3D12PipelineState* pso = nullptr;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/StaticMeshCache.hpp"
 #include "Editor/EditorContext.hpp"
 #include "EditorUI/panels/viewport/ViewportTypes.hpp"
 #include <imgui.h>
@@ -225,6 +226,12 @@ inline void PickEntityInViewport(
         Vec3 localMax( 0.5f,  0.5f,  0.5f);
 
         const auto* mc = reg->try_get<MeshComponent>(entity);
+        const std::vector<Assets::Vertex>* cachedVerts = nullptr;
+        const std::vector<u32>* cachedIndices = nullptr;
+        if (mc && mc->cpuVertices.empty() && !mc->sourcePath.empty()) {
+            Assets::StaticMeshCache::Get().GetCachedMeshTriangles(mc->sourcePath, mc->meshIndex, cachedVerts, cachedIndices);
+        }
+
         if (mc && !mc->cpuVertices.empty()) {
             localMin = Vec3(std::numeric_limits<f32>::max(), std::numeric_limits<f32>::max(), std::numeric_limits<f32>::max());
             localMax = Vec3(std::numeric_limits<f32>::lowest(), std::numeric_limits<f32>::lowest(), std::numeric_limits<f32>::lowest());
@@ -235,6 +242,20 @@ inline void PickEntityInViewport(
                 localMax.x = std::max(localMax.x, pt.x);
                 localMax.y = std::max(localMax.y, pt.y);
                 localMax.z = std::max(localMax.z, pt.z);
+            }
+        } else if (mc && mc->hasBounds) {
+            localMin = mc->boundsMin;
+            localMax = mc->boundsMax;
+        } else if (cachedVerts && !cachedVerts->empty()) {
+            localMin = Vec3(std::numeric_limits<f32>::max(), std::numeric_limits<f32>::max(), std::numeric_limits<f32>::max());
+            localMax = Vec3(std::numeric_limits<f32>::lowest(), std::numeric_limits<f32>::lowest(), std::numeric_limits<f32>::lowest());
+            for (const auto& cv : *cachedVerts) {
+                localMin.x = std::min(localMin.x, cv.position.x);
+                localMin.y = std::min(localMin.y, cv.position.y);
+                localMin.z = std::min(localMin.z, cv.position.z);
+                localMax.x = std::max(localMax.x, cv.position.x);
+                localMax.y = std::max(localMax.y, cv.position.y);
+                localMax.z = std::max(localMax.z, cv.position.z);
             }
         }
 
@@ -252,6 +273,22 @@ inline void PickEntityInViewport(
                     if (i0 >= mc->cpuVertices.size() || i1 >= mc->cpuVertices.size() || i2 >= mc->cpuVertices.size()) continue;
                     f32 triT = 0.0f;
                     if (RayTriangleMT(localOrigin, localDir, mc->cpuVertices[i0], mc->cpuVertices[i1], mc->cpuVertices[i2], triT) && triT < bestTriT) {
+                        bestTriT = triT;
+                        hitExact = true;
+                    }
+                }
+                if (hitExact) t = bestTriT;
+            } else if (cachedVerts && cachedIndices && cachedIndices->size() >= 3u) {
+                hitExact = false;
+                f32 bestTriT = std::numeric_limits<f32>::max();
+                const size_t triCount = cachedIndices->size() / 3u;
+                for (size_t ti = 0; ti < triCount; ++ti) {
+                    const u32 i0 = (*cachedIndices)[ti * 3u + 0u];
+                    const u32 i1 = (*cachedIndices)[ti * 3u + 1u];
+                    const u32 i2 = (*cachedIndices)[ti * 3u + 2u];
+                    if (i0 >= cachedVerts->size() || i1 >= cachedVerts->size() || i2 >= cachedVerts->size()) continue;
+                    f32 triT = 0.0f;
+                    if (RayTriangleMT(localOrigin, localDir, (*cachedVerts)[i0].position, (*cachedVerts)[i1].position, (*cachedVerts)[i2].position, triT) && triT < bestTriT) {
                         bestTriT = triT;
                         hitExact = true;
                     }
@@ -277,6 +314,21 @@ inline void PickEntityInViewport(
     }
 
     entt::entity chosen = (closestObject != entt::null) ? closestObject : closestTerrain;
+
+    // Group-aware selection: select the enclosing Group by default unless that Group is in Edit Group mode
+    const entt::entity editingGroup = EditorContext::GetEditingGroup();
+    if (chosen != entt::null) {
+        const entt::entity enclosingGroup = EditorContext::FindEnclosingGroup(chosen);
+        if (enclosingGroup != entt::null) {
+            if (editingGroup != enclosingGroup) {
+                chosen = enclosingGroup;
+            }
+        } else if (editingGroup != entt::null) {
+            EditorContext::ExitEditingGroup();
+        }
+    } else if (editingGroup != entt::null) {
+        EditorContext::ExitEditingGroup();
+    }
 
     if (ImGui::GetIO().KeyCtrl) {
         if (chosen != entt::null) EditorContext::ToggleEntitySelection(chosen);

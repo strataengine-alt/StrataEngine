@@ -445,14 +445,91 @@ private:
 #endif
     }
 
+    LoadedTexture2D LoadTga(const std::string& path) noexcept {
+        std::ifstream file(path, std::ios::binary | std::ios::ate);
+        if (!file.is_open()) return {};
+        const std::streamsize fileSz = file.tellg();
+        if (fileSz < 18) return {};
+        std::vector<u8> data(static_cast<size_t>(fileSz));
+        file.seekg(0, std::ios::beg);
+        if (!file.read(reinterpret_cast<char*>(data.data()), fileSz)) return {};
+
+        const u8 idLen     = data[0];
+        const u8 colorMap  = data[1];
+        const u8 imgType   = data[2];
+        const u16 w        = static_cast<u16>(data[12] | (data[13] << 8));
+        const u16 h        = static_cast<u16>(data[14] | (data[15] << 8));
+        const u8 bpp       = data[16];
+        const u8 desc      = data[17];
+        if (colorMap != 0 || w == 0 || h == 0 || (bpp != 24 && bpp != 32) || (imgType != 2 && imgType != 10)) {
+            return {};
+        }
+
+        const size_t bytesPerPx = bpp / 8u;
+        size_t offset = 18u + idLen;
+        if (offset >= data.size()) return {};
+
+        const size_t pxCount = static_cast<size_t>(w) * h;
+        std::vector<u8> rgba(pxCount * 4u, 255u);
+        auto writePx = [&](size_t idx, const u8* src) noexcept {
+            rgba[idx * 4u + 0u] = src[2]; // R
+            rgba[idx * 4u + 1u] = src[1]; // G
+            rgba[idx * 4u + 2u] = src[0]; // B
+            rgba[idx * 4u + 3u] = (bytesPerPx == 4u) ? src[3] : 255u;
+        };
+
+        if (imgType == 2) { // Uncompressed true-color
+            if (offset + pxCount * bytesPerPx > data.size()) return {};
+            for (size_t i = 0; i < pxCount; ++i) {
+                writePx(i, data.data() + offset + i * bytesPerPx);
+            }
+        } else { // RLE true-color (imgType == 10)
+            size_t i = 0;
+            while (i < pxCount && offset < data.size()) {
+                const u8 hdr = data[offset++];
+                const size_t count = static_cast<size_t>(hdr & 0x7Fu) + 1u;
+                if (hdr & 0x80u) {
+                    if (offset + bytesPerPx > data.size()) break;
+                    const u8* px = data.data() + offset;
+                    offset += bytesPerPx;
+                    for (size_t k = 0; k < count && i < pxCount; ++k, ++i) writePx(i, px);
+                } else {
+                    for (size_t k = 0; k < count && i < pxCount && offset + bytesPerPx <= data.size(); ++k, ++i) {
+                        writePx(i, data.data() + offset);
+                        offset += bytesPerPx;
+                    }
+                }
+            }
+        }
+
+        const bool topDown = (desc & 0x20u) != 0u;
+        if (!topDown) {
+            const size_t rowBytes = static_cast<size_t>(w) * 4u;
+            std::vector<u8> tmpRow(rowBytes);
+            for (u32 y = 0; y < h / 2u; ++y) {
+                u8* r0 = rgba.data() + static_cast<size_t>(y) * rowBytes;
+                u8* r1 = rgba.data() + static_cast<size_t>(h - 1u - y) * rowBytes;
+                std::memcpy(tmpRow.data(), r0, rowBytes);
+                std::memcpy(r0, r1, rowBytes);
+                std::memcpy(r1, tmpRow.data(), rowBytes);
+            }
+        }
+
+        return CreateTextureFromRGBA8(rgba.data(), w, h);
+    }
+
     LoadedTexture2D LoadFromFile(const std::string& path) noexcept {
         {
             std::string lower = path;
             std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             const bool isKtx2  = lower.size() >= 5 && lower.compare(lower.size() - 5, 5, ".ktx2") == 0;
             const bool isBasis = lower.size() >= 6 && lower.compare(lower.size() - 6, 6, ".basis") == 0;
+            const bool isTga   = lower.size() >= 4 && lower.compare(lower.size() - 4, 4, ".tga") == 0;
             if (isKtx2 || isBasis) {
                 return LoadBasisOrKtx2(path);
+            }
+            if (isTga) {
+                return LoadTga(path);
             }
         }
         if (!EnsureWicFactory()) return {};

@@ -50,6 +50,12 @@ struct TextureDesc {
     u32 sampleQuality = 0; // 0xFFFFFFFFu = max hardware coverage quality (CSAA/EQAA)
 };
 
+enum class BlendMode : u8 {
+    Opaque             = 0,
+    PremultipliedAlpha = 1, // Physical glass / translucency: Src=ONE, Dst=INV_SRC_ALPHA
+    Additive           = 2  // Glow / additive VFX: Src=SRC_ALPHA, Dst=ONE
+};
+
 struct PipelineDesc {
     const void* vertexShaderBytecode = nullptr;
     size_t vertexShaderSize = 0;
@@ -58,11 +64,14 @@ struct PipelineDesc {
     TextureFormat renderTargetFormat = TextureFormat::RGBA8;
     TextureFormat depthFormat = TextureFormat::D32F;
     bool depthEnable = true;
+    bool depthWrite = true;
     bool reversedZ = false;
     bool lineList = false;
     bool wireframe = false;
     bool depthOnly = false;
     bool noInputLayout = false;
+    bool twoSided = false;
+    BlendMode blendMode = BlendMode::Opaque;
     u32 sampleCount = 1;
     u32 sampleQuality = 0; // 0xFFFFFFFFu = max hardware coverage quality (CSAA/EQAA)
 };

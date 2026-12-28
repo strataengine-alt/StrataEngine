@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Animation/StrataAutoRigger.hpp"
 #include "Core/ECS.hpp"
 #include "Core/Types.hpp"
 #include "Editor/EditorContext.hpp"
@@ -289,7 +290,15 @@ public:
                     return;
                 }
             } else {
-                EditorContext::PushUndoSnapshot();
+                const auto* selTag = reg->try_get<TagComponent>(sel);
+                if (selTag && selTag->tag == "AutoRigBone") {
+                    const auto& prevTr = reg->get<TransformComponent>(sel);
+                    Animation::AutoRigLivePreviewState::Get().PushBoneTransformUndo(
+                        static_cast<u32>(entt::to_integral(sel)),
+                        prevTr.position, prevTr.rotation, prevTr.scale);
+                } else {
+                    EditorContext::PushUndoSnapshot();
+                }
             }
             auto& activeTr = reg->get<TransformComponent>(sel);
             activeAxis_ = hoveredAxis_;

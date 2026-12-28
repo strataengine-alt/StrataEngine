@@ -86,6 +86,51 @@ public:
         return true;
     }
 
+    // Fast O(1) read-only access to cached CPU triangles (auto-loads once if scene was opened from .strata.json)
+    bool GetCachedMeshTriangles(
+        const std::string& sourcePath,
+        i32 meshIndex,
+        const std::vector<Vertex>*& outVerts,
+        const std::vector<u32>*& outIndices) noexcept
+    {
+        outVerts   = nullptr;
+        outIndices = nullptr;
+        if (sourcePath.empty()) return false;
+
+        std::string modelKey = NormalizeKey(sourcePath);
+        std::string modelPath = sourcePath;
+        i32 resolvedIdx = meshIndex;
+
+        auto metaIt = metaCache_.find(modelKey);
+        if (metaIt != metaCache_.end()) {
+            modelPath   = metaIt->second.sourceModelPath;
+            modelKey    = NormalizeKey(modelPath);
+            resolvedIdx = metaIt->second.meshIndex;
+        }
+
+        auto sceneIt = sceneCache_.find(modelKey);
+        if (sceneIt == sceneCache_.end() || !sceneIt->second) {
+            if (failedPickKeys_.count(modelKey) > 0) return false;
+            const SceneAsset* loaded = GetOrLoadScene(modelPath, nullptr);
+            if (!loaded) {
+                failedPickKeys_.insert(modelKey);
+                return false;
+            }
+            sceneIt = sceneCache_.find(modelKey);
+            if (sceneIt == sceneCache_.end() || !sceneIt->second) return false;
+        }
+        const auto& meshes = sceneIt->second->meshes;
+        if (meshes.empty()) return false;
+
+        const size_t idx = (resolvedIdx >= 0 && static_cast<size_t>(resolvedIdx) < meshes.size())
+            ? static_cast<size_t>(resolvedIdx) : 0u;
+        const MeshAsset& ma = meshes[idx];
+        if (ma.vertices.empty() || ma.indices.size() < 3u) return false;
+        outVerts   = &ma.vertices;
+        outIndices = &ma.indices;
+        return true;
+    }
+
     bool DecomposeGltfToStaticMeshes(
         const std::string& glbPath,
         const std::string& outputDir,
@@ -350,6 +395,7 @@ private:
 
     std::unordered_map<std::string, std::unique_ptr<SceneAsset>> sceneCache_;
     std::unordered_map<std::string, StaticMeshAsset>             metaCache_;
+    std::unordered_set<std::string>                              failedPickKeys_;
 };
 
 } // namespace StrataEngine::Assets

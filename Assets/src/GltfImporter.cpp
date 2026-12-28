@@ -390,39 +390,61 @@ bool LoadFbxFile(const std::string& path, SceneAsset* outScene, std::string* out
 
     auto resolveUfbxTex = [&](const ufbx_texture* tex, bool isSrgb, bool isNormal) -> std::string {
         if (!tex) return {};
-        // 1. Extract embedded texture bytes (very common in Mixamo .fbx)
-        if (tex->content.size > 0 && tex->content.data != nullptr) {
+
+        auto extractBlob = [&](const void* blobData, size_t blobSize, const std::string& hintName, u32 fallbackId) -> std::string {
             std::error_code ec;
             fs::create_directories(extractDir, ec);
-            std::string fname;
-            if (tex->relative_filename.length > 0) {
-                fname = fs::path(std::string(tex->relative_filename.data, tex->relative_filename.length)).filename().string();
-            } else if (tex->filename.length > 0) {
-                fname = fs::path(std::string(tex->filename.data, tex->filename.length)).filename().string();
-            } else if (tex->name.length > 0) {
-                fname = std::string(tex->name.data, tex->name.length) + ".png";
-            } else {
-                fname = "fbx_tex_" + std::to_string(tex->element_id) + ".png";
-            }
+            std::string fname = !hintName.empty() ? fs::path(hintName).filename().string() : ("fbx_tex_" + std::to_string(fallbackId) + ".png");
             if (fs::path(fname).extension().empty()) fname += ".png";
             const fs::path outFile = extractDir / fname;
             if (!fs::exists(outFile, ec)) {
                 std::ofstream fout(outFile, std::ios::binary);
                 if (fout.is_open()) {
-                    fout.write(reinterpret_cast<const char*>(tex->content.data), static_cast<std::streamsize>(tex->content.size));
+                    fout.write(reinterpret_cast<const char*>(blobData), static_cast<std::streamsize>(blobSize));
                 }
             }
             return outFile.generic_string();
+        };
+
+        std::string hintName;
+        if (tex->relative_filename.length > 0) hintName.assign(tex->relative_filename.data, tex->relative_filename.length);
+        else if (tex->filename.length > 0)     hintName.assign(tex->filename.data, tex->filename.length);
+        else if (tex->name.length > 0)         hintName.assign(tex->name.data, tex->name.length);
+
+        // 1a. Direct embedded texture bytes (common in Mixamo / Maya / Blender FBX)
+        if (tex->content.size > 0 && tex->content.data != nullptr) {
+            return extractBlob(tex->content.data, tex->content.size, hintName, tex->element_id);
         }
+        // 1b. Layered / sub-texture embedded bytes
+        for (size_t fi = 0; fi < tex->file_textures.count; ++fi) {
+            const ufbx_texture* ft = tex->file_textures.data[fi];
+            if (ft && ft->content.size > 0 && ft->content.data != nullptr) {
+                std::string fHint = hintName;
+                if (ft->relative_filename.length > 0) fHint.assign(ft->relative_filename.data, ft->relative_filename.length);
+                else if (ft->filename.length > 0)     fHint.assign(ft->filename.data, ft->filename.length);
+                return extractBlob(ft->content.data, ft->content.size, fHint, ft->element_id);
+            }
+        }
+        // 1c. Match against scene->texture_files embedded blobs (UE4/3dsMax FBX Video chunks)
+        if (!hintName.empty()) {
+            const std::string targetFile = fs::path(hintName).filename().string();
+            for (size_t tfi = 0; tfi < scene->texture_files.count; ++tfi) {
+                const ufbx_texture_file& tf = scene->texture_files.data[tfi];
+                if (tf.content.size == 0 || tf.content.data == nullptr) continue;
+                std::string tfName;
+                if (tf.relative_filename.length > 0) tfName = fs::path(std::string(tf.relative_filename.data, tf.relative_filename.length)).filename().string();
+                else if (tf.filename.length > 0)    tfName = fs::path(std::string(tf.filename.data, tf.filename.length)).filename().string();
+                if (!tfName.empty() && tfName == targetFile) {
+                    return extractBlob(tf.content.data, tf.content.size, tfName, static_cast<u32>(tfi));
+                }
+            }
+        }
+
         // 2. External texture path via universal Pipeline::ResolveTexturePath
         Pipeline::TextureRefIR ref{};
         ref.is_srgb       = isSrgb;
         ref.is_normal_map = isNormal;
-        if (tex->relative_filename.length > 0) {
-            ref.uri.assign(tex->relative_filename.data, tex->relative_filename.length);
-        } else if (tex->filename.length > 0) {
-            ref.uri.assign(tex->filename.data, tex->filename.length);
-        }
+        ref.uri           = hintName;
         if (ref.uri.empty()) return {};
         const auto resolved = Pipeline::ResolveTexturePath(ref, fbxPath);
         return resolved.Valid() ? resolved.disk_path.generic_string() : ref.uri;
@@ -456,7 +478,8 @@ bool LoadFbxFile(const std::string& path, SceneAsset* outScene, std::string* out
         }
 
         const ufbx_texture* albedoTex = um->pbr.base_color.texture ? um->pbr.base_color.texture : um->fbx.diffuse_color.texture;
-        const ufbx_texture* normalTex = um->pbr.normal_map.texture ? um->pbr.normal_map.texture : um->fbx.normal_map.texture;
+        const ufbx_texture* normalTex = um->pbr.normal_map.texture ? um->pbr.normal_map.texture
+                                      : (um->fbx.normal_map.texture ? um->fbx.normal_map.texture : um->fbx.bump.texture);
         const ufbx_texture* metalTex  = um->pbr.metalness.texture;
         const ufbx_texture* roughTex  = um->pbr.roughness.texture;
         const ufbx_texture* aoTex     = um->pbr.ambient_occlusion.texture;

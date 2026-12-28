@@ -6,6 +6,7 @@
 #include "Animation/StrataRigGraph.hpp"
 #include "Animation/StrataSkeleton.hpp"
 #include "Assets/AssetTypes.hpp"
+#include "Assets/StaticMeshCache.hpp"
 #include "Core/ECS.hpp"
 #include "Core/PathResolver.hpp"
 #include "RHI/Device.hpp"
@@ -28,13 +29,22 @@ public:
     AnimIKPanel() {
         skeleton_ = Animation::SkeletonAsset::CreateDefaultStrataHumanoid();
         rigGraph_ = Animation::RigGraphAsset::CreateDefaultHumanoidRigGraph();
+        ActiveInstance() = this;
+    }
+
+    ~AnimIKPanel() {
+        if (ActiveInstance() == this) ActiveInstance() = nullptr;
+    }
+
+    static void TickActiveInstance() noexcept {
+        if (auto* inst = ActiveInstance()) {
+            inst->UpdateActiveRig();
+            inst->UpdateHumanoidRig();
+            inst->UpdateAutoRigLivePreview();
+        }
     }
 
     void Render() noexcept {
-        UpdateActiveRig();
-        UpdateHumanoidRig();
-        UpdateAutoRigLivePreview();
-
         if (!ImGui::Begin("3D Rig & IK")) {
             ImGui::End();
             return;
@@ -44,8 +54,8 @@ public:
                 "3D Rig & IK",
                 [this]() { UndoRig(); },
                 [this]() { RedoRig(); },
-                [this]() { return !rigUndoStack_.empty(); },
-                [this]() { return !rigRedoStack_.empty(); });
+                [this]() { return Animation::AutoRigLivePreviewState::Get().CanRigUndo() || !rigUndoStack_.empty(); },
+                [this]() { return Animation::AutoRigLivePreviewState::Get().CanRigRedo() || !rigRedoStack_.empty(); });
         }
 
         if (ImGui::BeginTabBar("##RigIKTabs")) {
@@ -72,6 +82,11 @@ public:
     }
 
 private:
+    static AnimIKPanel*& ActiveInstance() noexcept {
+        static AnimIKPanel* s_inst = nullptr;
+        return s_inst;
+    }
+
     void RenderSkeletonTab() noexcept {
         if (ImGui::Button("Spawn StrataHumanoid (22 Bones)")) {
             SpawnHumanoidRig();
@@ -511,6 +526,31 @@ private:
     }
 
     void UndoRig() {
+        auto& prev = Animation::AutoRigLivePreviewState::Get();
+        if (prev.CanRigUndo()) {
+            auto* r = EditorContext::GetRegistry();
+            auto entry = std::move(prev.rigUndoStack.back());
+            prev.rigUndoStack.pop_back();
+            if (entry.kind == Animation::RigUndoEntry::Kind::BoneTransform && r) {
+                const entt::entity e = static_cast<entt::entity>(entry.entityId);
+                if (r->valid(e) && r->all_of<TransformComponent>(e)) {
+                    auto& tr = r->get<TransformComponent>(e);
+                    Animation::RigUndoEntry redo{};
+                    redo.kind = Animation::RigUndoEntry::Kind::BoneTransform;
+                    redo.entityId = entry.entityId;
+                    redo.pos = tr.position; redo.rot = tr.rotation; redo.scl = tr.scale;
+                    prev.rigRedoStack.push_back(std::move(redo));
+                    tr.position = entry.pos; tr.rotation = entry.rot; tr.scale = entry.scl;
+                }
+            } else if (entry.kind == Animation::RigUndoEntry::Kind::WeightStroke) {
+                Animation::RigUndoEntry redo{};
+                redo.kind = Animation::RigUndoEntry::Kind::WeightStroke;
+                redo.weights = prev.vertexWeights;
+                prev.rigRedoStack.push_back(std::move(redo));
+                prev.vertexWeights = std::move(entry.weights);
+            }
+            return;
+        }
         if (rigUndoStack_.empty()) return;
         rigRedoStack_.push_back(rigGraph_);
         rigGraph_ = std::move(rigUndoStack_.back());
@@ -519,6 +559,31 @@ private:
     }
 
     void RedoRig() {
+        auto& prev = Animation::AutoRigLivePreviewState::Get();
+        if (prev.CanRigRedo()) {
+            auto* r = EditorContext::GetRegistry();
+            auto entry = std::move(prev.rigRedoStack.back());
+            prev.rigRedoStack.pop_back();
+            if (entry.kind == Animation::RigUndoEntry::Kind::BoneTransform && r) {
+                const entt::entity e = static_cast<entt::entity>(entry.entityId);
+                if (r->valid(e) && r->all_of<TransformComponent>(e)) {
+                    auto& tr = r->get<TransformComponent>(e);
+                    Animation::RigUndoEntry undo{};
+                    undo.kind = Animation::RigUndoEntry::Kind::BoneTransform;
+                    undo.entityId = entry.entityId;
+                    undo.pos = tr.position; undo.rot = tr.rotation; undo.scl = tr.scale;
+                    prev.rigUndoStack.push_back(std::move(undo));
+                    tr.position = entry.pos; tr.rotation = entry.rot; tr.scale = entry.scl;
+                }
+            } else if (entry.kind == Animation::RigUndoEntry::Kind::WeightStroke) {
+                Animation::RigUndoEntry undo{};
+                undo.kind = Animation::RigUndoEntry::Kind::WeightStroke;
+                undo.weights = prev.vertexWeights;
+                prev.rigUndoStack.push_back(std::move(undo));
+                prev.vertexWeights = std::move(entry.weights);
+            }
+            return;
+        }
         if (rigRedoStack_.empty()) return;
         rigUndoStack_.push_back(rigGraph_);
         rigGraph_ = std::move(rigRedoStack_.back());
@@ -526,48 +591,170 @@ private:
         ConsolePanel::LogInfo("[StrataRig] Redo.");
     }
 
+    entt::entity ResolveAutoRigMeshEntity(entt::registry* reg, entt::entity e) const noexcept {
+        if (!reg || e == entt::null || !reg->valid(e)) return entt::null;
+        if (const auto* tag = reg->try_get<TagComponent>(e);
+            tag && (tag->tag == "AutoRigPin" || tag->tag == "AutoRigBone")) return entt::null;
+        if (reg->all_of<MeshComponent>(e)) return e;
+        if (const auto* ch = reg->try_get<ChildrenComponent>(e)) {
+            for (entt::entity c : ch->children) {
+                entt::entity found = ResolveAutoRigMeshEntity(reg, c);
+                if (found != entt::null) return found;
+            }
+        }
+        return entt::null;
+    }
+
+    bool ExtractEntityMeshCpuData(
+        entt::registry* reg,
+        entt::entity target,
+        std::vector<Vec3>& outVertsWS,
+        std::vector<Vec2>& outUVs,
+        std::vector<u32>& outIndices) const noexcept
+    {
+        outVertsWS.clear();
+        outUVs.clear();
+        outIndices.clear();
+        if (!reg || target == entt::null || !reg->valid(target)) return false;
+        auto* mc = reg->try_get<MeshComponent>(target);
+        if (!mc) return false;
+
+        // Backfill CPU vertices/UVs/indices from StaticMeshCache if scene was loaded from disk
+        if ((mc->cpuVertices.empty() || mc->cpuIndices.size() < 3u || mc->cpuUVs.size() != mc->cpuVertices.size()) &&
+            !mc->sourcePath.empty())
+        {
+            const std::vector<Assets::Vertex>* cachedV = nullptr;
+            const std::vector<u32>* cachedI = nullptr;
+            if (Assets::StaticMeshCache::Get().GetCachedMeshTriangles(mc->sourcePath, mc->meshIndex, cachedV, cachedI) &&
+                cachedV && cachedI && !cachedV->empty() && cachedI->size() >= 3u)
+            {
+                mc->cpuVertices.resize(cachedV->size());
+                mc->cpuUVs.resize(cachedV->size());
+                for (size_t i = 0; i < cachedV->size(); ++i) {
+                    mc->cpuVertices[i] = (*cachedV)[i].position;
+                    mc->cpuUVs[i]      = (*cachedV)[i].texCoord;
+                }
+                mc->cpuIndices = *cachedI;
+            }
+        }
+
+        if (mc->cpuVertices.empty()) return false;
+
+        const Mat4 world = ComputeEntityWorldMatrix(*reg, target);
+        outVertsWS.reserve(mc->cpuVertices.size());
+        for (const auto& p : mc->cpuVertices) {
+            outVertsWS.emplace_back(
+                world.m[0] * p.x + world.m[4] * p.y + world.m[8]  * p.z + world.m[12],
+                world.m[1] * p.x + world.m[5] * p.y + world.m[9]  * p.z + world.m[13],
+                world.m[2] * p.x + world.m[6] * p.y + world.m[10] * p.z + world.m[14]);
+        }
+        outUVs     = mc->cpuUVs;
+        outIndices = mc->cpuIndices;
+        return !outVertsWS.empty();
+    }
+
+    void RefreshAutoRigMeshCache(entt::registry* reg, entt::entity target, bool autoDetectIfNew) noexcept {
+        autoRigPreviewVertsWS_.clear();
+        autoRigBoundsMin_ = Vec3(-0.5f, 0.0f, -0.3f);
+        autoRigBoundsMax_ = Vec3( 0.5f, 1.8f,  0.3f);
+        if (!reg || target == entt::null || !reg->valid(target)) return;
+        const auto* mc = reg->try_get<MeshComponent>(target);
+        if (!mc) return;
+
+        std::vector<Vec3> vertsWS;
+        std::vector<Vec2> uvs;
+        std::vector<u32>  inds;
+        if (ExtractEntityMeshCpuData(reg, target, vertsWS, uvs, inds)) {
+            Vec3 bmin( 1e30f,  1e30f,  1e30f);
+            Vec3 bmax(-1e30f, -1e30f, -1e30f);
+            const size_t n = vertsWS.size();
+            const size_t step = std::max<size_t>(1u, n / 4500u);
+            autoRigPreviewVertsWS_.reserve(std::min<size_t>(n, 4600u));
+            for (size_t i = 0; i < n; ++i) {
+                const Vec3& wp = vertsWS[i];
+                bmin.x = std::min(bmin.x, wp.x); bmin.y = std::min(bmin.y, wp.y); bmin.z = std::min(bmin.z, wp.z);
+                bmax.x = std::max(bmax.x, wp.x); bmax.y = std::max(bmax.y, wp.y); bmax.z = std::max(bmax.z, wp.z);
+                if (i % step == 0u) autoRigPreviewVertsWS_.push_back(wp);
+            }
+            autoRigBoundsMin_ = bmin;
+            autoRigBoundsMax_ = bmax;
+        } else if (mc->hasBounds) {
+            const Mat4 world = ComputeEntityWorldMatrix(*reg, target);
+            auto xform = [&](const Vec3& p) {
+                return Vec3(
+                    world.m[0] * p.x + world.m[4] * p.y + world.m[8]  * p.z + world.m[12],
+                    world.m[1] * p.x + world.m[5] * p.y + world.m[9]  * p.z + world.m[13],
+                    world.m[2] * p.x + world.m[6] * p.y + world.m[10] * p.z + world.m[14]);
+            };
+            Vec3 w0 = xform(mc->boundsMin);
+            Vec3 w1 = xform(mc->boundsMax);
+            autoRigBoundsMin_ = Vec3(std::min(w0.x, w1.x), std::min(w0.y, w1.y), std::min(w0.z, w1.z));
+            autoRigBoundsMax_ = Vec3(std::max(w0.x, w1.x), std::max(w0.y, w1.y), std::max(w0.z, w1.z));
+        }
+
+        if (autoDetectIfNew) {
+            autoRigLandmarks_ = Animation::AutoRigLandmarks::AutoDetectFromBounds(autoRigBoundsMin_, autoRigBoundsMax_);
+            SyncAutoRigPinsToViewport();
+        }
+    }
+
+    void SyncAutoRigPinsToViewport() noexcept {
+        auto* reg = EditorContext::GetRegistry();
+        if (!reg || autoRigPinEntities_.size() != 13) return;
+        const Vec3* ptrs[13] = {
+            &autoRigLandmarks_.head,          &autoRigLandmarks_.chin,          &autoRigLandmarks_.groin,
+            &autoRigLandmarks_.leftShoulder,  &autoRigLandmarks_.rightShoulder,
+            &autoRigLandmarks_.leftElbow,     &autoRigLandmarks_.rightElbow,
+            &autoRigLandmarks_.leftWrist,     &autoRigLandmarks_.rightWrist,
+            &autoRigLandmarks_.leftKnee,      &autoRigLandmarks_.rightKnee,
+            &autoRigLandmarks_.leftAnkle,     &autoRigLandmarks_.rightAnkle
+        };
+        for (size_t i = 0; i < 13; ++i) {
+            entt::entity e = autoRigPinEntities_[i];
+            if (e != entt::null && reg->valid(e) && reg->all_of<TransformComponent>(e)) {
+                reg->get<TransformComponent>(e).position = *ptrs[i];
+            }
+        }
+    }
+
     void SyncAutoRigPinsFromViewport() noexcept {
         auto* reg = EditorContext::GetRegistry();
-        if (!reg || autoRigPinEntities_.size() != 10) return;
+        if (!reg || autoRigPinEntities_.size() != 13) return;
 
-        auto readPos = [&](size_t idx, Vec3& dst) {
-            entt::entity e = autoRigPinEntities_[idx];
-            if (e != entt::null && reg->valid(e) && reg->all_of<TransformComponent>(e)) {
-                dst = reg->get<TransformComponent>(e).position;
-            }
+        Vec3* ptrs[13] = {
+            &autoRigLandmarks_.head,          &autoRigLandmarks_.chin,          &autoRigLandmarks_.groin,
+            &autoRigLandmarks_.leftShoulder,  &autoRigLandmarks_.rightShoulder,
+            &autoRigLandmarks_.leftElbow,     &autoRigLandmarks_.rightElbow,
+            &autoRigLandmarks_.leftWrist,     &autoRigLandmarks_.rightWrist,
+            &autoRigLandmarks_.leftKnee,      &autoRigLandmarks_.rightKnee,
+            &autoRigLandmarks_.leftAnkle,     &autoRigLandmarks_.rightAnkle
         };
-        readPos(0, autoRigLandmarks_.chin);
-        readPos(1, autoRigLandmarks_.groin);
-        readPos(2, autoRigLandmarks_.leftWrist);
-        readPos(3, autoRigLandmarks_.rightWrist);
-        readPos(4, autoRigLandmarks_.leftElbow);
-        readPos(5, autoRigLandmarks_.rightElbow);
-        readPos(6, autoRigLandmarks_.leftKnee);
-        readPos(7, autoRigLandmarks_.rightKnee);
-        readPos(8, autoRigLandmarks_.leftAnkle);
-        readPos(9, autoRigLandmarks_.rightAnkle);
-
+        for (size_t i = 0; i < 13; ++i) {
+            entt::entity e = autoRigPinEntities_[i];
+            if (e != entt::null && reg->valid(e) && reg->all_of<TransformComponent>(e)) {
+                *ptrs[i] = reg->get<TransformComponent>(e).position;
+            }
+        }
         if (autoRigLandmarks_.mirrorX) {
             autoRigLandmarks_.EnforceSymmetryFromLeft();
-            auto writePos = [&](size_t idx, const Vec3& p) {
-                entt::entity e = autoRigPinEntities_[idx];
-                if (e != entt::null && reg->valid(e) && reg->all_of<TransformComponent>(e)) {
-                    reg->get<TransformComponent>(e).position = p;
-                }
-            };
-            writePos(0, autoRigLandmarks_.chin);
-            writePos(3, autoRigLandmarks_.rightWrist);
-            writePos(5, autoRigLandmarks_.rightElbow);
-            writePos(7, autoRigLandmarks_.rightKnee);
-            writePos(9, autoRigLandmarks_.rightAnkle);
+            SyncAutoRigPinsToViewport();
         }
     }
 
     void ClearAutoRigPins() noexcept {
         auto* reg = EditorContext::GetRegistry();
         if (reg) {
+            std::vector<entt::entity> toDestroy;
             for (entt::entity e : autoRigPinEntities_) {
-                if (e != entt::null && reg->valid(e)) reg->destroy(e);
+                if (e != entt::null && reg->valid(e)) toDestroy.push_back(e);
+            }
+            for (auto [e, tag] : reg->view<TagComponent>().each()) {
+                if (tag.tag == "AutoRigPin") toDestroy.push_back(e);
+            }
+            std::sort(toDestroy.begin(), toDestroy.end());
+            toDestroy.erase(std::unique(toDestroy.begin(), toDestroy.end()), toDestroy.end());
+            for (entt::entity e : toDestroy) {
+                if (reg->valid(e)) reg->destroy(e);
             }
         }
         autoRigPinEntities_.clear();
@@ -579,20 +766,23 @@ private:
         ClearAutoRigPins();
 
         struct PinDef { const char* name; Vec3 pos; Vec3 color; };
-        const PinDef defs[10] = {
-            { "AutoRigPin_Chin",       autoRigLandmarks_.chin,       Vec3(0.25f, 0.90f, 1.00f) },
-            { "AutoRigPin_Groin",      autoRigLandmarks_.groin,      Vec3(1.00f, 0.85f, 0.20f) },
-            { "AutoRigPin_LeftWrist",  autoRigLandmarks_.leftWrist,  Vec3(0.20f, 0.95f, 0.45f) },
-            { "AutoRigPin_RightWrist", autoRigLandmarks_.rightWrist, Vec3(0.20f, 0.95f, 0.45f) },
-            { "AutoRigPin_LeftElbow",  autoRigLandmarks_.leftElbow,  Vec3(0.95f, 0.55f, 0.20f) },
-            { "AutoRigPin_RightElbow", autoRigLandmarks_.rightElbow, Vec3(0.95f, 0.55f, 0.20f) },
-            { "AutoRigPin_LeftKnee",   autoRigLandmarks_.leftKnee,   Vec3(0.95f, 0.30f, 0.65f) },
-            { "AutoRigPin_RightKnee",  autoRigLandmarks_.rightKnee,  Vec3(0.95f, 0.30f, 0.65f) },
-            { "AutoRigPin_LeftAnkle",  autoRigLandmarks_.leftAnkle,  Vec3(0.70f, 0.45f, 1.00f) },
-            { "AutoRigPin_RightAnkle", autoRigLandmarks_.rightAnkle, Vec3(0.70f, 0.45f, 1.00f) }
+        const PinDef defs[13] = {
+            { "AutoRigPin_Head",          autoRigLandmarks_.head,          Vec3(1.00f, 0.92f, 0.25f) },
+            { "AutoRigPin_Chin",          autoRigLandmarks_.chin,          Vec3(0.25f, 0.90f, 1.00f) },
+            { "AutoRigPin_Groin",         autoRigLandmarks_.groin,         Vec3(1.00f, 0.78f, 0.18f) },
+            { "AutoRigPin_LeftShoulder",  autoRigLandmarks_.leftShoulder,  Vec3(1.00f, 0.62f, 0.20f) },
+            { "AutoRigPin_RightShoulder", autoRigLandmarks_.rightShoulder, Vec3(1.00f, 0.62f, 0.20f) },
+            { "AutoRigPin_LeftElbow",     autoRigLandmarks_.leftElbow,     Vec3(0.95f, 0.45f, 0.18f) },
+            { "AutoRigPin_RightElbow",    autoRigLandmarks_.rightElbow,    Vec3(0.95f, 0.45f, 0.18f) },
+            { "AutoRigPin_LeftWrist",     autoRigLandmarks_.leftWrist,     Vec3(0.20f, 0.95f, 0.45f) },
+            { "AutoRigPin_RightWrist",    autoRigLandmarks_.rightWrist,    Vec3(0.20f, 0.95f, 0.45f) },
+            { "AutoRigPin_LeftKnee",      autoRigLandmarks_.leftKnee,      Vec3(0.95f, 0.30f, 0.65f) },
+            { "AutoRigPin_RightKnee",     autoRigLandmarks_.rightKnee,     Vec3(0.95f, 0.30f, 0.65f) },
+            { "AutoRigPin_LeftAnkle",     autoRigLandmarks_.leftAnkle,     Vec3(0.68f, 0.45f, 1.00f) },
+            { "AutoRigPin_RightAnkle",    autoRigLandmarks_.rightAnkle,    Vec3(0.68f, 0.45f, 1.00f) }
         };
 
-        autoRigPinEntities_.reserve(10);
+        autoRigPinEntities_.reserve(13);
         for (const auto& d : defs) {
             entt::entity e = reg->create();
             auto& tag = reg->emplace<TagComponent>(e);
@@ -600,7 +790,7 @@ private:
             tag.tag  = "AutoRigPin";
             auto& tr = reg->emplace<TransformComponent>(e);
             tr.position = d.pos;
-            tr.scale    = Vec3(0.07f, 0.07f, 0.07f);
+            tr.scale    = Vec3(0.06f, 0.06f, 0.06f);
             auto& mc = reg->emplace<MeshComponent>(e);
             mc.sourcePath = "procedural://sphere";
             mc.castShadow = false;
@@ -610,7 +800,167 @@ private:
             mat.emissiveIntensity = 1.6f;
             autoRigPinEntities_.push_back(e);
         }
-        ConsolePanel::LogInfo("[StrataAutoRigger] Spawned 10 draggable Mixamo-style landmark pins in Viewport. Drag them with 'W'!");
+        ConsolePanel::LogInfo("[StrataAutoRigger] Spawned 13 Mixamo-style landmark pins in Viewport.");
+    }
+
+    bool DrawMixamoPinView(const char* childId, const char* title, bool isSideView, f32 canvasW, f32 canvasH) noexcept {
+        bool edited = false;
+        ImGui::BeginChild(childId, ImVec2(canvasW, canvasH), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 p0 = ImGui::GetCursorScreenPos();
+        const ImVec2 sz = ImGui::GetContentRegionAvail();
+        const ImVec2 p1(p0.x + sz.x, p0.y + sz.y);
+
+        // Blueprint dark background + subtle grid
+        dl->AddRectFilled(p0, p1, IM_COL32(18, 22, 30, 255), 4.0f);
+        for (f32 x = 24.0f; x < sz.x; x += 24.0f) {
+            dl->AddLine(ImVec2(p0.x + x, p0.y), ImVec2(p0.x + x, p1.y), IM_COL32(42, 50, 66, 95));
+        }
+        for (f32 y = 24.0f; y < sz.y; y += 24.0f) {
+            dl->AddLine(ImVec2(p0.x, p0.y + y), ImVec2(p1.x, p0.y + y), IM_COL32(42, 50, 66, 95));
+        }
+
+        const Vec3 bmin = autoRigBoundsMin_;
+        const Vec3 bmax = autoRigBoundsMax_;
+        const f32 cx = 0.5f * (bmin.x + bmax.x);
+        const f32 cy = 0.5f * (bmin.y + bmax.y);
+        const f32 cz = 0.5f * (bmin.z + bmax.z);
+        const f32 spanX = std::max(0.4f, bmax.x - bmin.x);
+        const f32 spanY = std::max(0.4f, bmax.y - bmin.y);
+        const f32 spanZ = std::max(0.4f, bmax.z - bmin.z);
+        const f32 horizSpan = isSideView ? std::max(spanZ, spanY * 0.55f) : std::max(spanX, spanY * 0.65f);
+        const f32 margin = 26.0f;
+        const f32 scale = std::min(
+            (std::max(40.0f, sz.x - margin * 2.0f)) / horizSpan,
+            (std::max(40.0f, sz.y - margin * 2.0f - 18.0f)) / spanY);
+        const f32 midX = p0.x + sz.x * 0.5f;
+        const f32 midY = p0.y + 18.0f + (sz.y - 18.0f) * 0.5f;
+        const f32 sideSign = autoRigFlipSideView_ ? -1.0f : 1.0f;
+
+        auto worldToCanvas = [&](const Vec3& wp) -> ImVec2 {
+            const f32 hCoord = isSideView ? ((wp.z - cz) * sideSign) : (wp.x - cx);
+            return ImVec2(midX + hCoord * scale, midY - (wp.y - cy) * scale);
+        };
+
+        // Symmetry axis & ground line
+        dl->AddLine(ImVec2(midX, p0.y + 18.0f), ImVec2(midX, p1.y - 4.0f),
+                    isSideView ? IM_COL32(80, 95, 120, 90) : IM_COL32(75, 165, 255, 110), 1.0f);
+        const f32 groundY = worldToCanvas(Vec3(cx, bmin.y, cz)).y;
+        dl->AddLine(ImVec2(p0.x + 6.0f, groundY), ImVec2(p1.x - 6.0f, groundY), IM_COL32(95, 115, 140, 140), 1.2f);
+
+        // Projected character silhouette from real mesh vertices
+        const ImU32 silCol = IM_COL32(115, 155, 205, 105);
+        for (const Vec3& v : autoRigPreviewVertsWS_) {
+            const ImVec2 sp = worldToCanvas(v);
+            if (sp.x >= p0.x && sp.x <= p1.x && sp.y >= p0.y + 18.0f && sp.y <= p1.y) {
+                dl->AddCircleFilled(sp, 2.0f, silCol, 4);
+            }
+        }
+
+        // Live 22-bone skeleton preview lines
+        const auto skelPreview = Animation::StrataAutoRigger::BuildHumanoidSkeleton(autoRigLandmarks_, "Preview");
+        const auto bonePos = skelPreview.ComputeWorldPositions(Vec3::Zero());
+        for (size_t i = 0; i < skelPreview.bones.size(); ++i) {
+            const i32 parent = skelPreview.bones[i].parentIndex;
+            if (parent >= 0 && static_cast<size_t>(parent) < bonePos.size()) {
+                dl->AddLine(worldToCanvas(bonePos[static_cast<size_t>(parent)]),
+                            worldToCanvas(bonePos[i]),
+                            IM_COL32(75, 230, 255, 210), 2.0f);
+            }
+        }
+
+        // 13 draggable Mixamo-style pins
+        struct PinItem {
+            int         id;
+            const char* label;
+            Vec3*       pos;
+            ImU32       col;
+            int         side; // 0=center, 1=left, 2=right
+        };
+        PinItem pins[13] = {
+            {  0, "Head",       &autoRigLandmarks_.head,          IM_COL32(255, 235,  65, 255), 0 },
+            {  1, "Chin",       &autoRigLandmarks_.chin,          IM_COL32( 65, 230, 255, 255), 0 },
+            {  2, "Groin",      &autoRigLandmarks_.groin,         IM_COL32(255, 195,  45, 255), 0 },
+            {  3, "L.Shoulder", &autoRigLandmarks_.leftShoulder,  IM_COL32(255, 160,  50, 255), 1 },
+            {  4, "R.Shoulder", &autoRigLandmarks_.rightShoulder, IM_COL32(255, 160,  50, 255), 2 },
+            {  5, "L.Elbow",    &autoRigLandmarks_.leftElbow,     IM_COL32(245, 115,  45, 255), 1 },
+            {  6, "R.Elbow",    &autoRigLandmarks_.rightElbow,    IM_COL32(245, 115,  45, 255), 2 },
+            {  7, "L.Wrist",    &autoRigLandmarks_.leftWrist,     IM_COL32( 55, 240, 115, 255), 1 },
+            {  8, "R.Wrist",    &autoRigLandmarks_.rightWrist,    IM_COL32( 55, 240, 115, 255), 2 },
+            {  9, "L.Knee",     &autoRigLandmarks_.leftKnee,      IM_COL32(245,  75, 165, 255), 1 },
+            { 10, "R.Knee",     &autoRigLandmarks_.rightKnee,     IM_COL32(245,  75, 165, 255), 2 },
+            { 11, "L.Ankle",    &autoRigLandmarks_.leftAnkle,     IM_COL32(175, 115, 255, 255), 1 },
+            { 12, "R.Ankle",    &autoRigLandmarks_.rightAnkle,    IM_COL32(175, 115, 255, 255), 2 }
+        };
+
+        // Full-canvas invisible button for smooth click & drag of pins
+        ImGui::SetCursorScreenPos(p0);
+        ImGui::InvisibleButton("##mixamoCanvas", sz);
+        const bool hovered = ImGui::IsItemHovered();
+        const ImVec2 mp = ImGui::GetMousePos();
+        int& activePin = isSideView ? autoRigDragPinSide_ : autoRigDragPinFront_;
+
+        int hoveredPin = -1;
+        if (hovered && activePin < 0) {
+            f32 bestD2 = 16.0f * 16.0f;
+            for (const auto& pin : pins) {
+                if (isSideView && autoRigLandmarks_.mirrorX && pin.side == 2) continue; // Avoid overlapping L/R in Side View
+                const ImVec2 sp = worldToCanvas(*pin.pos);
+                const f32 dx = mp.x - sp.x;
+                const f32 dy = mp.y - sp.y;
+                const f32 d2 = dx * dx + dy * dy;
+                if (d2 < bestD2) { bestD2 = d2; hoveredPin = pin.id; }
+            }
+            if (hoveredPin >= 0 && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                activePin = hoveredPin;
+            }
+        }
+        if (activePin >= 0) {
+            if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                auto& pin = pins[activePin];
+                const f32 newH = (mp.x - midX) / std::max(1.0f, scale);
+                const f32 newY = cy - (mp.y - midY) / std::max(1.0f, scale);
+                if (isSideView) {
+                    pin.pos->z = cz + newH * sideSign;
+                    pin.pos->y = newY;
+                } else {
+                    pin.pos->x = cx + newH;
+                    pin.pos->y = newY;
+                }
+                if (autoRigLandmarks_.mirrorX) {
+                    if (pin.side == 2) autoRigLandmarks_.EnforceSymmetryFromRight();
+                    else autoRigLandmarks_.EnforceSymmetryFromLeft();
+                }
+                SyncAutoRigPinsToViewport();
+                edited = true;
+            } else {
+                activePin = -1;
+            }
+        }
+
+        // Draw Mixamo-style rings & labels
+        for (const auto& pin : pins) {
+            if (isSideView && autoRigLandmarks_.mirrorX && pin.side == 2) continue;
+            const ImVec2 sp = worldToCanvas(*pin.pos);
+            const bool isAct = (activePin == pin.id);
+            const bool isHov = (hoveredPin == pin.id);
+            const f32 r = isAct ? 9.0f : (isHov ? 8.0f : 6.5f);
+            dl->AddCircleFilled(sp, r, IM_COL32(18, 22, 30, 210), 16);
+            dl->AddCircle(sp, r, pin.col, 16, isAct ? 3.0f : 2.2f);
+            dl->AddCircleFilled(sp, 2.3f, pin.col, 12);
+            if (isAct || isHov || autoRigShowPinLabels_) {
+                dl->AddText(ImVec2(sp.x + r + 3.0f, sp.y - 6.0f),
+                            (isAct || isHov) ? IM_COL32(255, 255, 255, 255) : IM_COL32(210, 220, 235, 200),
+                            pin.label);
+            }
+        }
+
+        // Title bar overlay
+        dl->AddRectFilled(p0, ImVec2(p1.x, p0.y + 20.0f), IM_COL32(28, 34, 46, 230), 4.0f, ImDrawFlags_RoundCornersTop);
+        dl->AddText(ImVec2(p0.x + 8.0f, p0.y + 3.0f), IM_COL32(190, 225, 255, 255), title);
+
+        ImGui::EndChild();
+        return edited;
     }
 
     void RenderAutoRiggerTab() noexcept {
@@ -618,44 +968,31 @@ private:
         auto* reg = EditorContext::GetRegistry();
         entt::entity sel = EditorContext::GetSelectedEntity();
 
-        // Remember last selected non-pin mesh entity as the auto-rig target
-        if (reg && sel != entt::null && reg->valid(sel) && reg->all_of<MeshComponent>(sel)) {
-            const auto* tag = reg->try_get<TagComponent>(sel);
-            if (!tag || tag->tag != "AutoRigPin") {
-                autoRigTargetEntity_ = sel;
+        // Remember last selected mesh (or resolve child mesh inside a selected Group!)
+        if (reg && sel != entt::null && reg->valid(sel)) {
+            entt::entity resolved = ResolveAutoRigMeshEntity(reg, sel);
+            if (resolved != entt::null && resolved != autoRigTargetEntity_) {
+                autoRigTargetEntity_ = resolved;
+                RefreshAutoRigMeshCache(reg, autoRigTargetEntity_, true);
             }
         }
+        if (reg && autoRigTargetEntity_ != entt::null && reg->valid(autoRigTargetEntity_) && autoRigPreviewVertsWS_.empty()) {
+            RefreshAutoRigMeshCache(reg, autoRigTargetEntity_, false);
+        }
 
-        std::string targetName = "(None - Select a 3D Mesh in Viewport)";
+        std::string targetName = "(None - Select a Character or Group in Viewport)";
         if (reg && autoRigTargetEntity_ != entt::null && reg->valid(autoRigTargetEntity_)) {
             if (const auto* tag = reg->try_get<TagComponent>(autoRigTargetEntity_)) targetName = tag->name;
             else targetName = "Entity #" + std::to_string(static_cast<u32>(autoRigTargetEntity_));
         }
 
-        ImGui::TextColored(ImVec4(0.35f, 0.92f, 1.0f, 1.0f), "Strata Auto-Rigger (Mixamo-Style Geodesic Voxel Binding)");
+        ImGui::TextColored(ImVec4(0.35f, 0.92f, 1.0f, 1.0f), "Strata Auto-Rigger (Mixamo-Style Interactive Wizard)");
         ImGui::Text("Target Mesh: %s", targetName.c_str());
         ImGui::Separator();
 
-        if (ImGui::Button("1. Auto-Detect Landmarks")) {
-            Vec3 bmin(-0.5f, 0.0f, -0.3f), bmax(0.5f, 1.8f, 0.3f);
-            if (reg && autoRigTargetEntity_ != entt::null && reg->valid(autoRigTargetEntity_)) {
-                const Mat4 world = ComputeEntityWorldMatrix(*reg, autoRigTargetEntity_);
-                const auto* mc = reg->try_get<MeshComponent>(autoRigTargetEntity_);
-                Vec3 localMin = (mc && mc->hasBounds) ? mc->boundsMin : Vec3(-0.5f, 0.0f, -0.3f);
-                Vec3 localMax = (mc && mc->hasBounds) ? mc->boundsMax : Vec3( 0.5f, 1.8f,  0.3f);
-                auto xform = [&](const Vec3& p) {
-                    return Vec3(
-                        world.m[0] * p.x + world.m[4] * p.y + world.m[8]  * p.z + world.m[12],
-                        world.m[1] * p.x + world.m[5] * p.y + world.m[9]  * p.z + world.m[13],
-                        world.m[2] * p.x + world.m[6] * p.y + world.m[10] * p.z + world.m[14]);
-                };
-                Vec3 w0 = xform(localMin);
-                Vec3 w1 = xform(localMax);
-                bmin = Vec3(std::min(w0.x, w1.x), std::min(w0.y, w1.y), std::min(w0.z, w1.z));
-                bmax = Vec3(std::max(w0.x, w1.x), std::max(w0.y, w1.y), std::max(w0.z, w1.z));
-            }
-            autoRigLandmarks_ = Animation::AutoRigLandmarks::AutoDetectFromBounds(bmin, bmax);
-            ConsolePanel::LogInfo("[StrataAutoRigger] Auto-detected Mixamo landmarks from mesh bounds.");
+        if (ImGui::Button("1. Auto-Detect (13 Pins)")) {
+            RefreshAutoRigMeshCache(reg, autoRigTargetEntity_, true);
+            ConsolePanel::LogInfo("[StrataAutoRigger] Auto-detected 13 Mixamo landmarks from mesh bounds.");
         }
         ImGui::SameLine();
         if (ImGui::Button("2. Spawn 3D Pins")) {
@@ -666,7 +1003,28 @@ private:
             ClearAutoRigPins();
         }
 
-        ImGui::Checkbox("Mirror X Symmetry (Left -> Right)", &autoRigLandmarks_.mirrorX);
+        ImGui::Checkbox("Mirror X Symmetry", &autoRigLandmarks_.mirrorX);
+        ImGui::SameLine();
+        ImGui::Checkbox("Pin Labels", &autoRigShowPinLabels_);
+        ImGui::SameLine();
+        ImGui::Checkbox("Flip Side View", &autoRigFlipSideView_);
+
+        // Dual Interactive Mixamo Views (Front X-Y & Side Z-Y)
+        const f32 availW = ImGui::GetContentRegionAvail().x;
+        const f32 halfW  = std::max(180.0f, (availW - 8.0f) * 0.5f);
+        const f32 viewH  = 310.0f;
+        bool pinDragged = false;
+        pinDragged |= DrawMixamoPinView("##MixamoFrontView", "FRONT VIEW (Drag X, Y)", false, halfW, viewH);
+        ImGui::SameLine();
+        pinDragged |= DrawMixamoPinView("##MixamoSideView",  "SIDE VIEW (Drag Z, Y)",  true,  halfW, viewH);
+        if (pinDragged) {
+            auto& prev = Animation::AutoRigLivePreviewState::Get();
+            if (prev.active) {
+                prev.skeleton = Animation::StrataAutoRigger::BuildHumanoidSkeleton(autoRigLandmarks_, "Preview");
+                prev.posedBonePositionsWS = prev.skeleton.ComputeWorldPositions(Vec3::Zero());
+            }
+        }
+
         int voxRes = static_cast<int>(autoRigSettings_.voxelResolution);
         if (StrataUI::SliderInt("Voxel Grid Resolution", &voxRes, 24, 64)) {
             autoRigSettings_.voxelResolution = static_cast<u32>(voxRes);
@@ -677,39 +1035,37 @@ private:
         }
         StrataUI::SliderFloat("Weight Falloff Power", &autoRigSettings_.falloffPower, 1.5f, 7.0f);
 
-        if (ImGui::CollapsingHeader("Landmark Coordinates (3D)", ImGuiTreeNodeFlags_DefaultOpen)) {
-            ImGui::DragFloat3("Chin",        &autoRigLandmarks_.chin.x,       0.01f);
-            ImGui::DragFloat3("Groin",       &autoRigLandmarks_.groin.x,      0.01f);
-            ImGui::DragFloat3("Left Elbow",  &autoRigLandmarks_.leftElbow.x,  0.01f);
-            ImGui::DragFloat3("Left Wrist",  &autoRigLandmarks_.leftWrist.x,  0.01f);
-            ImGui::DragFloat3("Left Knee",   &autoRigLandmarks_.leftKnee.x,   0.01f);
-            ImGui::DragFloat3("Left Ankle",  &autoRigLandmarks_.leftAnkle.x,  0.01f);
+        if (ImGui::CollapsingHeader("Landmark Coordinates (3D Fine-Tune)")) {
+            bool coordChanged = false;
+            coordChanged |= ImGui::DragFloat3("Head",           &autoRigLandmarks_.head.x,          0.01f);
+            coordChanged |= ImGui::DragFloat3("Chin",           &autoRigLandmarks_.chin.x,          0.01f);
+            coordChanged |= ImGui::DragFloat3("Groin",          &autoRigLandmarks_.groin.x,         0.01f);
+            coordChanged |= ImGui::DragFloat3("Left Shoulder",  &autoRigLandmarks_.leftShoulder.x,  0.01f);
+            coordChanged |= ImGui::DragFloat3("Left Elbow",     &autoRigLandmarks_.leftElbow.x,     0.01f);
+            coordChanged |= ImGui::DragFloat3("Left Wrist",     &autoRigLandmarks_.leftWrist.x,     0.01f);
+            coordChanged |= ImGui::DragFloat3("Left Knee",      &autoRigLandmarks_.leftKnee.x,      0.01f);
+            coordChanged |= ImGui::DragFloat3("Left Ankle",     &autoRigLandmarks_.leftAnkle.x,     0.01f);
             if (!autoRigLandmarks_.mirrorX) {
-                ImGui::DragFloat3("Right Elbow", &autoRigLandmarks_.rightElbow.x, 0.01f);
-                ImGui::DragFloat3("Right Wrist", &autoRigLandmarks_.rightWrist.x, 0.01f);
-                ImGui::DragFloat3("Right Knee",  &autoRigLandmarks_.rightKnee.x,  0.01f);
-                ImGui::DragFloat3("Right Ankle", &autoRigLandmarks_.rightAnkle.x, 0.01f);
+                coordChanged |= ImGui::DragFloat3("Right Shoulder", &autoRigLandmarks_.rightShoulder.x, 0.01f);
+                coordChanged |= ImGui::DragFloat3("Right Elbow",    &autoRigLandmarks_.rightElbow.x,    0.01f);
+                coordChanged |= ImGui::DragFloat3("Right Wrist",    &autoRigLandmarks_.rightWrist.x,    0.01f);
+                coordChanged |= ImGui::DragFloat3("Right Knee",     &autoRigLandmarks_.rightKnee.x,     0.01f);
+                coordChanged |= ImGui::DragFloat3("Right Ankle",    &autoRigLandmarks_.rightAnkle.x,    0.01f);
+            } else if (coordChanged) {
+                autoRigLandmarks_.EnforceSymmetryFromLeft();
             }
+            if (coordChanged) SyncAutoRigPinsToViewport();
         }
 
         ImGui::Separator();
         if (ImGui::Button("3. Generate Rig & Auto-Weights (GVB)", ImVec2(260.0f, 30.0f))) {
             std::vector<Vec3> verts;
+            std::vector<Vec2> uvs;
             std::vector<u32>  inds;
             std::string baseName = "AutoRig_Character";
             if (reg && autoRigTargetEntity_ != entt::null && reg->valid(autoRigTargetEntity_)) {
                 if (const auto* tag = reg->try_get<TagComponent>(autoRigTargetEntity_)) baseName = tag->name + "_Rig";
-                if (const auto* mc = reg->try_get<MeshComponent>(autoRigTargetEntity_)) {
-                    const Mat4 world = ComputeEntityWorldMatrix(*reg, autoRigTargetEntity_);
-                    verts.reserve(mc->cpuVertices.size());
-                    for (const auto& p : mc->cpuVertices) {
-                        verts.emplace_back(
-                            world.m[0] * p.x + world.m[4] * p.y + world.m[8]  * p.z + world.m[12],
-                            world.m[1] * p.x + world.m[5] * p.y + world.m[9]  * p.z + world.m[13],
-                            world.m[2] * p.x + world.m[6] * p.y + world.m[10] * p.z + world.m[14]);
-                    }
-                    inds = mc->cpuIndices;
-                }
+                ExtractEntityMeshCpuData(reg, autoRigTargetEntity_, verts, uvs, inds);
             }
             if (verts.empty()) {
                 // Fallback synthetic humanoid point cloud if mesh has no CPU vertices cached
@@ -754,14 +1110,16 @@ private:
             ImGui::TextWrapped("%s", lastAutoRigSummary_.c_str());
         }
 
-        // Live Weight Heatmap & Pose Deformation Controls
+        // Live Weight Heatmap, Control Rings & Pose Deformation Controls
         auto& prev = Animation::AutoRigLivePreviewState::Get();
         if (prev.active && !prev.skeleton.bones.empty()) {
             ImGui::Separator();
-            ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.35f, 1.0f), "Live Viewport Preview & Pose Tester");
-            ImGui::Checkbox("Show 3D Skeleton", &prev.showSkeleton);
+            ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.35f, 1.0f), "Live Viewport Preview, Control Rig & Export");
+            ImGui::Checkbox("Control Rings", &prev.showControlRings);
             ImGui::SameLine();
-            ImGui::Checkbox("Show Weight Heatmap", &prev.showHeatmap);
+            ImGui::Checkbox("3D Skeleton", &prev.showSkeleton);
+            ImGui::SameLine();
+            ImGui::Checkbox("Weight Heatmap", &prev.showHeatmap);
 
             int boneIdx = std::clamp(prev.inspectBoneIndex, 0, static_cast<int>(prev.skeleton.bones.size()) - 1);
             if (ImGui::BeginCombo("Inspect Bone (Heatmap)", prev.skeleton.bones[static_cast<size_t>(boneIdx)].name.c_str())) {
@@ -786,11 +1144,351 @@ private:
                 ImGui::EndCombo();
             }
 
+            if (ImGui::Button("4. Bind & Spawn Control Circles (W/E/R)")) {
+                SpawnAutoRigControlBones();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("5. Save Rigged Character (.schar.json)")) {
+                SaveRiggedCharacterAsset();
+            }
+
+            if (!autoRigBoneEntities_.empty()) {
+                if (ImGui::Button("Controls Only (Hide Skeleton)")) {
+                    prev.showControlRings = true;
+                    prev.showSkeleton     = false;
+                    prev.showHeatmap      = false;
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Reset Pose")) {
+                    ResetAutoRigControlBones();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Clear Controls")) {
+                    ClearAutoRigControlBones();
+                }
+                ImGui::TextColored(ImVec4(0.45f, 0.95f, 0.60f, 1.0f),
+                    "Control Rig Active (%zu circles): Click any ring in Viewport -> Move (W), Rotate (E), Scale (R)!",
+                    autoRigBoneEntities_.size());
+            }
+
             if (ImGui::Button("Close Live Preview & Restore Mesh")) {
+                ClearAutoRigControlBones();
                 RestoreOriginalMeshBuffer();
+                prev.controlRings.clear();
+                prev.weightPaintMode = false;
+                prev.ClearRigHistory();
                 prev.active = false;
             }
+
+            // Interactive Weight Painting Brush Controls
+            ImGui::Separator();
+            ImGui::TextColored(ImVec4(0.45f, 0.92f, 1.0f, 1.0f), "Weight Painting Brush (Viewport)");
+            {
+                const bool wpOn = prev.weightPaintMode;
+                if (wpOn) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.15f, 0.58f, 0.82f, 1.0f));
+                if (ImGui::Button(wpOn ? "Weight Paint Mode: ON (Esc to Exit)" : "Enable Weight Paint Mode")) {
+                    prev.weightPaintMode = !prev.weightPaintMode;
+                    if (prev.weightPaintMode) prev.showHeatmap = true;
+                }
+                if (wpOn) ImGui::PopStyleColor();
+            }
+            if (prev.weightPaintMode) {
+                const char* brushModes[] = { "Add (+)", "Subtract (-)", "Smooth", "Set Value" };
+                ImGui::Combo("Brush Mode", &prev.paintBrushMode, brushModes, 4);
+                StrataUI::SliderFloat("Brush Radius (px)", &prev.paintRadiusPx, 10.0f, 160.0f);
+                StrataUI::SliderFloat("Brush Strength",    &prev.paintStrength, 0.02f, 1.0f);
+                if (prev.paintBrushMode == 3) {
+                    StrataUI::SliderFloat("Target Weight", &prev.paintTargetVal, 0.0f, 1.0f);
+                }
+                ImGui::Checkbox("Mirror X Brush Symmetry", &prev.paintMirrorX);
+
+                // Direct scrollable Bone List for Weight Painting (Blender Vertex Groups style)
+                const int totalBones = static_cast<int>(prev.skeleton.bones.size());
+                if (totalBones > 0) {
+                    ImGui::Spacing();
+                    ImGui::TextColored(ImVec4(0.85f, 0.92f, 1.0f, 1.0f), "Select Bone to Paint (%d):", totalBones);
+                    if (ImGui::SmallButton("< Prev Bone")) {
+                        prev.inspectBoneIndex = (prev.inspectBoneIndex - 1 + totalBones) % totalBones;
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Next Bone >")) {
+                        prev.inspectBoneIndex = (prev.inspectBoneIndex + 1) % totalBones;
+                    }
+                    ImGui::SameLine();
+                    ImGui::SetNextItemWidth(-1.0f);
+                    ImGui::InputTextWithHint("##WeightBoneFilter", "Filter bone...", weightPaintBoneFilter_, sizeof(weightPaintBoneFilter_));
+
+                    std::string filterLow(weightPaintBoneFilter_);
+                    for (char& ch : filterLow) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+
+                    ImGui::BeginChild("##WeightPaintBoneList", ImVec2(0.0f, 165.0f), true);
+                    for (int i = 0; i < totalBones; ++i) {
+                        const auto& b = prev.skeleton.bones[static_cast<size_t>(i)];
+                        if (!filterLow.empty()) {
+                            std::string nameLow = b.name;
+                            for (char& ch : nameLow) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                            if (nameLow.find(filterLow) == std::string::npos) continue;
+                        }
+
+                        // Compute hierarchy depth for subtle indentation
+                        int depth = 0;
+                        i32 p = b.parentIndex;
+                        while (p >= 0 && p < totalBones && depth < 6) {
+                            p = prev.skeleton.bones[static_cast<size_t>(p)].parentIndex;
+                            depth++;
+                        }
+
+                        ImVec4 dotCol(0.30f, 0.90f, 1.00f, 1.0f);
+                        if (b.chainTag == "arm_l" || b.chainTag == "leg_l") dotCol = ImVec4(0.28f, 0.95f, 0.48f, 1.0f);
+                        else if (b.chainTag == "arm_r" || b.chainTag == "leg_r") dotCol = ImVec4(1.00f, 0.60f, 0.24f, 1.0f);
+                        if (b.role == Animation::HumanoidRole::Hips || b.role == Animation::HumanoidRole::Head) {
+                            dotCol = ImVec4(1.00f, 0.90f, 0.30f, 1.0f);
+                        }
+
+                        const bool isSelected = (prev.inspectBoneIndex == i);
+                        ImGui::PushID(i);
+                        if (depth > 0) ImGui::Indent(static_cast<f32>(depth) * 8.0f);
+                        ImGui::TextColored(dotCol, "*");
+                        ImGui::SameLine(0.0f, 5.0f);
+                        if (ImGui::Selectable(b.name.c_str(), isSelected)) {
+                            prev.inspectBoneIndex = i;
+                        }
+                        if (depth > 0) ImGui::Unindent(static_cast<f32>(depth) * 8.0f);
+                        ImGui::PopID();
+                    }
+                    ImGui::EndChild();
+                }
+            }
+            if (prev.CanRigUndo() || prev.CanRigRedo()) {
+                ImGui::TextDisabled("Rig Undo Steps: %zu | Redo: %zu (Ctrl+Z / Ctrl+Y)",
+                    prev.rigUndoStack.size(), prev.rigRedoStack.size());
+            }
         }
+
+        // Load previously saved Combined Rigged Characters (.schar.json)
+        {
+            std::filesystem::path charDir = Core::PathResolver::GetContentDir() / "Characters";
+            std::error_code ec;
+            if (std::filesystem::exists(charDir, ec)) {
+                std::vector<std::filesystem::path> charFiles;
+                for (const auto& entry : std::filesystem::directory_iterator(charDir, ec)) {
+                    if (entry.is_regular_file() && entry.path().filename().string().ends_with(".schar.json")) {
+                        charFiles.push_back(entry.path());
+                    }
+                }
+                if (!charFiles.empty()) {
+                    ImGui::Separator();
+                    ImGui::TextColored(ImVec4(0.55f, 0.85f, 1.0f, 1.0f), "Saved Rigged Characters (.schar.json)");
+                    for (const auto& cf : charFiles) {
+                        const std::string fname = cf.filename().string();
+                        if (ImGui::SmallButton(("Load " + fname).c_str())) {
+                            LoadRiggedCharacterAsset(cf.generic_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    void SaveRiggedCharacterAsset() noexcept {
+        auto* reg = EditorContext::GetRegistry();
+        auto& prev = Animation::AutoRigLivePreviewState::Get();
+        if (!reg || !prev.active || prev.skeleton.bones.empty()) return;
+
+        Animation::RiggedCharacterAsset asset{};
+        asset.name          = prev.skeleton.name;
+        asset.skeleton      = prev.skeleton;
+        asset.vertexWeights = prev.vertexWeights;
+
+        if (autoRigTargetEntity_ != entt::null && reg->valid(autoRigTargetEntity_)) {
+            if (const auto* tag = reg->try_get<TagComponent>(autoRigTargetEntity_)) {
+                asset.name = tag->name + "_Rigged";
+            }
+            if (const auto* mc = reg->try_get<MeshComponent>(autoRigTargetEntity_)) {
+                asset.meshSourcePath = mc->sourcePath;
+                asset.meshIndex      = mc->meshIndex;
+            }
+            if (const auto* tr = reg->try_get<TransformComponent>(autoRigTargetEntity_)) {
+                asset.position = tr->position;
+                asset.rotation = tr->rotation;
+                asset.scale    = tr->scale;
+            }
+            if (const auto* mat = reg->try_get<MaterialComponent>(autoRigTargetEntity_)) {
+                asset.albedo                   = mat->albedo;
+                asset.metallic                 = mat->metallic;
+                asset.roughness                = mat->roughness;
+                asset.albedoMapPath            = mat->albedoMapPath;
+                asset.normalMapPath            = mat->normalMapPath;
+                asset.metallicRoughnessMapPath = mat->metallicRoughnessMapPath;
+            }
+        }
+
+        std::filesystem::path charDir = Core::PathResolver::GetContentDir() / "Characters";
+        std::error_code ec;
+        std::filesystem::create_directories(charDir, ec);
+        const std::string outPath = (charDir / (asset.name + ".schar.json")).generic_string();
+        if (asset.SaveToFile(outPath)) {
+            lastAutoRigSummary_ = "Saved combined Rigged Character (Mesh + Skeleton + Weights) -> " + outPath;
+            ConsolePanel::LogInfo("[StrataAutoRigger] " + lastAutoRigSummary_);
+        } else {
+            lastAutoRigSummary_ = "Failed to save Rigged Character to " + outPath;
+            ConsolePanel::LogWarning("[StrataAutoRigger] " + lastAutoRigSummary_);
+        }
+    }
+
+    void LoadRiggedCharacterAsset(const std::string& path) noexcept {
+        auto* reg = EditorContext::GetRegistry();
+        if (!reg) return;
+
+        Animation::RiggedCharacterAsset asset{};
+        if (!asset.LoadFromFile(path)) {
+            ConsolePanel::LogWarning("[StrataAutoRigger] Failed to load Rigged Character: " + path);
+            return;
+        }
+
+        // Find matching mesh entity in scene, or spawn it from meshSourcePath
+        entt::entity target = entt::null;
+        for (auto [e, mc] : reg->view<MeshComponent>().each()) {
+            if (!asset.meshSourcePath.empty() && mc.sourcePath == asset.meshSourcePath && mc.meshIndex == asset.meshIndex) {
+                target = e;
+                break;
+            }
+        }
+        if (target == entt::null && !asset.meshSourcePath.empty()) {
+            EditorContext::SpawnGltfModel(asset.meshSourcePath);
+            for (auto [e, mc] : reg->view<MeshComponent>().each()) {
+                if (mc.sourcePath == asset.meshSourcePath && mc.meshIndex == asset.meshIndex) {
+                    target = e;
+                    break;
+                }
+            }
+        }
+        if (target == entt::null) target = autoRigTargetEntity_;
+        if (target == entt::null || !reg->valid(target)) {
+            ConsolePanel::LogWarning("[StrataAutoRigger] Loaded skeleton, but target mesh was not found: " + asset.meshSourcePath);
+            return;
+        }
+
+        autoRigTargetEntity_ = target;
+        RefreshAutoRigMeshCache(reg, target, false);
+
+        std::vector<Vec3> vertsWS;
+        std::vector<Vec2> uvs;
+        std::vector<u32>  inds;
+        ExtractEntityMeshCpuData(reg, target, vertsWS, uvs, inds);
+
+        auto& prev = Animation::AutoRigLivePreviewState::Get();
+        prev.active               = true;
+        prev.skeleton             = asset.skeleton;
+        prev.bindVerticesWS       = vertsWS;
+        prev.deformedVerticesWS   = vertsWS;
+        prev.vertexWeights        = asset.vertexWeights;
+        prev.posedBonePositionsWS = asset.skeleton.ComputeWorldPositions(Vec3::Zero());
+        prev.testPose             = Animation::StrataAutoRigger::TestPose::BindPose;
+        prev.showControlRings     = true;
+        prev.showSkeleton         = false;
+        prev.showHeatmap          = false;
+        skeleton_                 = asset.skeleton;
+
+        InitLiveSkinningGpuBuffers(vertsWS, inds);
+        SpawnAutoRigControlBones();
+        lastAutoRigSummary_ = "Loaded Rigged Character '" + asset.name + "' (" +
+            std::to_string(asset.skeleton.bones.size()) + " bones, " +
+            std::to_string(asset.vertexWeights.size()) + " weighted verts).";
+        ConsolePanel::LogInfo("[StrataAutoRigger] " + lastAutoRigSummary_);
+    }
+
+    void ClearAutoRigControlBones() noexcept {
+        auto* reg = EditorContext::GetRegistry();
+        if (reg) {
+            std::vector<entt::entity> toDestroy;
+            for (entt::entity e : autoRigBoneEntities_) {
+                if (e != entt::null && reg->valid(e)) toDestroy.push_back(e);
+            }
+            for (auto [e, tag] : reg->view<TagComponent>().each()) {
+                if (tag.tag == "AutoRigBone") toDestroy.push_back(e);
+            }
+            std::sort(toDestroy.begin(), toDestroy.end());
+            toDestroy.erase(std::unique(toDestroy.begin(), toDestroy.end()), toDestroy.end());
+            for (entt::entity e : toDestroy) {
+                if (reg->valid(e)) reg->destroy(e);
+            }
+        }
+        autoRigBoneEntities_.clear();
+        autoRigBoneBindLocalPos_.clear();
+        autoRigBoneBindWorldPos_.clear();
+        Animation::AutoRigLivePreviewState::Get().controlRings.clear();
+    }
+
+    void ResetAutoRigControlBones() noexcept {
+        auto* reg = EditorContext::GetRegistry();
+        if (!reg || autoRigBoneEntities_.size() != autoRigBoneBindLocalPos_.size()) return;
+        for (size_t i = 0; i < autoRigBoneEntities_.size(); ++i) {
+            entt::entity e = autoRigBoneEntities_[i];
+            if (e != entt::null && reg->valid(e) && reg->all_of<TransformComponent>(e)) {
+                auto& tr = reg->get<TransformComponent>(e);
+                tr.position = autoRigBoneBindLocalPos_[i];
+                tr.rotation = Vec3::Zero();
+                tr.scale    = Vec3(1.0f, 1.0f, 1.0f);
+            }
+        }
+    }
+
+    void SpawnAutoRigControlBones() noexcept {
+        auto* reg = EditorContext::GetRegistry();
+        auto& prev = Animation::AutoRigLivePreviewState::Get();
+        if (!reg || !prev.active || prev.skeleton.bones.empty()) return;
+
+        ClearAutoRigPins();
+        ClearAutoRigControlBones();
+
+        const auto& skel = prev.skeleton;
+        const auto worldPositions = skel.ComputeWorldPositions(Vec3::Zero());
+        const size_t n = skel.bones.size();
+        autoRigBoneEntities_.resize(n, entt::null);
+        autoRigBoneBindLocalPos_.resize(n, Vec3::Zero());
+        autoRigBoneBindWorldPos_ = worldPositions;
+
+        for (size_t i = 0; i < n; ++i) {
+            const auto& b = skel.bones[i];
+            entt::entity e = reg->create();
+            auto& tag = reg->emplace<TagComponent>(e);
+            tag.name = "RigCtrl_" + b.name;
+            tag.tag  = "AutoRigBone";
+
+            // Pure Transform control (no solid cube MeshComponent!) rendered as a clean 3D NURBS line circle!
+            auto& tr = reg->emplace<TransformComponent>(e);
+            tr.position = (b.parentIndex >= 0 && static_cast<size_t>(b.parentIndex) < worldPositions.size())
+                ? (worldPositions[i] - worldPositions[static_cast<size_t>(b.parentIndex)])
+                : worldPositions[i];
+            tr.rotation = Vec3::Zero();
+            tr.scale    = Vec3(1.0f, 1.0f, 1.0f);
+            autoRigBoneBindLocalPos_[i] = tr.position;
+
+            autoRigBoneEntities_[i] = e;
+        }
+
+        // Parent hierarchy so rotating/scaling upper arm transforms forearm + hand naturally!
+        for (size_t i = 0; i < n; ++i) {
+            const i32 pIdx = skel.bones[i].parentIndex;
+            if (pIdx >= 0 && static_cast<size_t>(pIdx) < n) {
+                entt::entity child  = autoRigBoneEntities_[i];
+                entt::entity parent = autoRigBoneEntities_[static_cast<size_t>(pIdx)];
+                reg->emplace<ParentComponent>(child).parent = parent;
+                reg->get_or_emplace<ChildrenComponent>(parent).children.push_back(child);
+            }
+        }
+
+        // Default to clean "Controls Only" mode (skeleton remains stored & active underneath!)
+        prev.testPose         = Animation::StrataAutoRigger::TestPose::BindPose;
+        prev.showControlRings = true;
+        prev.showSkeleton     = false;
+        prev.showHeatmap      = false;
+        if (!autoRigBoneEntities_.empty()) {
+            EditorContext::SetSelectedEntity(autoRigBoneEntities_[0]);
+        }
+        ConsolePanel::LogInfo("[StrataAutoRigger] Bound & spawned " + std::to_string(n) +
+            " 3D line-circle controls (Controls-Only mode). Click any circle -> Move (W), Rotate (E), Scale (R)!");
     }
 
     void InitLiveSkinningGpuBuffers(const std::vector<Vec3>& vertsWS, const std::vector<u32>& inds) noexcept {
@@ -803,6 +1501,16 @@ private:
         autoRigOrigVertexBuf_ = mc->mesh;
         autoRigOrigVertCount_ = mc->vertexCount;
         autoRigBindLocalPos_  = mc->cpuVertices;
+        autoRigBindUVs_       = mc->cpuUVs;
+        if (autoRigBindUVs_.size() != vertsWS.size() && !mc->sourcePath.empty()) {
+            const std::vector<Assets::Vertex>* cachedV = nullptr;
+            const std::vector<u32>* cachedI = nullptr;
+            if (Assets::StaticMeshCache::Get().GetCachedMeshTriangles(mc->sourcePath, mc->meshIndex, cachedV, cachedI) &&
+                cachedV && cachedV->size() == vertsWS.size()) {
+                autoRigBindUVs_.resize(cachedV->size());
+                for (size_t i = 0; i < cachedV->size(); ++i) autoRigBindUVs_[i] = (*cachedV)[i].texCoord;
+            }
+        }
         autoRigIndices_       = inds;
 
         // Allocate 3-frame ring-buffered GPU vertex buffers (DX12 safe — never overwrites in-flight frames)
@@ -816,6 +1524,10 @@ private:
             autoRigRingVB_[i] = gpu.CreateBuffer(vbDesc);
         }
         autoRigRingIdx_ = 0;
+        ConsolePanel::LogInfo("[StrataAutoRigger] Live GPU Skinning READY: " +
+            std::to_string(vertsWS.size()) + " verts, " +
+            std::to_string(inds.size() / 3u) + " tris, UVs=" +
+            std::to_string(autoRigBindUVs_.size()) + ".");
     }
 
     void RestoreOriginalMeshBuffer() noexcept {
@@ -843,19 +1555,127 @@ private:
         const f32 dt = std::clamp(ImGui::GetIO().DeltaTime, 0.001f, 0.05f);
         prev.poseTimeSec += dt;
 
+        auto* reg = EditorContext::GetRegistry();
+        const bool interactiveBonesActive = (reg && autoRigBoneEntities_.size() == prev.skeleton.bones.size() &&
+                                             !autoRigBoneEntities_.empty() &&
+                                             prev.testPose == Animation::StrataAutoRigger::TestPose::BindPose);
+
         std::vector<Mat4> boneDeltas;
-        Animation::StrataAutoRigger::EvaluateTestPose(
-            prev.skeleton, prev.testPose, prev.poseTimeSec, boneDeltas, prev.posedBonePositionsWS);
+        if (interactiveBonesActive) {
+            const size_t n = prev.skeleton.bones.size();
+            boneDeltas.resize(n, Mat4::Identity());
+            prev.posedBonePositionsWS.resize(n, Vec3::Zero());
+            prev.controlRings.clear();
+            prev.controlRings.reserve(n);
+
+            const f32 charH = std::max(0.5f, autoRigBoundsMax_.y - autoRigBoundsMin_.y);
+            std::vector<Mat4> boneWorld(n, Mat4::Identity());
+            std::vector<Vec3> boneLocalScale(n, Vec3(1.0f, 1.0f, 1.0f));
+            for (size_t i = 0; i < n; ++i) {
+                entt::entity e = autoRigBoneEntities_[i];
+                Vec3 lpos   = autoRigBoneBindLocalPos_[i];
+                Vec3 lrot   = Vec3::Zero();
+                Vec3 lscale = Vec3(1.0f, 1.0f, 1.0f);
+                if (e != entt::null && reg->valid(e) && reg->all_of<TransformComponent>(e)) {
+                    const auto& tr = reg->get<TransformComponent>(e);
+                    lpos   = tr.position;
+                    lrot   = tr.rotation;
+                    lscale = tr.scale;
+                }
+                boneLocalScale[i] = lscale;
+                const Mat4 localM = Mat4::Translation(lpos) * Mat4::RotationEuler(lrot) * Mat4::Scale(lscale);
+                const i32 pIdx = prev.skeleton.bones[i].parentIndex;
+                boneWorld[i] = (pIdx >= 0 && static_cast<size_t>(pIdx) < n)
+                    ? (boneWorld[static_cast<size_t>(pIdx)] * localM)
+                    : localM;
+                const Vec3 bp = autoRigBoneBindWorldPos_[i];
+                boneDeltas[i] = boneWorld[i] * Mat4::Translation(Vec3(-bp.x, -bp.y, -bp.z));
+                prev.posedBonePositionsWS[i] = Vec3(boneWorld[i].m[12], boneWorld[i].m[13], boneWorld[i].m[14]);
+            }
+
+            // Pass 2: Build Bone-Tangent Orthonormal Frame (Gram-Schmidt) so every ring wraps cleanly
+            // perpendicular to the real bone axis in ANY pose (A-Pose, T-Pose, bent limbs, etc.)!
+            for (size_t i = 0; i < n; ++i) {
+                entt::entity e = autoRigBoneEntities_[i];
+                const auto& b = prev.skeleton.bones[i];
+                const Vec3 wpos = prev.posedBonePositionsWS[i];
+
+                // Determine primary child position (or inherit parent->self direction for leaf bones)
+                Vec3 tangent = Vec3::Up();
+                bool foundDir = false;
+                for (size_t c = 0; c < n; ++c) {
+                    if (prev.skeleton.bones[c].parentIndex == static_cast<i32>(i)) {
+                        if (b.role == Animation::HumanoidRole::UpperChest &&
+                            prev.skeleton.bones[c].role != Animation::HumanoidRole::Neck) continue;
+                        if (b.role == Animation::HumanoidRole::Hips &&
+                            prev.skeleton.bones[c].role != Animation::HumanoidRole::Spine) continue;
+                        const Vec3 d = prev.posedBonePositionsWS[c] - wpos;
+                        if (d.Length() > 1e-4f) {
+                            tangent = d.Normalized();
+                            foundDir = true;
+                            break;
+                        }
+                    }
+                }
+                if (!foundDir && b.parentIndex >= 0 && static_cast<size_t>(b.parentIndex) < n) {
+                    const Vec3 d = wpos - prev.posedBonePositionsWS[static_cast<size_t>(b.parentIndex)];
+                    if (d.Length() > 1e-4f) {
+                        tangent = d.Normalized();
+                        foundDir = true;
+                    }
+                }
+
+                // Stable reference axis from the bone's own rotated world frame
+                Vec3 xAxis(boneWorld[i].m[0], boneWorld[i].m[1], boneWorld[i].m[2]);
+                Vec3 zAxis(boneWorld[i].m[8], boneWorld[i].m[9], boneWorld[i].m[10]);
+                if (xAxis.Length() > 1e-4f) xAxis = xAxis.Normalized(); else xAxis = Vec3(1.0f, 0.0f, 0.0f);
+                if (zAxis.Length() > 1e-4f) zAxis = zAxis.Normalized(); else zAxis = Vec3(0.0f, 0.0f, 1.0f);
+
+                const Vec3 ref = (std::abs(tangent.Dot(zAxis)) < 0.90f) ? zAxis : xAxis;
+                Vec3 axisU = tangent.Cross(ref);
+                if (axisU.Length() > 1e-4f) axisU = axisU.Normalized(); else axisU = Vec3(1.0f, 0.0f, 0.0f);
+                Vec3 axisV = tangent.Cross(axisU).Normalized();
+
+                // Propagate uniform scale visual feedback when user scales control with 'R'
+                const f32 avgScl = (std::abs(boneLocalScale[i].x) + std::abs(boneLocalScale[i].y) + std::abs(boneLocalScale[i].z)) / 3.0f;
+
+                Animation::RigControlRing ring{};
+                ring.entityId = static_cast<u32>(entt::to_integral(e));
+                ring.name     = b.name;
+                ring.centerWS = wpos;
+                ring.axisU    = axisU;
+                ring.axisV    = axisV;
+
+                f32 baseR = charH * 0.062f;
+                if (b.role == Animation::HumanoidRole::Hips)       baseR = charH * 0.145f;
+                else if (b.role == Animation::HumanoidRole::Spine) baseR = charH * 0.125f;
+                else if (b.role == Animation::HumanoidRole::Chest || b.role == Animation::HumanoidRole::UpperChest) baseR = charH * 0.135f;
+                else if (b.role == Animation::HumanoidRole::Head)  baseR = charH * 0.095f;
+                else if (b.role == Animation::HumanoidRole::Neck)  baseR = charH * 0.058f;
+                else if (b.role == Animation::HumanoidRole::LeftShoulder || b.role == Animation::HumanoidRole::RightShoulder) baseR = charH * 0.055f;
+                else if (b.role == Animation::HumanoidRole::LeftFoot || b.role == Animation::HumanoidRole::RightFoot) baseR = charH * 0.072f;
+                ring.radius = baseR * std::clamp(avgScl, 0.25f, 4.0f);
+
+                ring.color = Vec3(0.25f, 0.90f, 1.0f);
+                if (b.chainTag == "arm_l" || b.chainTag == "leg_l") ring.color = Vec3(0.25f, 0.95f, 0.45f);
+                else if (b.chainTag == "arm_r" || b.chainTag == "leg_r") ring.color = Vec3(1.00f, 0.58f, 0.22f);
+                if (b.role == Animation::HumanoidRole::Hips || b.role == Animation::HumanoidRole::Head) ring.color = Vec3(1.00f, 0.88f, 0.25f);
+
+                prev.controlRings.push_back(std::move(ring));
+            }
+        } else {
+            Animation::StrataAutoRigger::EvaluateTestPose(
+                prev.skeleton, prev.testPose, prev.poseTimeSec, boneDeltas, prev.posedBonePositionsWS);
+        }
         Animation::StrataAutoRigger::EvaluateLinearBlendSkinning(
             prev.bindVerticesWS, prev.vertexWeights, boneDeltas, prev.deformedVerticesWS);
 
         // Live GPU vertex buffer update on the target mesh entity (using 3-frame ring buffer)
-        auto* reg = EditorContext::GetRegistry();
         if (!reg || autoRigTargetEntity_ == entt::null || !reg->valid(autoRigTargetEntity_)) return;
         auto* mc = reg->try_get<MeshComponent>(autoRigTargetEntity_);
         if (!mc || !autoRigRingVB_[0].Valid() || prev.deformedVerticesWS.empty()) return;
 
-        if (prev.testPose == Animation::StrataAutoRigger::TestPose::BindPose) {
+        if (!interactiveBonesActive && prev.testPose == Animation::StrataAutoRigger::TestPose::BindPose) {
             if (autoRigOrigVertexBuf_.Valid()) mc->mesh = autoRigOrigVertexBuf_;
             return;
         }
@@ -876,7 +1696,7 @@ private:
             const Vec3 d = prev.deformedVerticesWS[i] - origin;
             autoRigScratchVerts_[i].position = Vec3(d.Dot(axX) / sx, d.Dot(axY) / sy, d.Dot(axZ) / sz);
             autoRigScratchVerts_[i].normal   = Vec3::Up();
-            autoRigScratchVerts_[i].texCoord = Vec2(0.0f, 0.0f);
+            autoRigScratchVerts_[i].texCoord = (i < autoRigBindUVs_.size()) ? autoRigBindUVs_[i] : Vec2(0.0f, 0.0f);
             autoRigScratchVerts_[i].tangent  = Vec4(1.0f, 0.0f, 0.0f, 1.0f);
         }
         // Recompute smooth vertex normals so deformed lighting looks crisp
@@ -913,12 +1733,24 @@ private:
     Animation::AutoRigSettings  autoRigSettings_{};
     entt::entity                autoRigTargetEntity_ = entt::null;
     std::vector<entt::entity>   autoRigPinEntities_;
+    std::vector<Vec3>           autoRigPreviewVertsWS_;
+    Vec3                        autoRigBoundsMin_      = Vec3(-0.5f, 0.0f, -0.3f);
+    Vec3                        autoRigBoundsMax_      = Vec3( 0.5f, 1.8f,  0.3f);
+    int                         autoRigDragPinFront_   = -1;
+    int                         autoRigDragPinSide_    = -1;
+    bool                        autoRigShowPinLabels_  = true;
+    bool                        autoRigFlipSideView_   = false;
+    char                        weightPaintBoneFilter_[64] = "";
     std::string                 lastAutoRigSummary_;
     RHI::Handle                 autoRigOrigVertexBuf_{};
     u32                         autoRigOrigVertCount_ = 0;
     RHI::Handle                 autoRigRingVB_[3]{};
     int                         autoRigRingIdx_ = 0;
+    std::vector<entt::entity>   autoRigBoneEntities_;
+    std::vector<Vec3>           autoRigBoneBindLocalPos_;
+    std::vector<Vec3>           autoRigBoneBindWorldPos_;
     std::vector<Vec3>           autoRigBindLocalPos_;
+    std::vector<Vec2>           autoRigBindUVs_;
     std::vector<u32>            autoRigIndices_;
     std::vector<Assets::Vertex> autoRigScratchVerts_;
     Animation::SkeletonAsset   skeleton_;

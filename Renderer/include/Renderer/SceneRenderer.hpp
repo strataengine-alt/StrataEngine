@@ -25,10 +25,12 @@
 
 #include <Windows.h>
 #include <d3d12.h>
+#include <d3dcompiler.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <functional>
 #include <vector>
 
 namespace StrataEngine::Renderer {
@@ -132,6 +134,7 @@ public:
         gpu.WaitForGPU();
 
         decimaOcclusion_.Shutdown();
+        ReleaseGpuPickingResources();
         frameGraph_.ClearResources();
 
         if (constantBuffer_.Valid()) {
@@ -200,8 +203,10 @@ public:
         if (cubeIB_.Valid())               { gpu.DestroyBuffer(cubeIB_);               cubeIB_ = {}; }
         if (spriteQuadVB_.Valid())         { gpu.DestroyBuffer(spriteQuadVB_);         spriteQuadVB_ = {}; }
         if (spriteQuadIB_.Valid())         { gpu.DestroyBuffer(spriteQuadIB_);         spriteQuadIB_ = {}; }
-        if (solidPipeline_.Valid())        { gpu.DestroyPipeline(solidPipeline_);      solidPipeline_ = {}; }
-        if (wireframePipeline_.Valid())    { gpu.DestroyPipeline(wireframePipeline_);  wireframePipeline_ = {}; }
+        if (solidPipeline_.Valid())        { gpu.DestroyPipeline(solidPipeline_);        solidPipeline_ = {}; }
+        if (translucentPipeline_.Valid())  { gpu.DestroyPipeline(translucentPipeline_);  translucentPipeline_ = {}; }
+        if (additivePipeline_.Valid())     { gpu.DestroyPipeline(additivePipeline_);     additivePipeline_ = {}; }
+        if (wireframePipeline_.Valid())    { gpu.DestroyPipeline(wireframePipeline_);    wireframePipeline_ = {}; }
         if (linePipeline_.Valid())         { gpu.DestroyPipeline(linePipeline_);       linePipeline_ = {}; }
         if (gizmoPipeline_.Valid())        { gpu.DestroyPipeline(gizmoPipeline_);      gizmoPipeline_ = {}; }
         if (shadowPipeline_.Valid())       { gpu.DestroyPipeline(shadowPipeline_);     shadowPipeline_ = {}; }
@@ -253,6 +258,12 @@ public:
         const auto* solidPipe        = gpu.GetPipeline(useMsaa
             ? (viewMode == 2u ? wireframePipelineMsaa_ : solidPipelineMsaa_)
             : (viewMode == 2u ? wireframePipeline_     : solidPipeline_));
+        const auto* translucentPipe  = gpu.GetPipeline(useMsaa
+            ? (viewMode == 2u ? wireframePipelineMsaa_ : (translucentPipelineMsaa_.Valid() ? translucentPipelineMsaa_ : solidPipelineMsaa_))
+            : (viewMode == 2u ? wireframePipeline_     : (translucentPipeline_.Valid() ? translucentPipeline_ : solidPipeline_)));
+        const auto* additivePipe     = gpu.GetPipeline(useMsaa
+            ? (viewMode == 2u ? wireframePipelineMsaa_ : (additivePipelineMsaa_.Valid() ? additivePipelineMsaa_ : solidPipelineMsaa_))
+            : (viewMode == 2u ? wireframePipeline_     : (additivePipeline_.Valid() ? additivePipeline_ : solidPipeline_)));
         const auto* linePipe         = gpu.GetPipeline(useMsaa ? linePipelineMsaa_ : linePipeline_);
         const auto* skyboxPipe       = gpu.GetPipeline(useMsaa ? skyboxPipelineMsaa_ : skyboxPipeline_);
         const auto* shadowPipe       = gpu.GetPipeline(shadowPipeline_);
@@ -540,9 +551,8 @@ public:
                     const auto* tag = registry->try_get<TagComponent>(entity);
                     if (tag && !tag->visible) continue;
                     if (registry->all_of<LightComponent>(entity) || registry->all_of<CameraComponent>(entity)) continue;
-                    if (tag && tag->tag == "Group" &&
+                    if (tag && (tag->tag == "Group" || tag->tag == "AutoRigBone") &&
                         !registry->all_of<MeshComponent>(entity) &&
-                        !registry->all_of<MaterialComponent>(entity) &&
                         !registry->all_of<ClothComponent>(entity)) {
                         continue;
                     }
@@ -580,6 +590,9 @@ public:
                     cl->IASetVertexBuffers(0, 1, &vbv);
                     cl->IASetIndexBuffer(&ibv);
 
+                    if (const auto* matSh = registry->try_get<MaterialComponent>(entity)) {
+                        if (matSh->blendMode >= 2u) continue; // Translucent / Additive materials let sunlight pass through
+                    }
                     consts.uvAndMatParams[3] = 0.0f; // opaque 3D mesh (no alpha clip)
                     Mat4 world = registry->all_of<ClothComponent>(entity) ? Mat4::Identity() : ComputeEntityWorldMatrix(*registry, entity);
                     Mat4 shadowMvp = shadowViewProjs[s] * world;
@@ -847,6 +860,8 @@ public:
 
                 const Mat4& viewProj = camFrame.viewProj;
                 outLastViewProj = viewProj;
+                lastRenderedViewProj_    = viewProj;
+                hasLastRenderedViewProj_ = true;
                 Mat4 identity = Mat4::Identity();
                 Frustum frustum = Frustum::FromViewProj(camFrameStd.viewProj);
 
@@ -903,38 +918,28 @@ public:
                     }
                 }
 
-                // Entidades visibles
+                // Entidades visibles (Pass 1: Opaque / Masked, Pass 2: Translucent / Additive sorted back-to-front)
                 const RHI::Pipeline* currentPipe = solidPipe;
                 cl->SetGraphicsRootSignature(currentPipe->rootSignature);
                 cl->SetPipelineState(currentPipe->pso);
                 bindSharedResources();
                 cl->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-                for (auto [entity, transform] : registry->view<TransformComponent>().each()) {
-                    stats.totalEntities++;
-                    const auto* tag = registry->try_get<TagComponent>(entity);
-                    if (tag && !tag->visible) continue;
+                struct TranslucentEntry {
+                    entt::entity entity;
+                    f32          distSq;
+                    u32          blendMode;
+                };
+                std::vector<TranslucentEntry> translucentQueue;
+                translucentQueue.reserve(32);
 
+                auto drawEntity3D = [&](entt::entity entity, const TransformComponent& transform, const RHI::Pipeline* passPipe) {
                     const bool isCloth   = registry->all_of<ClothComponent>(entity);
                     const bool isTerrain = IsTerrainEntity(*registry, entity);
                     const auto* meshComp = registry->try_get<MeshComponent>(entity);
-
-                    // Pure organizational Group containers, Sprite2D-only, Light, or Camera entities have no 3D mesh; do not draw a dummy cube
-                    if (!meshComp && !isCloth &&
-                        (registry->all_of<Sprite2DComponent>(entity) ||
-                         registry->all_of<LightComponent>(entity) ||
-                         registry->all_of<CameraComponent>(entity))) {
-                        continue;
-                    }
-                    if (tag && tag->tag == "Group" && !meshComp && !isCloth &&
-                        !registry->all_of<MaterialComponent>(entity) &&
-                        !registry->all_of<LightComponent>(entity)) {
-                        continue;
-                    }
-
                     Mat4 world = isCloth ? Mat4::Identity() : ComputeEntityWorldMatrix(*registry, entity);
 
-                    if (!isCloth && !isTerrain) {
+                    if (!isCloth && !isTerrain && passPipe == solidPipe) {
                         Vec3 bMin, bMax;
                         if (meshComp && meshComp->hasBounds) {
                             bMin = Vec3( 1e30f,  1e30f,  1e30f);
@@ -981,7 +986,7 @@ public:
                             if (!frustum.IntersectsSphere(center, boundRadius)) {
                                 stats.culledEntities++;
                                 occStats.frustumCulled++;
-                                continue;
+                                return;
                             }
                         }
 
@@ -990,7 +995,7 @@ public:
                             if (!foxOcclusion_.IsVisibleAABB(bMin, bMax)) {
                                 stats.culledEntities++;
                                 occStats.foxOcclusionCulled++;
-                                continue;
+                                return;
                             }
                         }
                     }
@@ -1000,13 +1005,12 @@ public:
                     u32 idxCount = cubeIndexCount_;
                     bool isCustomMesh = false;
 
-                    if (registry->all_of<MeshComponent>(entity)) {
-                        const auto& mc = registry->get<MeshComponent>(entity);
-                        if (!mc.visible) continue;
-                        if (mc.mesh.Valid() && mc.indexBuffer.Valid() && mc.indexCount > 0) {
-                            const auto* customVB = gpu.GetBuffer(mc.mesh);
-                            const auto* customIB = gpu.GetBuffer(mc.indexBuffer);
-                            if (customVB && customIB) { vb = customVB; ib = customIB; idxCount = mc.indexCount; isCustomMesh = true; }
+                    if (meshComp) {
+                        if (!meshComp->visible) return;
+                        if (meshComp->mesh.Valid() && meshComp->indexBuffer.Valid() && meshComp->indexCount > 0) {
+                            const auto* customVB = gpu.GetBuffer(meshComp->mesh);
+                            const auto* customIB = gpu.GetBuffer(meshComp->indexBuffer);
+                            if (customVB && customIB) { vb = customVB; ib = customIB; idxCount = meshComp->indexCount; isCustomMesh = true; }
                         }
                     }
 
@@ -1055,13 +1059,17 @@ public:
                     consts.colorGrade1[1] = 0.0f;
                     consts.colorGrade1[2] = 0.0f;
                     consts.colorGrade1[3] = 0.0f;
+                    consts.translucencyParams[0] = 1.0f;
+                    consts.translucencyParams[1] = 1.52f;
+                    consts.translucencyParams[2] = 0.3333f;
+                    consts.translucencyParams[3] = 0.0f;
 
                     RHI::DescriptorHandle albedoSrv = defaultWhiteSrv;
                     RHI::DescriptorHandle normalSrv = defaultNormalSrv;
                     RHI::DescriptorHandle mrSrv     = defaultWhiteSrv;
 
                     bool isSelected = (options.selectedEntity != entt::null && entity == options.selectedEntity);
-                    const RHI::Pipeline* desiredPipe = (isSelected && liveGraphPipe) ? liveGraphPipe : solidPipe;
+                    const RHI::Pipeline* desiredPipe = (isSelected && liveGraphPipe && passPipe == solidPipe) ? liveGraphPipe : passPipe;
                     if (desiredPipe != currentPipe) {
                         currentPipe = desiredPipe;
                         cl->SetGraphicsRootSignature(currentPipe->rootSignature);
@@ -1106,6 +1114,10 @@ public:
                         consts.colorGrade1[1] = std::clamp(mat->colorTemperature, -1.0f, 1.0f);
                         consts.colorGrade1[2] = std::clamp(mat->colorTint, -1.0f, 1.0f);
                         consts.colorGrade1[3] = std::clamp(mat->colorInvert, 0.0f, 1.0f);
+                        consts.translucencyParams[0] = std::clamp(mat->opacity, 0.0f, 1.0f);
+                        consts.translucencyParams[1] = std::clamp(mat->ior, 1.0f, 2.5f);
+                        consts.translucencyParams[2] = std::clamp(mat->opacityMaskClip, 0.0f, 1.0f);
+                        consts.translucencyParams[3] = static_cast<f32>(std::min(mat->blendMode, 3u));
 
                         if (!mat->albedoMapPath.empty())            albedoSrv = texLoader.GetOrLoadSrv(mat->albedoMapPath, false);
                         if (!mat->normalMapPath.empty())            normalSrv = texLoader.GetOrLoadSrv(mat->normalMapPath, true);
@@ -1123,7 +1135,7 @@ public:
                         consts.baseColorAndMetallic[0] = 0.32f; consts.baseColorAndMetallic[1] = 0.62f; consts.baseColorAndMetallic[2] = 0.92f;
                     }
 
-                    if (isSelected && !liveGraphPipe) {
+                    if (isSelected && !liveGraphPipe && passPipe == solidPipe) {
                         consts.emissiveAndIntensity[0] = std::max(consts.emissiveAndIntensity[0], 0.95f);
                         consts.emissiveAndIntensity[1] = std::max(consts.emissiveAndIntensity[1], 0.65f);
                         consts.emissiveAndIntensity[2] = std::max(consts.emissiveAndIntensity[2], 0.15f);
@@ -1139,6 +1151,56 @@ public:
                         stats.visibleEntities++;
                         stats.drawCalls++;
                         stats.triangles += idxCount / 3;
+                    }
+                };
+
+                for (auto [entity, transform] : registry->view<TransformComponent>().each()) {
+                    stats.totalEntities++;
+                    const auto* tag = registry->try_get<TagComponent>(entity);
+                    if (tag && !tag->visible) continue;
+
+                    const bool isCloth   = registry->all_of<ClothComponent>(entity);
+                    const auto* meshComp = registry->try_get<MeshComponent>(entity);
+
+                    // Pure organizational Group containers, Sprite2D-only, Light, or Camera entities have no 3D mesh; do not draw a dummy cube
+                    if (!meshComp && !isCloth &&
+                        (registry->all_of<Sprite2DComponent>(entity) ||
+                         registry->all_of<LightComponent>(entity) ||
+                         registry->all_of<CameraComponent>(entity))) {
+                        continue;
+                    }
+                    if (tag && (tag->tag == "Group" || tag->tag == "AutoRigBone") && !meshComp && !isCloth) {
+                        continue;
+                    }
+
+                    if (const auto* mat = registry->try_get<MaterialComponent>(entity)) {
+                        if (mat->blendMode == 2u || mat->blendMode == 3u) {
+                            const Mat4 wm = isCloth ? Mat4::Identity() : ComputeEntityWorldMatrix(*registry, entity);
+                            Vec3 center(wm.m[12], wm.m[13], wm.m[14]);
+                            if (meshComp && meshComp->hasBounds) {
+                                const Vec3 lc = (meshComp->boundsMin + meshComp->boundsMax) * 0.5f;
+                                center = Vec3(
+                                    wm.m[0] * lc.x + wm.m[4] * lc.y + wm.m[8]  * lc.z + wm.m[12],
+                                    wm.m[1] * lc.x + wm.m[5] * lc.y + wm.m[9]  * lc.z + wm.m[13],
+                                    wm.m[2] * lc.x + wm.m[6] * lc.y + wm.m[10] * lc.z + wm.m[14]
+                                );
+                            }
+                            const Vec3 d = center - camera.position;
+                            translucentQueue.push_back({ entity, d.x * d.x + d.y * d.y + d.z * d.z, mat->blendMode });
+                            continue;
+                        }
+                    }
+
+                    drawEntity3D(entity, transform, solidPipe);
+                }
+
+                // Pass 2: Translucent / Glass & Additive meshes sorted back-to-front (after all opaque geometry)
+                if (!translucentQueue.empty()) {
+                    std::sort(translucentQueue.begin(), translucentQueue.end(),
+                        [](const TranslucentEntry& a, const TranslucentEntry& b) { return a.distSq > b.distSq; });
+                    for (const auto& te : translucentQueue) {
+                        const RHI::Pipeline* p = (te.blendMode == 3u) ? additivePipe : translucentPipe;
+                        drawEntity3D(te.entity, registry->get<TransformComponent>(te.entity), p);
                     }
                 }
 
@@ -1232,6 +1294,7 @@ public:
                         consts.uvAndMatParams[3] = sp.litPbr ? -cutoff : (2.0f + cutoff);
                         consts.colorGrade0[0] = 0.0f; consts.colorGrade0[1] = 1.0f; consts.colorGrade0[2] = 0.0f; consts.colorGrade0[3] = 1.0f;
                         consts.colorGrade1[0] = 1.0f; consts.colorGrade1[1] = 0.0f; consts.colorGrade1[2] = 0.0f; consts.colorGrade1[3] = 0.0f;
+                        consts.translucencyParams[0] = 1.0f; consts.translucencyParams[1] = 1.52f; consts.translucencyParams[2] = 0.3333f; consts.translucencyParams[3] = 0.0f;
 
                         RHI::DescriptorHandle spSrv = sp.texturePath.empty()
                             ? defaultWhiteSrv
@@ -1312,6 +1375,10 @@ public:
                         consts.colorGrade1[1] = 0.0f;
                         consts.colorGrade1[2] = 0.0f;
                         consts.colorGrade1[3] = 0.0f;
+                        consts.translucencyParams[0] = 1.0f;
+                        consts.translucencyParams[1] = 1.52f;
+                        consts.translucencyParams[2] = 0.3333f;
+                        consts.translucencyParams[3] = 0.0f;
 
                         if (bindConstants(cl, consts)) {
                             cl->DrawIndexedInstanced(cubeIndexCount_, 1, 0, 0, 0);
@@ -1517,8 +1584,10 @@ private:
 
     void DestroyMsaaPipelines() noexcept {
         auto& gpu = RHI::GpuDevice::Get();
-        if (solidPipelineMsaa_.Valid())     { gpu.DestroyPipeline(solidPipelineMsaa_);     solidPipelineMsaa_ = {}; }
-        if (wireframePipelineMsaa_.Valid()) { gpu.DestroyPipeline(wireframePipelineMsaa_); wireframePipelineMsaa_ = {}; }
+        if (solidPipelineMsaa_.Valid())       { gpu.DestroyPipeline(solidPipelineMsaa_);       solidPipelineMsaa_ = {}; }
+        if (translucentPipelineMsaa_.Valid()) { gpu.DestroyPipeline(translucentPipelineMsaa_); translucentPipelineMsaa_ = {}; }
+        if (additivePipelineMsaa_.Valid())    { gpu.DestroyPipeline(additivePipelineMsaa_);    additivePipelineMsaa_ = {}; }
+        if (wireframePipelineMsaa_.Valid())   { gpu.DestroyPipeline(wireframePipelineMsaa_);   wireframePipelineMsaa_ = {}; }
         if (linePipelineMsaa_.Valid())      { gpu.DestroyPipeline(linePipelineMsaa_);      linePipelineMsaa_ = {}; }
         if (skyboxPipelineMsaa_.Valid())    { gpu.DestroyPipeline(skyboxPipelineMsaa_);    skyboxPipelineMsaa_ = {}; }
     }
@@ -1565,6 +1634,14 @@ private:
             solidDesc.depthEnable          = true;
             solidDesc.reversedZ            = true;
             replacePipe(solidPipeline_, gpu.CreatePipeline(solidDesc));
+            RHI::PipelineDesc transDesc = solidDesc;
+            transDesc.blendMode  = RHI::BlendMode::PremultipliedAlpha;
+            transDesc.depthWrite = false;
+            transDesc.twoSided   = true;
+            replacePipe(translucentPipeline_, gpu.CreatePipeline(transDesc));
+            RHI::PipelineDesc addDesc = transDesc;
+            addDesc.blendMode = RHI::BlendMode::Additive;
+            replacePipe(additivePipeline_, gpu.CreatePipeline(addDesc));
             RHI::PipelineDesc wireDesc = solidDesc; wireDesc.wireframe = true;
             replacePipe(wireframePipeline_, gpu.CreatePipeline(wireDesc));
         }
@@ -1639,6 +1716,16 @@ private:
         solidDesc.sampleCount          = sampleCount;
         solidDesc.sampleQuality        = sampleQuality;
         solidPipelineMsaa_ = gpu.CreatePipeline(solidDesc);
+
+        RHI::PipelineDesc transDesc = solidDesc;
+        transDesc.blendMode  = RHI::BlendMode::PremultipliedAlpha;
+        transDesc.depthWrite = false;
+        transDesc.twoSided   = true;
+        translucentPipelineMsaa_ = gpu.CreatePipeline(transDesc);
+
+        RHI::PipelineDesc addDesc = transDesc;
+        addDesc.blendMode = RHI::BlendMode::Additive;
+        additivePipelineMsaa_ = gpu.CreatePipeline(addDesc);
 
         RHI::PipelineDesc wireDesc = solidDesc;
         wireDesc.wireframe = true;
@@ -1958,6 +2045,16 @@ private:
         solidDesc.depthEnable          = true;
         solidDesc.reversedZ            = true;
         solidPipeline_ = gpu.CreatePipeline(solidDesc);
+
+        RHI::PipelineDesc transDesc = solidDesc;
+        transDesc.blendMode  = RHI::BlendMode::PremultipliedAlpha;
+        transDesc.depthWrite = false;
+        transDesc.twoSided   = true;
+        translucentPipeline_ = gpu.CreatePipeline(transDesc);
+
+        RHI::PipelineDesc addDesc = transDesc;
+        addDesc.blendMode = RHI::BlendMode::Additive;
+        additivePipeline_ = gpu.CreatePipeline(addDesc);
 
         RHI::PipelineDesc wireDesc = solidDesc;
         wireDesc.wireframe = true;
@@ -2287,10 +2384,14 @@ private:
     bool        clustersBuilt_ = false;
 
     RHI::Handle solidPipeline_;
+    RHI::Handle translucentPipeline_;
+    RHI::Handle additivePipeline_;
     RHI::Handle wireframePipeline_;
     RHI::Handle linePipeline_;
     RHI::Handle skyboxPipeline_;
     RHI::Handle solidPipelineMsaa_;
+    RHI::Handle translucentPipelineMsaa_;
+    RHI::Handle additivePipelineMsaa_;
     RHI::Handle wireframePipelineMsaa_;
     RHI::Handle linePipelineMsaa_;
     RHI::Handle skyboxPipelineMsaa_;
@@ -2309,6 +2410,335 @@ private:
     u32         spriteQuadIndexCount_ = 0;
     RHI::Handle gridVB_;
     u32         gridVertexCount_ = 0;
+
+public:
+    const Mat4& GetLastRenderedViewProj() const noexcept { return lastRenderedViewProj_; }
+    bool HasLastRenderedViewProj() const noexcept { return hasLastRenderedViewProj_; }
+
+    // GPU Pixel-Exact Entity-ID Picking (DX12 R32_UINT + Reversed-Z D32_FLOAT, 1x1 readback).
+    // Uses the exact same Reversed-Z gMVP, renderWidth_ x renderHeight_, and GPU vertex buffers as Render().
+    entt::entity PickEntityGpu(
+        entt::registry* registry,
+        const Mat4& viewProj,
+        f32 uvX,
+        f32 uvY,
+        const std::function<bool(entt::entity)>& filterFn = {}) noexcept
+    {
+        if (!initialized_ || !registry || renderWidth_ == 0 || renderHeight_ == 0) return entt::null;
+        if (uvX < 0.0f || uvX > 1.0f || uvY < 0.0f || uvY > 1.0f) return entt::null;
+
+        const Mat4 activeViewProj = hasLastRenderedViewProj_ ? lastRenderedViewProj_ : viewProj;
+
+        auto& gpu = RHI::GpuDevice::Get();
+        auto* d3d = gpu.GetDevice();
+        auto* queue = gpu.GetCommandQueue();
+        if (!d3d || !queue) return entt::null;
+
+        if (!EnsureGpuPickingResources(d3d, renderWidth_, renderHeight_)) return entt::null;
+
+        const u32 px = std::min(renderWidth_ - 1u, static_cast<u32>(uvX * static_cast<f32>(renderWidth_)));
+        const u32 py = std::min(renderHeight_ - 1u, static_cast<u32>(uvY * static_cast<f32>(renderHeight_)));
+
+        gpu.WaitForGPU();
+        pickCmdAlloc_->Reset();
+        pickCmdList_->Reset(pickCmdAlloc_, pickPso_);
+
+        auto barrier = [](ID3D12Resource* res, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after) {
+            D3D12_RESOURCE_BARRIER b{};
+            b.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+            b.Transition.pResource   = res;
+            b.Transition.StateBefore = before;
+            b.Transition.StateAfter  = after;
+            b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+            return b;
+        };
+
+        auto toRt = barrier(pickRt_, D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        pickCmdList_->ResourceBarrier(1, &toRt);
+
+        const D3D12_CPU_DESCRIPTOR_HANDLE rtv = pickRtvHeap_->GetCPUDescriptorHandleForHeapStart();
+        const D3D12_CPU_DESCRIPTOR_HANDLE dsv = pickDsvHeap_->GetCPUDescriptorHandleForHeapStart();
+
+        const float clearZero[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        pickCmdList_->ClearRenderTargetView(rtv, clearZero, 0, nullptr);
+        pickCmdList_->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 0.0f, 0, 0, nullptr); // Reversed-Z
+
+        pickCmdList_->OMSetRenderTargets(1, &rtv, FALSE, &dsv);
+
+        const D3D12_VIEWPORT vp{ 0.0f, 0.0f, static_cast<f32>(renderWidth_), static_cast<f32>(renderHeight_), 0.0f, 1.0f };
+        const D3D12_RECT sc{
+            static_cast<LONG>(px > 0 ? px - 1 : 0),
+            static_cast<LONG>(py > 0 ? py - 1 : 0),
+            static_cast<LONG>(std::min(renderWidth_, px + 2)),
+            static_cast<LONG>(std::min(renderHeight_, py + 2))
+        };
+        pickCmdList_->RSSetViewports(1, &vp);
+        pickCmdList_->RSSetScissorRects(1, &sc);
+        pickCmdList_->SetGraphicsRootSignature(pickRootSig_);
+        pickCmdList_->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+        const RHI::Buffer* defaultVB = gpu.GetBuffer(cubeVB_);
+        const RHI::Buffer* defaultIB = gpu.GetBuffer(cubeIB_);
+
+        for (auto [entity, tr] : registry->view<TransformComponent>().each()) {
+            if (filterFn && !filterFn(entity)) continue;
+            if (!registry->all_of<MeshComponent>(entity)) continue;
+            const auto& mc = registry->get<MeshComponent>(entity);
+            if (!mc.visible) continue;
+
+            const RHI::Buffer* vb = defaultVB;
+            const RHI::Buffer* ib = defaultIB;
+            u32 idxCount = cubeIndexCount_;
+            if (mc.mesh.Valid() && mc.indexBuffer.Valid() && mc.indexCount > 0) {
+                const auto* customVB = gpu.GetBuffer(mc.mesh);
+                const auto* customIB = gpu.GetBuffer(mc.indexBuffer);
+                if (customVB && customIB) {
+                    vb = customVB;
+                    ib = customIB;
+                    idxCount = mc.indexCount;
+                }
+            }
+            if (!vb || !ib || !vb->resource || !ib->resource || idxCount == 0) continue;
+
+            const Mat4 world = registry->all_of<ClothComponent>(entity) ? Mat4::Identity() : ComputeEntityWorldMatrix(*registry, entity);
+            const Mat4 mvp   = activeViewProj * world;
+
+            struct PickRootConsts {
+                f32 mvp[16];
+                u32 entityIdPlusOne;
+            } rc{};
+            std::memcpy(rc.mvp, mvp.m, sizeof(rc.mvp));
+            rc.entityIdPlusOne = static_cast<u32>(entt::to_integral(entity)) + 1u;
+
+            pickCmdList_->SetGraphicsRoot32BitConstants(0, 17, &rc, 0);
+
+            D3D12_VERTEX_BUFFER_VIEW vbv{ vb->resource->GetGPUVirtualAddress(), static_cast<UINT>(vb->size), vb->stride };
+            D3D12_INDEX_BUFFER_VIEW  ibv{ ib->resource->GetGPUVirtualAddress(), static_cast<UINT>(ib->size), DXGI_FORMAT_R32_UINT };
+            pickCmdList_->IASetVertexBuffers(0, 1, &vbv);
+            pickCmdList_->IASetIndexBuffer(&ibv);
+            pickCmdList_->DrawIndexedInstanced(idxCount, 1, 0, 0, 0);
+        }
+
+        auto toCopy = barrier(pickRt_, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COPY_SOURCE);
+        pickCmdList_->ResourceBarrier(1, &toCopy);
+
+        D3D12_TEXTURE_COPY_LOCATION srcLoc{};
+        srcLoc.pResource        = pickRt_;
+        srcLoc.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        srcLoc.SubresourceIndex = 0;
+
+        D3D12_TEXTURE_COPY_LOCATION dstLoc{};
+        dstLoc.pResource                          = pickReadbackBuf_;
+        dstLoc.Type                               = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+        dstLoc.PlacedFootprint.Offset             = 0;
+        dstLoc.PlacedFootprint.Footprint.Format   = DXGI_FORMAT_R32_UINT;
+        dstLoc.PlacedFootprint.Footprint.Width    = 1;
+        dstLoc.PlacedFootprint.Footprint.Height   = 1;
+        dstLoc.PlacedFootprint.Footprint.Depth    = 1;
+        dstLoc.PlacedFootprint.Footprint.RowPitch = 256;
+
+        D3D12_BOX srcBox{ px, py, 0, px + 1, py + 1, 1 };
+        pickCmdList_->CopyTextureRegion(&dstLoc, 0, 0, 0, &srcLoc, &srcBox);
+
+        pickCmdList_->Close();
+        ID3D12CommandList* lists[] = { pickCmdList_ };
+        queue->ExecuteCommandLists(1, lists);
+        gpu.WaitForGPU();
+
+        u32 pickedIdPlusOne = 0;
+        void* mapped = nullptr;
+        D3D12_RANGE readRange{ 0, sizeof(u32) };
+        if (SUCCEEDED(pickReadbackBuf_->Map(0, &readRange, &mapped)) && mapped) {
+            pickedIdPlusOne = *reinterpret_cast<const u32*>(mapped);
+            D3D12_RANGE emptyRange{ 0, 0 };
+            pickReadbackBuf_->Unmap(0, &emptyRange);
+        }
+
+        if (pickedIdPlusOne == 0u) return entt::null;
+        const entt::entity hit = static_cast<entt::entity>(pickedIdPlusOne - 1u);
+        return registry->valid(hit) ? hit : entt::null;
+    }
+
+private:
+    bool EnsureGpuPickingResources(ID3D12Device* d3d, u32 w, u32 h) noexcept {
+        if (!pickRootSig_) {
+            D3D12_ROOT_PARAMETER rp{};
+            rp.ParameterType            = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+            rp.Constants.ShaderRegister = 0;
+            rp.Constants.RegisterSpace  = 0;
+            rp.Constants.Num32BitValues = 17; // float4x4 (16) + uint entityIdPlusOne (1)
+            rp.ShaderVisibility         = D3D12_SHADER_VISIBILITY_ALL;
+
+            D3D12_ROOT_SIGNATURE_DESC rsd{};
+            rsd.NumParameters = 1;
+            rsd.pParameters   = &rp;
+            rsd.Flags         = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+
+            ID3DBlob* sigBlob = nullptr;
+            ID3DBlob* errBlob = nullptr;
+            if (FAILED(D3D12SerializeRootSignature(&rsd, D3D_ROOT_SIGNATURE_VERSION_1, &sigBlob, &errBlob))) {
+                if (errBlob) errBlob->Release();
+                return false;
+            }
+            const HRESULT hr = d3d->CreateRootSignature(0, sigBlob->GetBufferPointer(), sigBlob->GetBufferSize(), IID_PPV_ARGS(&pickRootSig_));
+            sigBlob->Release();
+            if (errBlob) errBlob->Release();
+            if (FAILED(hr) || !pickRootSig_) return false;
+        }
+
+        if (!pickPso_) {
+            static const char* kPickHlsl = R"(
+cbuffer PickCB : register(b0) {
+    float4x4 gMVP;
+    uint     gEntityIdPlusOne;
+};
+float4 VSMain(float3 pos : POSITION) : SV_POSITION {
+    return mul(gMVP, float4(pos, 1.0f));
+}
+uint PSMain() : SV_TARGET {
+    return gEntityIdPlusOne;
+}
+)";
+            ID3DBlob* vsBlob = nullptr;
+            ID3DBlob* psBlob = nullptr;
+            ID3DBlob* errBlob = nullptr;
+            if (FAILED(D3DCompile(kPickHlsl, std::strlen(kPickHlsl), "GpuPick.hlsl", nullptr, nullptr, "VSMain", "vs_5_0", 0, 0, &vsBlob, &errBlob))) {
+                if (errBlob) errBlob->Release();
+                return false;
+            }
+            if (errBlob) { errBlob->Release(); errBlob = nullptr; }
+            if (FAILED(D3DCompile(kPickHlsl, std::strlen(kPickHlsl), "GpuPick.hlsl", nullptr, nullptr, "PSMain", "ps_5_0", 0, 0, &psBlob, &errBlob))) {
+                vsBlob->Release();
+                if (errBlob) errBlob->Release();
+                return false;
+            }
+            if (errBlob) { errBlob->Release(); errBlob = nullptr; }
+
+            D3D12_INPUT_ELEMENT_DESC inputElem{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+            D3D12_GRAPHICS_PIPELINE_STATE_DESC pso{};
+            pso.pRootSignature        = pickRootSig_;
+            pso.VS                    = { vsBlob->GetBufferPointer(), vsBlob->GetBufferSize() };
+            pso.PS                    = { psBlob->GetBufferPointer(), psBlob->GetBufferSize() };
+            pso.InputLayout           = { &inputElem, 1 };
+            pso.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+            pso.NumRenderTargets      = 1;
+            pso.RTVFormats[0]         = DXGI_FORMAT_R32_UINT;
+            pso.DSVFormat             = DXGI_FORMAT_D32_FLOAT;
+            pso.SampleMask            = UINT_MAX;
+            pso.SampleDesc.Count      = 1;
+            pso.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
+            pso.RasterizerState.CullMode = D3D12_CULL_MODE_NONE; // Match two-sided & single-sided meshes
+            pso.BlendState.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+            pso.DepthStencilState.DepthEnable    = TRUE;
+            pso.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+            pso.DepthStencilState.DepthFunc      = D3D12_COMPARISON_FUNC_GREATER_EQUAL; // Reversed-Z
+
+            const HRESULT hr = d3d->CreateGraphicsPipelineState(&pso, IID_PPV_ARGS(&pickPso_));
+            vsBlob->Release();
+            psBlob->Release();
+            if (FAILED(hr) || !pickPso_) return false;
+        }
+
+        if (!pickCmdAlloc_) {
+            if (FAILED(d3d->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&pickCmdAlloc_)))) return false;
+            if (FAILED(d3d->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, pickCmdAlloc_, nullptr, IID_PPV_ARGS(&pickCmdList_)))) return false;
+            pickCmdList_->Close();
+        }
+
+        if (!pickRtvHeap_) {
+            D3D12_DESCRIPTOR_HEAP_DESC hd{};
+            hd.NumDescriptors = 1;
+            hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+            if (FAILED(d3d->CreateDescriptorHeap(&hd, IID_PPV_ARGS(&pickRtvHeap_)))) return false;
+        }
+        if (!pickDsvHeap_) {
+            D3D12_DESCRIPTOR_HEAP_DESC hd{};
+            hd.NumDescriptors = 1;
+            hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+            if (FAILED(d3d->CreateDescriptorHeap(&hd, IID_PPV_ARGS(&pickDsvHeap_)))) return false;
+        }
+
+        if (!pickReadbackBuf_) {
+            D3D12_HEAP_PROPERTIES hp{}; hp.Type = D3D12_HEAP_TYPE_READBACK;
+            D3D12_RESOURCE_DESC rd{};
+            rd.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+            rd.Width     = 256;
+            rd.Height    = 1;
+            rd.DepthOrArraySize = 1;
+            rd.MipLevels = 1;
+            rd.SampleDesc.Count = 1;
+            rd.Layout    = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+            if (FAILED(d3d->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &rd, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&pickReadbackBuf_)))) {
+                return false;
+            }
+        }
+
+        if (!pickRt_ || pickRtW_ != w || pickRtH_ != h) {
+            if (pickRt_)    { pickRt_->Release();    pickRt_    = nullptr; }
+            if (pickDepth_) { pickDepth_->Release(); pickDepth_ = nullptr; }
+
+            D3D12_HEAP_PROPERTIES hp{}; hp.Type = D3D12_HEAP_TYPE_DEFAULT;
+            D3D12_RESOURCE_DESC rtDesc{};
+            rtDesc.Dimension        = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+            rtDesc.Width            = w;
+            rtDesc.Height           = h;
+            rtDesc.DepthOrArraySize = 1;
+            rtDesc.MipLevels        = 1;
+            rtDesc.Format           = DXGI_FORMAT_R32_UINT;
+            rtDesc.SampleDesc.Count = 1;
+            rtDesc.Flags            = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+            D3D12_CLEAR_VALUE rtClear{};
+            rtClear.Format = DXGI_FORMAT_R32_UINT;
+            if (FAILED(d3d->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &rtDesc, D3D12_RESOURCE_STATE_COPY_SOURCE, &rtClear, IID_PPV_ARGS(&pickRt_)))) {
+                return false;
+            }
+            d3d->CreateRenderTargetView(pickRt_, nullptr, pickRtvHeap_->GetCPUDescriptorHandleForHeapStart());
+
+            D3D12_RESOURCE_DESC dsDesc = rtDesc;
+            dsDesc.Format = DXGI_FORMAT_D32_FLOAT;
+            dsDesc.Flags  = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+            D3D12_CLEAR_VALUE dsClear{};
+            dsClear.Format = DXGI_FORMAT_D32_FLOAT;
+            dsClear.DepthStencil.Depth = 0.0f;
+            if (FAILED(d3d->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &dsDesc, D3D12_RESOURCE_STATE_DEPTH_WRITE, &dsClear, IID_PPV_ARGS(&pickDepth_)))) {
+                return false;
+            }
+            d3d->CreateDepthStencilView(pickDepth_, nullptr, pickDsvHeap_->GetCPUDescriptorHandleForHeapStart());
+
+            pickRtW_ = w;
+            pickRtH_ = h;
+        }
+        return true;
+    }
+
+    void ReleaseGpuPickingResources() noexcept {
+        if (pickRt_)          { pickRt_->Release();          pickRt_          = nullptr; }
+        if (pickDepth_)       { pickDepth_->Release();       pickDepth_       = nullptr; }
+        if (pickReadbackBuf_) { pickReadbackBuf_->Release(); pickReadbackBuf_ = nullptr; }
+        if (pickRtvHeap_)     { pickRtvHeap_->Release();     pickRtvHeap_     = nullptr; }
+        if (pickDsvHeap_)     { pickDsvHeap_->Release();     pickDsvHeap_     = nullptr; }
+        if (pickCmdList_)     { pickCmdList_->Release();     pickCmdList_     = nullptr; }
+        if (pickCmdAlloc_)    { pickCmdAlloc_->Release();    pickCmdAlloc_    = nullptr; }
+        if (pickPso_)         { pickPso_->Release();         pickPso_         = nullptr; }
+        if (pickRootSig_)     { pickRootSig_->Release();     pickRootSig_     = nullptr; }
+        pickRtW_ = 0;
+        pickRtH_ = 0;
+    }
+
+    ID3D12RootSignature*        pickRootSig_     = nullptr;
+    ID3D12PipelineState*        pickPso_         = nullptr;
+    ID3D12CommandAllocator*     pickCmdAlloc_    = nullptr;
+    ID3D12GraphicsCommandList*  pickCmdList_     = nullptr;
+    ID3D12DescriptorHeap*       pickRtvHeap_     = nullptr;
+    ID3D12DescriptorHeap*       pickDsvHeap_     = nullptr;
+    ID3D12Resource*             pickRt_          = nullptr;
+    ID3D12Resource*             pickDepth_       = nullptr;
+    ID3D12Resource*             pickReadbackBuf_ = nullptr;
+    u32                         pickRtW_         = 0;
+    u32                         pickRtH_         = 0;
+    Mat4                        lastRenderedViewProj_    = Mat4::Identity();
+    bool                        hasLastRenderedViewProj_ = false;
+
     RHI::Handle gizmoVB_;
     u32         gizmoVertexCount_ = 0;
 };

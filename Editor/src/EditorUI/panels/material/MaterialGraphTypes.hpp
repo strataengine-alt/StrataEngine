@@ -172,6 +172,8 @@ struct MaterialDetails {
     bool twoSided             = false;
     bool castShadow           = true;
     f32  opacityMaskClipValue = 0.3333f;
+    f32  opacity              = 1.0f;
+    f32  ior                  = 1.52f;
     f32  specular             = 0.5f;
     f32  ambientOcclusion     = 1.0f;
     f32  clearCoatWeight      = 0.0f;
@@ -920,6 +922,8 @@ inline GraphData BuildGraphFromMaterial(const MaterialComponent& mat) {
     d.blendMode            = static_cast<int>(mat.blendMode);
     d.twoSided             = mat.twoSided;
     d.opacityMaskClipValue = mat.opacityMaskClip;
+    d.opacity              = mat.opacity;
+    d.ior                  = mat.ior;
     int sm = static_cast<int>(mat.shadingModel);
     if (sm == 0) {
         if (mat.lobeModel == MaterialComponent::LobeModel::Clearcoat)           sm = 2;

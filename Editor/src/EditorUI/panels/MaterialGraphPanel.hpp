@@ -655,6 +655,8 @@ private:
         dst.specular                 = evaluated.specular;
         dst.ambientOcclusion         = evaluated.ambientOcclusion;
         dst.opacityMaskClip          = evaluated.opacityMaskClip;
+        dst.opacity                  = evaluated.opacity;
+        dst.ior                      = evaluated.ior;
         dst.blendMode                = evaluated.blendMode;
         dst.shadingModel             = evaluated.shadingModel;
         dst.twoSided                 = evaluated.twoSided;
@@ -983,13 +985,21 @@ private:
         const char* shadings[] = { "Default Lit (GGX)", "Unlit", "Clear Coat", "Cloth / Sheen", "Anisotropic" };
 
         edited |= ImGui::Combo("Domain",  &d.domain,       domains,  4);
-        edited |= ImGui::Combo("Blend",   &d.blendMode,    blends,   4);
+        if (ImGui::Combo("Blend", &d.blendMode, blends, 4)) {
+            if (d.blendMode == 2 && d.opacity >= 0.99f) d.opacity = 0.22f;
+            edited = true;
+        }
         edited |= ImGui::Combo("Shading", &d.shadingModel, shadings, 5);
         edited |= ImGui::Checkbox("Two Sided", &d.twoSided);
         ImGui::SameLine();
         edited |= ImGui::Checkbox("Cast Shadow", &d.castShadow);
         if (d.blendMode == 1) {
             edited |= DrawSliderAndInput("Opacity Mask Clip", &d.opacityMaskClipValue, 0.0f, 1.0f);
+        } else if (d.blendMode == 2 || d.blendMode == 3) {
+            edited |= DrawSliderAndInput("Opacity", &d.opacity, 0.0f, 1.0f);
+            if (d.blendMode == 2) {
+                edited |= DrawSliderAndInput("IOR (Glass)", &d.ior, 1.0f, 2.4f);
+            }
         }
 
         ImGui::Separator();

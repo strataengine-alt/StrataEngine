@@ -369,6 +369,28 @@ void InspectorPanel::Render() noexcept {
         ImGui::SameLine();
         if (ImGui::Checkbox("Locked", &tag.locked))   EditorContext::PushUndoSnapshot();
 
+        // Group Edit Mode (select parts inside a group without ungrouping!)
+        const bool isGroupEntity = (tag.tag == "Group") ||
+            (reg->all_of<ChildrenComponent>(entity) && !reg->all_of<MeshComponent>(entity) &&
+             !reg->all_of<LightComponent>(entity) && !reg->all_of<CameraComponent>(entity));
+        const entt::entity activeEditGroup = EditorContext::GetEditingGroup();
+        if (isGroupEntity) {
+            const bool isEditingThis = (activeEditGroup == entity);
+            ImGui::PushStyleColor(ImGuiCol_Button, isEditingThis ? ImVec4(0.75f, 0.35f, 0.15f, 1.0f) : ImVec4(0.20f, 0.50f, 0.78f, 1.0f));
+            if (ImGui::Button(isEditingThis ? "Exit Group Editing (Esc)" : "Edit Group (Select Parts Inside)", ImVec2(-1.0f, 0.0f))) {
+                if (isEditingThis) EditorContext::ExitEditingGroup();
+                else EditorContext::SetEditingGroup(entity);
+            }
+            ImGui::PopStyleColor();
+        } else if (activeEditGroup != entt::null) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.35f, 0.15f, 1.0f));
+            if (ImGui::Button("Exit Group Editing (Esc)", ImVec2(-1.0f, 0.0f))) {
+                EditorContext::ExitEditingGroup();
+                EditorContext::SetSelectedEntity(activeEditGroup);
+            }
+            ImGui::PopStyleColor();
+        }
+
         ImGui::Separator();
 
         if (auto* tr = reg->try_get<TransformComponent>(entity)) {
@@ -502,6 +524,26 @@ void InspectorPanel::Render() noexcept {
                 const char* lobeNames[] = { "Standard GGX + KC", "Charlie Sheen (Cloth)", "Clearcoat (Car/Wet)", "Anisotropic GGX (Metal)" };
                 int lm = static_cast<int>(mat->lobeModel);
                 if (ImGui::Combo("BRDF Model", &lm, lobeNames, 4)) { mat->lobeModel = static_cast<MaterialComponent::LobeModel>(lm); matChanged = true; }
+
+                const char* blendNames[] = { "Opaque", "Masked", "Translucent (Glass)", "Additive" };
+                int bm = static_cast<int>(std::min(mat->blendMode, 3u));
+                if (ImGui::Combo("Blend Mode", &bm, blendNames, 4)) {
+                    mat->blendMode = static_cast<u32>(bm);
+                    if (bm == 2 && mat->opacity >= 0.99f) {
+                        mat->opacity = 0.22f; // Sensible glass default when switching to Translucent
+                        if (mat->roughness > 0.25f) mat->roughness = 0.06f;
+                    }
+                    matChanged = true;
+                }
+                if (mat->blendMode == 1u) {
+                    matChanged |= StrataUI::SliderFloat("Opacity Mask Clip", &mat->opacityMaskClip, 0.0f, 1.0f);
+                } else if (mat->blendMode == 2u || mat->blendMode == 3u) {
+                    matChanged |= StrataUI::SliderFloat("Opacity", &mat->opacity, 0.0f, 1.0f);
+                    if (mat->blendMode == 2u) {
+                        matChanged |= StrataUI::SliderFloat("IOR (Glass)", &mat->ior, 1.0f, 2.4f);
+                    }
+                }
+                matChanged |= ImGui::Checkbox("Two Sided", &mat->twoSided);
 
                 matChanged |= ImGui::ColorEdit3("Albedo", &mat->albedo.x);
                 matChanged |= StrataUI::SliderFloat("Metallic", &mat->metallic, 0.0f, 1.0f);

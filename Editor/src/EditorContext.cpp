@@ -528,6 +528,45 @@ entt::entity EditorContext::GroupSelectedEntities(const std::string& name) {
     return group;
 }
 
+static entt::entity s_editingGroup = entt::null;
+
+entt::entity EditorContext::GetEditingGroup() noexcept {
+    if (!s_impl || !s_impl->registry || s_editingGroup == entt::null || !s_impl->registry->valid(s_editingGroup)) {
+        s_editingGroup = entt::null;
+    }
+    return s_editingGroup;
+}
+
+void EditorContext::SetEditingGroup(entt::entity group) noexcept {
+    if (!s_impl || !s_impl->registry || group == entt::null || !s_impl->registry->valid(group)) {
+        s_editingGroup = entt::null;
+        return;
+    }
+    s_editingGroup = group;
+}
+
+void EditorContext::ExitEditingGroup() noexcept {
+    s_editingGroup = entt::null;
+}
+
+entt::entity EditorContext::FindEnclosingGroup(entt::entity entity) noexcept {
+    if (!s_impl || !s_impl->registry || entity == entt::null || !s_impl->registry->valid(entity)) return entt::null;
+    auto* reg = s_impl->registry;
+    entt::entity outermostGroup = entt::null;
+    entt::entity cur = entity;
+    for (int depth = 0; depth < 32 && cur != entt::null && reg->valid(cur); ++depth) {
+        if (const auto* tag = reg->try_get<TagComponent>(cur); tag && tag->tag == "Group") {
+            outermostGroup = cur;
+        } else if (cur != entity && reg->all_of<ChildrenComponent>(cur) &&
+                   !reg->all_of<MeshComponent>(cur) && !reg->all_of<LightComponent>(cur) && !reg->all_of<CameraComponent>(cur)) {
+            outermostGroup = cur;
+        }
+        const auto* par = reg->try_get<ParentComponent>(cur);
+        cur = par ? par->parent : entt::null;
+    }
+    return outermostGroup;
+}
+
 void EditorContext::UngroupEntity(entt::entity group) {
     if (!s_impl || !s_impl->registry || !s_impl->registry->valid(group)) return;
     auto* reg = s_impl->registry;
@@ -1009,6 +1048,13 @@ bool EditorContext::SpawnGltfModel(const std::string& path) {
         mc.hasBounds   = true;
         mc.sourcePath  = path;
         mc.meshIndex   = node.meshIndex;
+        mc.cpuVertices.reserve(meshAsset.vertices.size());
+        mc.cpuUVs.reserve(meshAsset.vertices.size());
+        for (const auto& vtx : meshAsset.vertices) {
+            mc.cpuVertices.push_back(vtx.position);
+            mc.cpuUVs.push_back(vtx.texCoord);
+        }
+        mc.cpuIndices  = meshAsset.indices;
 
         {
             std::string extLow = std::filesystem::path(path).extension().string();
@@ -1997,6 +2043,9 @@ void EditorContext::Render() noexcept {
     if (s_impl->isPlaying && !s_impl->isPaused) {
         Assets::SkeletalAnimPlayer::Get().Step(s_impl->registry, animDt);
     }
+
+    // Always tick live Auto-Rig / IK skinning even when "3D Rig & IK" panel is minimized or closed
+    AnimIKPanel::TickActiveInstance();
 
     s_impl->toolPanels.RenderVisiblePanels();
 }

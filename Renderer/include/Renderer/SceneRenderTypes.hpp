@@ -158,6 +158,7 @@ struct ObjectConstants {
     f32 uvAndMatParams[4]; // x=uvRotRad, y=ambientOcclusion, z=specular, w=unlitFlag
     f32 colorGrade0[4];    // x=hueShift, y=saturation, z=brightness, w=contrast
     f32 colorGrade1[4];    // x=gamma, y=temperature, z=tint, w=invertFactor
+    f32 translucencyParams[4]; // x=opacity (0..1), y=ior (1..2.5), z=opacityMaskClip, w=blendMode (0=Opaque,1=Masked,2=Translucent,3=Additive)
 };
 
 inline bool MatricesNearlyEqual(const Mat4& a, const Mat4& b) noexcept {

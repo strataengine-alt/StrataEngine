@@ -64,6 +64,10 @@ public:
     static entt::entity CreateGroup(const std::string& name = "Group");
     static entt::entity GroupSelectedEntities(const std::string& name = "Group");
     static void UngroupEntity(entt::entity group);
+    static entt::entity GetEditingGroup() noexcept;
+    static void SetEditingGroup(entt::entity group) noexcept;
+    static void ExitEditingGroup() noexcept;
+    static entt::entity FindEnclosingGroup(entt::entity entity) noexcept;
     static entt::entity CreatePrimitive(const std::string& type);
     static void DuplicateSelectedEntities();
     static void DeleteSelectedEntities();

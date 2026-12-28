@@ -61,6 +61,7 @@ cbuffer PerObject : register(b0) {
     float4   gUvAndMatParams; // x=uvRotRad, y=ambientOcclusion, z=specular, w=unlitFlag
     float4   gColorGrade0;    // x=hueShift, y=saturation, z=brightness, w=contrast
     float4   gColorGrade1;    // x=gamma, y=temperature, z=tint, w=invertFactor
+    float4   gTranslucencyParams; // x=opacity (0..1), y=ior (1..2.5), z=opacityMaskClip, w=blendMode (0=Opaque,1=Masked,2=Translucent,3=Additive)
 };
 
 Texture2D<float>                   gStaticShadowMap   : register(t0);
@@ -736,5 +737,25 @@ float4 PSMain(PSIn input) : SV_TARGET {
         }
     }
 
+    int   blendMode   = (int)(gTranslucencyParams.w + 0.5f);
+    float matOpacity  = (gTranslucencyParams.x > 0.0f || blendMode >= 2) ? saturate(gTranslucencyParams.x) : 1.0f;
+    if (blendMode == 1) {
+        clip(texAlbedoSample.a - gTranslucencyParams.z);
+    }
+
+    if (blendMode == 2) {
+        // Physical Glass / Translucent Premultiplied Alpha (Src=ONE, Dst=INV_SRC_ALPHA)
+        float ior          = max(gTranslucencyParams.y, 1.0f);
+        float f0Glass      = pow((ior - 1.0f) / (ior + 1.0f), 2.0f);
+        float ndvGlass     = saturate(abs(dot(N, V)));
+        float fresnelGlass = f0Glass + (1.0f - f0Glass) * pow(1.0f - ndvGlass, 5.0f);
+        float baseAlpha    = saturate(matOpacity * texAlbedoSample.a);
+        float effAlpha     = saturate(baseAlpha + fresnelGlass * (1.0f - baseAlpha));
+        float3 premulCol   = finalCol * baseAlpha + finalCol * (fresnelGlass * 1.35f) * (1.0f - baseAlpha);
+        return float4(premulCol, effAlpha);
+    }
+    if (blendMode == 3) {
+        return float4(finalCol, saturate(matOpacity * texAlbedoSample.a));
+    }
     return float4(finalCol, 1.0f);
 }

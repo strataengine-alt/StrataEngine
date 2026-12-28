@@ -47,6 +47,8 @@ public:
             {"specular",                 mat.specular},
             {"ambientOcclusion",         mat.ambientOcclusion},
             {"opacityMaskClip",          mat.opacityMaskClip},
+            {"opacity",                  mat.opacity},
+            {"ior",                      mat.ior},
             {"blendMode",                mat.blendMode},
             {"shadingModel",             mat.shadingModel},
             {"twoSided",                 mat.twoSided},
@@ -107,6 +109,8 @@ public:
             outMat.specular         = j.value("specular", 0.5f);
             outMat.ambientOcclusion = j.value("ambientOcclusion", 1.0f);
             outMat.opacityMaskClip  = j.value("opacityMaskClip", 0.3333f);
+            outMat.opacity          = j.value("opacity", 1.0f);
+            outMat.ior              = j.value("ior", 1.52f);
             outMat.blendMode        = j.value("blendMode", 0u);
             outMat.shadingModel     = j.value("shadingModel", 0u);
             outMat.twoSided         = j.value("twoSided", false);

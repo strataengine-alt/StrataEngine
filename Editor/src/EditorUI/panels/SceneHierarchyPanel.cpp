@@ -153,6 +153,11 @@ void DrawEntityNode(entt::registry* reg, entt::entity entity, const char* filter
             EditorContext::CreateEntity("Child Entity", entity);
         }
         if (hasChildren) {
+            const bool isEditingThis = (EditorContext::GetEditingGroup() == entity);
+            if (ImGui::MenuItem(isEditingThis ? "Exit Group Editing" : "Edit Group (Select Parts)")) {
+                if (isEditingThis) EditorContext::ExitEditingGroup();
+                else EditorContext::SetEditingGroup(entity);
+            }
             if (ImGui::MenuItem("Ungroup")) {
                 EditorContext::UngroupEntity(entity);
             }

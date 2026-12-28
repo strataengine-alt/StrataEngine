@@ -12,35 +12,53 @@
 #include <limits>
 #include <queue>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace StrataEngine::Animation {
 
-// Mixamo-style anatomical landmarks in mesh-local (or world) space.
+// Mixamo-style anatomical landmarks (13 pins) in mesh-local or world space.
 struct AutoRigLandmarks {
-    Vec3 chin       = Vec3( 0.00f, 1.56f, 0.04f);
-    Vec3 groin      = Vec3( 0.00f, 0.88f, 0.00f);
-    Vec3 leftWrist  = Vec3( 0.72f, 1.38f, 0.00f);
-    Vec3 rightWrist = Vec3(-0.72f, 1.38f, 0.00f);
-    Vec3 leftElbow  = Vec3( 0.44f, 1.38f, -0.02f);
-    Vec3 rightElbow = Vec3(-0.44f, 1.38f, -0.02f);
-    Vec3 leftKnee   = Vec3( 0.11f, 0.48f,  0.02f);
-    Vec3 rightKnee  = Vec3(-0.11f, 0.48f,  0.02f);
-    Vec3 leftAnkle  = Vec3( 0.11f, 0.08f,  0.00f);
-    Vec3 rightAnkle = Vec3(-0.11f, 0.08f,  0.00f);
+    Vec3 head          = Vec3( 0.00f, 1.70f,  0.00f);
+    Vec3 chin          = Vec3( 0.00f, 1.54f,  0.04f);
+    Vec3 groin         = Vec3( 0.00f, 0.88f,  0.00f);
+    Vec3 leftShoulder  = Vec3( 0.19f, 1.44f,  0.00f);
+    Vec3 rightShoulder = Vec3(-0.19f, 1.44f,  0.00f);
+    Vec3 leftElbow     = Vec3( 0.42f, 1.24f, -0.02f);
+    Vec3 rightElbow    = Vec3(-0.42f, 1.24f, -0.02f);
+    Vec3 leftWrist     = Vec3( 0.64f, 1.04f,  0.00f);
+    Vec3 rightWrist    = Vec3(-0.64f, 1.04f,  0.00f);
+    Vec3 leftKnee      = Vec3( 0.11f, 0.48f,  0.02f);
+    Vec3 rightKnee     = Vec3(-0.11f, 0.48f,  0.02f);
+    Vec3 leftAnkle     = Vec3( 0.11f, 0.08f,  0.00f);
+    Vec3 rightAnkle    = Vec3(-0.11f, 0.08f,  0.00f);
 
-    bool mirrorX    = true;
-    f32  meshMinY   = 0.0f;
-    f32  meshMaxY   = 1.78f;
+    bool mirrorX       = true;
+    f32  meshMinY      = 0.0f;
+    f32  meshMaxY      = 1.78f;
 
     void EnforceSymmetryFromLeft() noexcept {
         if (!mirrorX) return;
         const f32 cx = groin.x;
-        rightWrist = Vec3(2.0f * cx - leftWrist.x, leftWrist.y, leftWrist.z);
-        rightElbow = Vec3(2.0f * cx - leftElbow.x, leftElbow.y, leftElbow.z);
-        rightKnee  = Vec3(2.0f * cx - leftKnee.x,  leftKnee.y,  leftKnee.z);
-        rightAnkle = Vec3(2.0f * cx - leftAnkle.x, leftAnkle.y, leftAnkle.z);
-        chin.x     = cx;
+        rightShoulder = Vec3(2.0f * cx - leftShoulder.x, leftShoulder.y, leftShoulder.z);
+        rightElbow    = Vec3(2.0f * cx - leftElbow.x,    leftElbow.y,    leftElbow.z);
+        rightWrist    = Vec3(2.0f * cx - leftWrist.x,    leftWrist.y,    leftWrist.z);
+        rightKnee     = Vec3(2.0f * cx - leftKnee.x,     leftKnee.y,     leftKnee.z);
+        rightAnkle    = Vec3(2.0f * cx - leftAnkle.x,    leftAnkle.y,    leftAnkle.z);
+        head.x        = cx;
+        chin.x        = cx;
+    }
+
+    void EnforceSymmetryFromRight() noexcept {
+        if (!mirrorX) return;
+        const f32 cx = groin.x;
+        leftShoulder = Vec3(2.0f * cx - rightShoulder.x, rightShoulder.y, rightShoulder.z);
+        leftElbow    = Vec3(2.0f * cx - rightElbow.x,    rightElbow.y,    rightElbow.z);
+        leftWrist    = Vec3(2.0f * cx - rightWrist.x,    rightWrist.y,    rightWrist.z);
+        leftKnee     = Vec3(2.0f * cx - rightKnee.x,     rightKnee.y,     rightKnee.z);
+        leftAnkle    = Vec3(2.0f * cx - rightAnkle.x,    rightAnkle.y,    rightAnkle.z);
+        head.x       = cx;
+        chin.x       = cx;
     }
 
     static AutoRigLandmarks AutoDetectFromBounds(const Vec3& bmin, const Vec3& bmax) noexcept {
@@ -49,16 +67,19 @@ struct AutoRigLandmarks {
         const f32 cz = 0.5f * (bmin.z + bmax.z);
         const f32 h  = std::max(0.2f, bmax.y - bmin.y);
         const f32 w  = std::max(0.2f, bmax.x - bmin.x);
+        const f32 d  = std::max(0.1f, bmax.z - bmin.z);
 
-        lm.meshMinY   = bmin.y;
-        lm.meshMaxY   = bmax.y;
-        lm.chin       = Vec3(cx, bmin.y + h * 0.84f, cz + (bmax.z - bmin.z) * 0.08f);
-        lm.groin      = Vec3(cx, bmin.y + h * 0.49f, cz);
-        lm.leftElbow  = Vec3(cx + w * 0.28f, bmin.y + h * 0.76f, cz - (bmax.z - bmin.z) * 0.04f);
-        lm.leftWrist  = Vec3(cx + w * 0.44f, bmin.y + h * 0.74f, cz);
-        lm.leftKnee   = Vec3(cx + w * 0.09f, bmin.y + h * 0.27f, cz + (bmax.z - bmin.z) * 0.04f);
-        lm.leftAnkle  = Vec3(cx + w * 0.09f, bmin.y + h * 0.05f, cz);
-        lm.mirrorX    = true;
+        lm.meshMinY      = bmin.y;
+        lm.meshMaxY      = bmax.y;
+        lm.head          = Vec3(cx, bmin.y + h * 0.94f, cz);
+        lm.chin          = Vec3(cx, bmin.y + h * 0.84f, cz + d * 0.08f);
+        lm.groin         = Vec3(cx, bmin.y + h * 0.49f, cz);
+        lm.leftShoulder  = Vec3(cx + w * 0.14f, bmin.y + h * 0.80f, cz);
+        lm.leftElbow     = Vec3(cx + w * 0.28f, bmin.y + h * 0.67f, cz - d * 0.04f);
+        lm.leftWrist     = Vec3(cx + w * 0.42f, bmin.y + h * 0.55f, cz);
+        lm.leftKnee      = Vec3(cx + w * 0.09f, bmin.y + h * 0.27f, cz + d * 0.04f);
+        lm.leftAnkle     = Vec3(cx + w * 0.09f, bmin.y + h * 0.05f, cz);
+        lm.mirrorX       = true;
         lm.EnforceSymmetryFromLeft();
         return lm;
     }
@@ -71,9 +92,9 @@ struct SkinVertexWeights {
 
 struct AutoRigSettings {
     u32 voxelResolution  = 48;    // 32 (fast) / 48 (balanced) / 64 (high detail)
-    u32 smoothIterations = 4;     // Laplacian smoothing passes over mesh topology
-    f32 falloffPower     = 3.5f;  // Higher = crisper joint transitions, lower = softer blend
-    f32 smoothFactor     = 0.45f; // Per-iteration Laplacian blend factor
+    u32 smoothIterations = 8;     // Position-welded Laplacian smoothing passes for progressive joint bending
+    f32 falloffPower     = 2.4f;  // Smooth progressive falloff across joints
+    f32 smoothFactor     = 0.55f; // Per-iteration Laplacian blend factor
 };
 
 struct AutoRigResult {
@@ -116,26 +137,23 @@ public:
         const f32 cz = lm.groin.z;
         const f32 torsoH = std::max(0.15f, lm.chin.y - lm.groin.y);
 
-        // Compute world positions for all 22 canonical StrataHumanoid joints
+        // Compute world positions for all 22 canonical StrataHumanoid joints from the 13 Mixamo landmarks
+        const f32 avgShoulderY  = 0.5f * (lm.leftShoulder.y + lm.rightShoulder.y);
+        const f32 avgShoulderZ  = 0.5f * (lm.leftShoulder.z + lm.rightShoulder.z);
         const Vec3 pHips        = lm.groin + Vec3(0.0f, torsoH * 0.08f, 0.0f);
         const Vec3 pSpine       = Vec3(cx, lm.groin.y + torsoH * 0.34f, cz);
-        const Vec3 pChest       = Vec3(cx, lm.groin.y + torsoH * 0.68f, cz);
-        const Vec3 pNeck        = Vec3(cx, lm.chin.y - torsoH * 0.08f, cz);
-        const Vec3 pHead        = Vec3(cx, std::max(lm.chin.y + torsoH * 0.14f, lm.meshMaxY - torsoH * 0.12f), cz);
+        const Vec3 pChest       = Vec3(cx, lm.groin.y + torsoH * 0.64f, 0.5f * (cz + avgShoulderZ));
+        const Vec3 pUpperChest  = Vec3(cx, avgShoulderY - torsoH * 0.04f, avgShoulderZ);
+        const Vec3 pNeck        = Vec3(cx, lm.chin.y - torsoH * 0.06f, 0.5f * (lm.chin.z + avgShoulderZ));
+        const Vec3 pHead        = lm.head;
 
-        const f32 shoulderY     = lm.groin.y + torsoH * 0.82f;
-        const f32 lShoulderX    = cx + (lm.leftElbow.x - cx) * 0.24f;
-        const f32 rShoulderX    = cx + (lm.rightElbow.x - cx) * 0.24f;
-        const f32 lUpperArmX    = cx + (lm.leftElbow.x - cx) * 0.48f;
-        const f32 rUpperArmX    = cx + (lm.rightElbow.x - cx) * 0.48f;
-
-        const Vec3 pLShoulder   = Vec3(lShoulderX, shoulderY, cz);
-        const Vec3 pLUpperArm   = Vec3(lUpperArmX, lm.leftElbow.y + torsoH * 0.04f, cz);
+        const Vec3 pLShoulder   = (pUpperChest + lm.leftShoulder) * 0.5f;
+        const Vec3 pLUpperArm   = lm.leftShoulder;
         const Vec3 pLLowerArm   = lm.leftElbow;
         const Vec3 pLHand       = lm.leftWrist;
 
-        const Vec3 pRShoulder   = Vec3(rShoulderX, shoulderY, cz);
-        const Vec3 pRUpperArm   = Vec3(rUpperArmX, lm.rightElbow.y + torsoH * 0.04f, cz);
+        const Vec3 pRShoulder   = (pUpperChest + lm.rightShoulder) * 0.5f;
+        const Vec3 pRUpperArm   = lm.rightShoulder;
         const Vec3 pRLowerArm   = lm.rightElbow;
         const Vec3 pRHand       = lm.rightWrist;
 
@@ -167,7 +185,7 @@ public:
         const i32 hips   = add("Hips",           -1,     HumanoidRole::Hips,          pHips,       "spine");
         const i32 spine  = add("Spine",          hips,   HumanoidRole::Spine,         pSpine,      "spine");
         const i32 chest  = add("Chest",          spine,  HumanoidRole::Chest,         pChest,      "spine");
-        const i32 uChest = add("UpperChest",     chest,  HumanoidRole::UpperChest,    (pChest + pNeck) * 0.5f, "spine");
+        const i32 uChest = add("UpperChest",     chest,  HumanoidRole::UpperChest,    pUpperChest, "spine");
         const i32 neck   = add("Neck",           uChest, HumanoidRole::Neck,          pNeck,       "spine");
         add("Head",                              neck,   HumanoidRole::Head,          pHead,       "spine");
 
@@ -269,12 +287,44 @@ public:
             }
         }
 
+        // Compute anatomical bone segments: each bone b owns the segment [bonePos[b] -> primary child]
+        // (e.g. LeftUpperArm owns Shoulder->Elbow, LeftLowerArm owns Elbow->Wrist, LeftUpperLeg owns Hip->Knee)
+        std::vector<Vec3> boneSegA(boneCount);
+        std::vector<Vec3> boneSegB(boneCount);
+        for (u32 b = 0; b < boneCount; ++b) {
+            boneSegA[b] = bonePos[b];
+            Vec3 childSum = Vec3::Zero();
+            u32  childCnt = 0u;
+            for (u32 c = 0; c < boneCount; ++c) {
+                if (res.skeleton.bones[c].parentIndex == static_cast<i32>(b)) {
+                    // For UpperChest, prefer Neck so spine segment stays centered instead of pulling to shoulders
+                    if (res.skeleton.bones[b].role == HumanoidRole::UpperChest &&
+                        res.skeleton.bones[c].role != HumanoidRole::Neck) continue;
+                    // For Hips, prefer Spine so hips segment stays centered
+                    if (res.skeleton.bones[b].role == HumanoidRole::Hips &&
+                        res.skeleton.bones[c].role != HumanoidRole::Spine) continue;
+                    childSum = childSum + bonePos[c];
+                    childCnt++;
+                }
+            }
+            if (childCnt > 0u) {
+                boneSegB[b] = childSum * (1.0f / static_cast<f32>(childCnt));
+            } else {
+                // Leaf bone (Head, Hand, Toes): extend slightly along parent->bone direction
+                const i32 p = res.skeleton.bones[b].parentIndex;
+                Vec3 dir = (p >= 0) ? (bonePos[b] - bonePos[static_cast<size_t>(p)]) : Vec3::Up();
+                const f32 len = dir.Length();
+                const f32 extLen = (len > 1e-4f) ? std::min(len * 0.45f, maxSpan * 0.10f) : (maxSpan * 0.06f);
+                dir = (len > 1e-4f) ? (dir * (1.0f / len)) : Vec3::Up();
+                boneSegB[b] = bonePos[b] + dir * extLen;
+            }
+        }
+
         // Also stamp bone segments into occupancy so internal skeleton voxels are always connected
         for (u32 b = 0; b < boneCount; ++b) {
-            const i32 p = res.skeleton.bones[b].parentIndex;
-            const Vec3 pA = (p >= 0) ? bonePos[static_cast<size_t>(p)] : bonePos[b];
-            const Vec3 pB = bonePos[b];
-            constexpr int kSegSteps = 8;
+            const Vec3 pA = boneSegA[b];
+            const Vec3 pB = boneSegB[b];
+            constexpr int kSegSteps = 10;
             for (int s = 0; s <= kSegSteps; ++s) {
                 const f32 t = static_cast<f32>(s) / static_cast<f32>(kSegSteps);
                 u32 gx, gy, gz;
@@ -315,10 +365,9 @@ public:
             f32* dist = boneDistGrid.data() + static_cast<size_t>(b) * totalVoxels;
             std::priority_queue<PQNode, std::vector<PQNode>, std::greater<PQNode>> pq;
 
-            const i32 parent = res.skeleton.bones[b].parentIndex;
-            const Vec3 pA = (parent >= 0) ? bonePos[static_cast<size_t>(parent)] : bonePos[b];
-            const Vec3 pB = bonePos[b];
-            constexpr int kSeedSteps = 8;
+            const Vec3 pA = boneSegA[b];
+            const Vec3 pB = boneSegB[b];
+            constexpr int kSeedSteps = 10;
             for (int s = 0; s <= kSeedSteps; ++s) {
                 const f32 t = static_cast<f32>(s) / static_cast<f32>(kSeedSteps);
                 u32 gx, gy, gz;
@@ -360,21 +409,86 @@ public:
             }
         }
 
-        // 3. Map voxel geodesic distances to per-vertex full weight vectors
+        // 3. Position-Welded Vertex Grouping (stitches UV seams & hard-edge splits so mesh NEVER tears!)
         const size_t vCount = vertices.size();
-        const f32 power = std::clamp(settings.falloffPower, 1.5f, 8.0f);
-        const f32 eps   = std::max(voxelSize * 0.5f, 1e-3f);
-        std::vector<f32> fullW(vCount * boneCount, 0.0f);
+        const f32 weldScale = 10000.0f / std::max(maxSpan, 0.1f);
+        auto hashPos = [weldScale](const Vec3& p) noexcept -> u64 {
+            const i64 ix = static_cast<i64>(std::llround(p.x * weldScale));
+            const i64 iy = static_cast<i64>(std::llround(p.y * weldScale));
+            const i64 iz = static_cast<i64>(std::llround(p.z * weldScale));
+            u64 h = static_cast<u64>(ix) * 73856093ull;
+            h ^= static_cast<u64>(iy) * 19349663ull;
+            h ^= static_cast<u64>(iz) * 83492791ull;
+            return h;
+        };
 
+        std::unordered_map<u64, u32> weldMap;
+        weldMap.reserve(vCount);
+        std::vector<u32>  vertToWeld(vCount, 0u);
+        std::vector<Vec3> weldPos;
+        weldPos.reserve(vCount / 2u + 1u);
         for (size_t i = 0; i < vCount; ++i) {
-            u32 gx, gy, gz;
-            posToGrid(vertices[i], gx, gy, gz);
-            const size_t vi = vIdx(gx, gy, gz);
+            const u64 h = hashPos(vertices[i]);
+            auto it = weldMap.find(h);
+            if (it == weldMap.end()) {
+                const u32 wid = static_cast<u32>(weldPos.size());
+                weldMap.emplace(h, wid);
+                weldPos.push_back(vertices[i]);
+                vertToWeld[i] = wid;
+            } else {
+                vertToWeld[i] = it->second;
+            }
+        }
+        const size_t wCount = weldPos.size();
 
+        // Trilinear interpolation helper on voxel distance grid + continuous point-to-segment distance
+        auto sampleTrilinearDist = [&](u32 b, const Vec3& p) noexcept -> f32 {
+            const f32* dist = boneDistGrid.data() + static_cast<size_t>(b) * totalVoxels;
+            const f32 fx = std::clamp((p.x - bmin.x) / voxelSize - 0.5f, 0.0f, static_cast<f32>(nx - 1u));
+            const f32 fy = std::clamp((p.y - bmin.y) / voxelSize - 0.5f, 0.0f, static_cast<f32>(ny - 1u));
+            const f32 fz = std::clamp((p.z - bmin.z) / voxelSize - 0.5f, 0.0f, static_cast<f32>(nz - 1u));
+            const u32 x0 = static_cast<u32>(std::floor(fx)), x1 = std::min(x0 + 1u, nx - 1u);
+            const u32 y0 = static_cast<u32>(std::floor(fy)), y1 = std::min(y0 + 1u, ny - 1u);
+            const u32 z0 = static_cast<u32>(std::floor(fz)), z1 = std::min(z0 + 1u, nz - 1u);
+            const f32 tx = fx - static_cast<f32>(x0);
+            const f32 ty = fy - static_cast<f32>(y0);
+            const f32 tz = fz - static_cast<f32>(z0);
+
+            const f32 c000 = dist[vIdx(x0, y0, z0)], c100 = dist[vIdx(x1, y0, z0)];
+            const f32 c010 = dist[vIdx(x0, y1, z0)], c110 = dist[vIdx(x1, y1, z0)];
+            const f32 c001 = dist[vIdx(x0, y0, z1)], c101 = dist[vIdx(x1, y0, z1)];
+            const f32 c011 = dist[vIdx(x0, y1, z1)], c111 = dist[vIdx(x1, y1, z1)];
+            const f32 c00 = c000 + (c100 - c000) * tx;
+            const f32 c10 = c010 + (c110 - c010) * tx;
+            const f32 c01 = c001 + (c101 - c001) * tx;
+            const f32 c11 = c011 + (c111 - c011) * tx;
+            const f32 c0  = c00 + (c10 - c00) * ty;
+            const f32 c1  = c01 + (c11 - c01) * ty;
+            return c0 + (c1 - c0) * tz;
+        };
+
+        auto pointToSegDist = [](const Vec3& p, const Vec3& a, const Vec3& b) noexcept -> f32 {
+            const Vec3 ab = b - a;
+            const f32 len2 = ab.x * ab.x + ab.y * ab.y + ab.z * ab.z;
+            const f32 t = (len2 > 1e-8f) ? std::clamp(((p.x - a.x) * ab.x + (p.y - a.y) * ab.y + (p.z - a.z) * ab.z) / len2, 0.0f, 1.0f) : 0.0f;
+            const Vec3 q = a + ab * t;
+            return (p - q).Length();
+        };
+
+        // 4. Compute smooth per-welded-vertex weight vectors (Trilinear Geodesic + Bone Capsule Blend)
+        const f32 power = std::clamp(settings.falloffPower, 1.2f, 6.0f);
+        const f32 eps   = std::max(voxelSize * 1.15f, maxSpan * 0.025f);
+        std::vector<f32> fullW(wCount * boneCount, 0.0f);
+
+        for (size_t i = 0; i < wCount; ++i) {
+            const Vec3& p = weldPos[i];
             f32 sumW = 0.0f;
             for (u32 b = 0; b < boneCount; ++b) {
-                const f32 gd = boneDistGrid[static_cast<size_t>(b) * totalVoxels + vi];
-                const f32 w  = 1.0f / std::pow(gd + eps, power);
+                const f32 gd = sampleTrilinearDist(b, p);
+                const f32 sd = pointToSegDist(p, boneSegA[b], boneSegB[b]);
+                // Blend geodesic voxel distance (keeps arms/legs isolated) with smooth continuous capsule distance (eliminates voxel staircasing)
+                const f32 effD = gd * 0.65f + sd * 0.35f;
+                const f32 w    = 1.0f / std::pow(effD + eps, power);
                 fullW[i * boneCount + b] = w;
                 sumW += w;
             }
@@ -386,22 +500,29 @@ public:
             }
         }
 
-        // 4. Topological Laplacian weight smoothing over mesh adjacency
+        // 5. Position-Welded Topological Laplacian weight smoothing (smooths across UV seams & hard edges!)
         if (settings.smoothIterations > 0 && triCount > 0) {
-            std::vector<std::vector<u32>> adj(vCount);
+            std::vector<std::vector<u32>> adj(wCount);
             for (size_t t = 0; t < triCount; ++t) {
-                const u32 a = indices[t * 3u + 0u];
-                const u32 b = indices[t * 3u + 1u];
-                const u32 c = indices[t * 3u + 2u];
-                if (a >= vCount || b >= vCount || c >= vCount) continue;
-                adj[a].push_back(b); adj[a].push_back(c);
-                adj[b].push_back(a); adj[b].push_back(c);
-                adj[c].push_back(a); adj[c].push_back(b);
+                const u32 ia = indices[t * 3u + 0u];
+                const u32 ib = indices[t * 3u + 1u];
+                const u32 ic = indices[t * 3u + 2u];
+                if (ia >= vCount || ib >= vCount || ic >= vCount) continue;
+                const u32 a = vertToWeld[ia];
+                const u32 b = vertToWeld[ib];
+                const u32 c = vertToWeld[ic];
+                if (a != b) { adj[a].push_back(b); adj[b].push_back(a); }
+                if (b != c) { adj[b].push_back(c); adj[c].push_back(b); }
+                if (c != a) { adj[c].push_back(a); adj[a].push_back(c); }
+            }
+            for (auto& nb : adj) {
+                std::sort(nb.begin(), nb.end());
+                nb.erase(std::unique(nb.begin(), nb.end()), nb.end());
             }
             std::vector<f32> nextW(fullW.size(), 0.0f);
             const f32 alpha = std::clamp(settings.smoothFactor, 0.05f, 0.85f);
             for (u32 iter = 0; iter < settings.smoothIterations; ++iter) {
-                for (size_t i = 0; i < vCount; ++i) {
+                for (size_t i = 0; i < wCount; ++i) {
                     const auto& nb = adj[i];
                     if (nb.empty()) {
                         for (u32 b = 0; b < boneCount; ++b) nextW[i * boneCount + b] = fullW[i * boneCount + b];
@@ -419,9 +540,9 @@ public:
             }
         }
 
-        // 5. Extract Top-4 bone influences per vertex and normalize for GPU SkinnedMesh.hlsl
-        res.vertexWeights.resize(vCount);
-        for (size_t i = 0; i < vCount; ++i) {
+        // 6. Extract Top-4 bone influences per welded vertex and broadcast IDENTICAL weights to all split vertices
+        std::vector<SkinVertexWeights> weldedWeights(wCount);
+        for (size_t i = 0; i < wCount; ++i) {
             std::array<std::pair<f32, u16>, 4> top4 = {
                 std::make_pair(0.0f, u16(0)), std::make_pair(0.0f, u16(0)),
                 std::make_pair(0.0f, u16(0)), std::make_pair(0.0f, u16(0))
@@ -440,11 +561,16 @@ public:
                 top4[0] = { 1.0f, 0 };
                 sum4 = 1.0f;
             }
-            auto& dst = res.vertexWeights[i];
+            auto& dst = weldedWeights[i];
             for (int k = 0; k < 4; ++k) {
                 dst.boneIndices[k] = top4[k].second;
                 dst.boneWeights[k] = top4[k].first / sum4;
             }
+        }
+
+        res.vertexWeights.resize(vCount);
+        for (size_t i = 0; i < vCount; ++i) {
+            res.vertexWeights[i] = weldedWeights[vertToWeld[i]];
         }
 
         auto t1 = std::chrono::high_resolution_clock::now();
@@ -566,7 +692,152 @@ public:
     }
 };
 
-// Shared live preview state read by ViewportPanel (3D Skeleton + Weight Heatmap) & written by AnimIKPanel.
+// 3D NURBS-style wireframe control ring descriptor rendered & picked directly in the Viewport.
+struct RigControlRing {
+    u32         entityId = 0xFFFFFFFFu;
+    std::string name;
+    Vec3        centerWS = Vec3::Zero();
+    Vec3        axisU    = Vec3(1.0f, 0.0f, 0.0f);
+    Vec3        axisV    = Vec3(0.0f, 0.0f, 1.0f);
+    f32         radius   = 0.14f;
+    Vec3        color    = Vec3(0.25f, 0.90f, 1.0f);
+};
+
+// Combined Rigged Character Asset (.schar.json): Mesh reference + Material + Skeleton + GVB Skin Weights + Control Rig.
+struct RiggedCharacterAsset {
+    std::string                    name;
+    std::string                    meshSourcePath;
+    i32                            meshIndex = 0;
+    Vec3                           position  = Vec3::Zero();
+    Vec3                           rotation  = Vec3::Zero();
+    Vec3                           scale     = Vec3(1.0f, 1.0f, 1.0f);
+    Vec3                           albedo    = Vec3(0.85f, 0.85f, 0.85f);
+    f32                            metallic  = 0.0f;
+    f32                            roughness = 0.5f;
+    std::string                    albedoMapPath;
+    std::string                    normalMapPath;
+    std::string                    metallicRoughnessMapPath;
+    SkeletonAsset                  skeleton;
+    std::vector<SkinVertexWeights> vertexWeights;
+
+    bool SaveToFile(const std::string& path) const {
+        nlohmann::json j;
+        j["format"]    = "strata_rigged_character_v1";
+        j["name"]      = name;
+        j["mesh"]      = {
+            {"sourcePath", meshSourcePath},
+            {"meshIndex",  meshIndex},
+            {"position",   { position.x, position.y, position.z }},
+            {"rotation",   { rotation.x, rotation.y, rotation.z }},
+            {"scale",      { scale.x,    scale.y,    scale.z    }}
+        };
+        j["material"]  = {
+            {"albedo",                   { albedo.x, albedo.y, albedo.z }},
+            {"metallic",                 metallic},
+            {"roughness",                roughness},
+            {"albedoMapPath",            albedoMapPath},
+            {"normalMapPath",            normalMapPath},
+            {"metallicRoughnessMapPath", metallicRoughnessMapPath}
+        };
+        auto& bonesArr = j["skeleton"]["bones"] = nlohmann::json::array();
+        j["skeleton"]["name"] = skeleton.name;
+        for (const auto& b : skeleton.bones) {
+            bonesArr.push_back({
+                {"name",        b.name},
+                {"parentIndex", b.parentIndex},
+                {"role",        static_cast<u32>(b.role)},
+                {"chainTag",    b.chainTag},
+                {"bindPos",     { b.bindPos.x, b.bindPos.y, b.bindPos.z }}
+            });
+        }
+        auto& wArr = j["weights"] = nlohmann::json::array();
+        for (const auto& vw : vertexWeights) {
+            wArr.push_back({
+                vw.boneIndices[0], vw.boneIndices[1], vw.boneIndices[2], vw.boneIndices[3],
+                vw.boneWeights[0], vw.boneWeights[1], vw.boneWeights[2], vw.boneWeights[3]
+            });
+        }
+        std::ofstream f(path);
+        if (!f.is_open()) return false;
+        f << j.dump(2);
+        return true;
+    }
+
+    bool LoadFromFile(const std::string& path) {
+        std::ifstream f(path);
+        if (!f.is_open()) return false;
+        try {
+            nlohmann::json j;
+            f >> j;
+            name = j.value("name", "RiggedCharacter");
+            if (j.contains("mesh")) {
+                const auto& m = j["mesh"];
+                meshSourcePath = m.value("sourcePath", "");
+                meshIndex      = m.value("meshIndex", 0);
+                if (m.contains("position") && m["position"].size() == 3)
+                    position = Vec3(m["position"][0], m["position"][1], m["position"][2]);
+                if (m.contains("rotation") && m["rotation"].size() == 3)
+                    rotation = Vec3(m["rotation"][0], m["rotation"][1], m["rotation"][2]);
+                if (m.contains("scale") && m["scale"].size() == 3)
+                    scale    = Vec3(m["scale"][0], m["scale"][1], m["scale"][2]);
+            }
+            if (j.contains("material")) {
+                const auto& mat = j["material"];
+                if (mat.contains("albedo") && mat["albedo"].size() == 3)
+                    albedo = Vec3(mat["albedo"][0], mat["albedo"][1], mat["albedo"][2]);
+                metallic                 = mat.value("metallic", 0.0f);
+                roughness                = mat.value("roughness", 0.5f);
+                albedoMapPath            = mat.value("albedoMapPath", "");
+                normalMapPath            = mat.value("normalMapPath", "");
+                metallicRoughnessMapPath = mat.value("metallicRoughnessMapPath", "");
+            }
+            skeleton.bones.clear();
+            if (j.contains("skeleton")) {
+                skeleton.name = j["skeleton"].value("name", name + "_Skeleton");
+                if (j["skeleton"].contains("bones")) {
+                    for (const auto& jb : j["skeleton"]["bones"]) {
+                        SkeletonBone b{};
+                        b.name        = jb.value("name", "Bone");
+                        b.parentIndex = jb.value("parentIndex", -1);
+                        b.role        = static_cast<HumanoidRole>(jb.value("role", 0u));
+                        b.chainTag    = jb.value("chainTag", "");
+                        if (jb.contains("bindPos") && jb["bindPos"].size() == 3)
+                            b.bindPos = Vec3(jb["bindPos"][0], jb["bindPos"][1], jb["bindPos"][2]);
+                        skeleton.bones.push_back(std::move(b));
+                    }
+                }
+            }
+            vertexWeights.clear();
+            if (j.contains("weights") && j["weights"].is_array()) {
+                vertexWeights.reserve(j["weights"].size());
+                for (const auto& jw : j["weights"]) {
+                    if (!jw.is_array() || jw.size() != 8) continue;
+                    SkinVertexWeights vw{};
+                    for (int k = 0; k < 4; ++k) {
+                        vw.boneIndices[k] = static_cast<u16>(jw[k].get<u32>());
+                        vw.boneWeights[k] = jw[k + 4].get<f32>();
+                    }
+                    vertexWeights.push_back(vw);
+                }
+            }
+            return !skeleton.bones.empty();
+        } catch (...) {
+            return false;
+        }
+    }
+};
+
+struct RigUndoEntry {
+    enum class Kind : u8 { BoneTransform = 0, WeightStroke = 1 };
+    Kind                           kind     = Kind::BoneTransform;
+    u32                            entityId = 0xFFFFFFFFu;
+    Vec3                           pos      = Vec3::Zero();
+    Vec3                           rot      = Vec3::Zero();
+    Vec3                           scl      = Vec3(1.0f, 1.0f, 1.0f);
+    std::vector<SkinVertexWeights> weights;
+};
+
+// Shared live preview state read by ViewportPanel (3D Skeleton + Weight Heatmap + Control Rings + Weight Paint) & written by AnimIKPanel.
 struct AutoRigLivePreviewState {
     static AutoRigLivePreviewState& Get() noexcept {
         static AutoRigLivePreviewState inst;
@@ -576,15 +847,116 @@ struct AutoRigLivePreviewState {
     bool                           active           = false;
     bool                           showSkeleton     = true;
     bool                           showHeatmap      = true;
+    bool                           showControlRings = true;
     int                            inspectBoneIndex = 0;
     StrataAutoRigger::TestPose     testPose         = StrataAutoRigger::TestPose::BindPose;
     f32                            poseTimeSec      = 0.0f;
+
+    // Interactive Weight Painting Brush State
+    bool                           weightPaintMode  = false;
+    int                            paintBrushMode   = 0;     // 0=Add, 1=Subtract, 2=Smooth, 3=Set
+    f32                            paintRadiusPx    = 42.0f;
+    f32                            paintStrength    = 0.35f;
+    f32                            paintTargetVal   = 1.0f;
+    bool                           paintMirrorX     = true;
 
     SkeletonAsset                  skeleton;
     std::vector<Vec3>              bindVerticesWS;
     std::vector<Vec3>              deformedVerticesWS;
     std::vector<SkinVertexWeights> vertexWeights;
     std::vector<Vec3>              posedBonePositionsWS;
+    std::vector<RigControlRing>    controlRings;
+
+    // Granular Rig Undo / Redo (per-control transform drag & per-brush stroke — never wipes the rig!)
+    std::vector<RigUndoEntry>      rigUndoStack;
+    std::vector<RigUndoEntry>      rigRedoStack;
+
+    void ClearRigHistory() noexcept {
+        rigUndoStack.clear();
+        rigRedoStack.clear();
+    }
+
+    void PushBoneTransformUndo(u32 entityId, const Vec3& pos, const Vec3& rot, const Vec3& scl) noexcept {
+        RigUndoEntry e{};
+        e.kind     = RigUndoEntry::Kind::BoneTransform;
+        e.entityId = entityId;
+        e.pos      = pos;
+        e.rot      = rot;
+        e.scl      = scl;
+        rigUndoStack.push_back(std::move(e));
+        if (rigUndoStack.size() > 64) rigUndoStack.erase(rigUndoStack.begin());
+        rigRedoStack.clear();
+    }
+
+    void PushWeightStrokeUndo() noexcept {
+        if (vertexWeights.empty()) return;
+        RigUndoEntry e{};
+        e.kind    = RigUndoEntry::Kind::WeightStroke;
+        e.weights = vertexWeights;
+        rigUndoStack.push_back(std::move(e));
+        if (rigUndoStack.size() > 48) rigUndoStack.erase(rigUndoStack.begin());
+        rigRedoStack.clear();
+    }
+
+    bool CanRigUndo() const noexcept { return active && !rigUndoStack.empty(); }
+    bool CanRigRedo() const noexcept { return active && !rigRedoStack.empty(); }
+
+    // Helper to set/blend a single vertex's weight for targetBone and keep all 4 weights normalized to 1.0
+    static void SetVertexBoneWeight(SkinVertexWeights& vw, u16 targetBone, f32 newWeight) noexcept {
+        newWeight = std::clamp(newWeight, 0.0f, 1.0f);
+        int slot = -1;
+        for (int k = 0; k < 4; ++k) {
+            if (vw.boneIndices[k] == targetBone) { slot = k; break; }
+        }
+        if (slot < 0) {
+            if (newWeight <= 1e-4f) return;
+            int minSlot = 0;
+            for (int k = 1; k < 4; ++k) {
+                if (vw.boneWeights[k] < vw.boneWeights[minSlot]) minSlot = k;
+            }
+            slot = minSlot;
+            vw.boneIndices[slot] = targetBone;
+        }
+        vw.boneWeights[slot] = newWeight;
+
+        f32 otherSum = 0.0f;
+        for (int k = 0; k < 4; ++k) {
+            if (k != slot) otherSum += std::max(0.0f, vw.boneWeights[k]);
+        }
+        const f32 remain = std::max(0.0f, 1.0f - newWeight);
+        if (otherSum > 1e-5f) {
+            const f32 scale = remain / otherSum;
+            for (int k = 0; k < 4; ++k) {
+                if (k != slot) vw.boneWeights[k] *= scale;
+            }
+        } else if (remain > 1e-4f) {
+            // Assign remaining weight to parent/hips bone 0 so vertex never collapses to origin
+            int fallbackSlot = (slot == 0) ? 1 : 0;
+            vw.boneIndices[fallbackSlot] = 0;
+            vw.boneWeights[fallbackSlot] = remain;
+        }
+    }
+
+    static f32 GetVertexBoneWeight(const SkinVertexWeights& vw, u16 targetBone) noexcept {
+        f32 sum = 0.0f;
+        for (int k = 0; k < 4; ++k) {
+            if (vw.boneIndices[k] == targetBone) sum += vw.boneWeights[k];
+        }
+        return std::clamp(sum, 0.0f, 1.0f);
+    }
+
+    int FindMirrorBoneIndex(int boneIdx) const noexcept {
+        if (boneIdx < 0 || static_cast<size_t>(boneIdx) >= skeleton.bones.size()) return -1;
+        const std::string& n = skeleton.bones[static_cast<size_t>(boneIdx)].name;
+        std::string mirrorName;
+        if (n.rfind("Left", 0) == 0)       mirrorName = "Right" + n.substr(4);
+        else if (n.rfind("Right", 0) == 0) mirrorName = "Left" + n.substr(5);
+        else return boneIdx;
+        for (size_t i = 0; i < skeleton.bones.size(); ++i) {
+            if (skeleton.bones[i].name == mirrorName) return static_cast<int>(i);
+        }
+        return -1;
+    }
 };
 
 } // namespace StrataEngine::Animation

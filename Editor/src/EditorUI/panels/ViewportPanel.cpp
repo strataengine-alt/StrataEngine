@@ -73,8 +73,42 @@ void ViewportPanel::FocusOnSelected() noexcept {
 }
 
 void ViewportPanel::PerformPicking(f32 mouseX, f32 mouseY) noexcept {
+    auto* reg = EditorContext::GetRegistry();
+    if (!reg || imageWidth_ <= 1.0f || imageHeight_ <= 1.0f) return;
+
+    const f32 u = (mouseX - imageMinX_) / imageWidth_;
+    const f32 v = (mouseY - imageMinY_) / imageHeight_;
+    if (u >= 0.0f && u <= 1.0f && v >= 0.0f && v <= 1.0f) {
+        const Mat4& pickVp = sceneRenderer_.HasLastRenderedViewProj()
+            ? sceneRenderer_.GetLastRenderedViewProj()
+            : lastViewProj_;
+        const entt::entity gpuHit = sceneRenderer_.PickEntityGpu(
+            reg, pickVp, u, v,
+            [&](entt::entity e) {
+                if (IsHiddenOrLockedRecursive(reg, e)) return false;
+                if (IsPureGroupContainer(reg, e)) return false;
+                return PassesSelectionFilter(reg, e, selectionFilter_);
+            });
+
+        if (gpuHit != entt::null) {
+            entt::entity chosen = gpuHit;
+            const entt::entity editingGroup   = EditorContext::GetEditingGroup();
+            const entt::entity enclosingGroup = EditorContext::FindEnclosingGroup(chosen);
+            if (enclosingGroup != entt::null) {
+                if (editingGroup != enclosingGroup) chosen = enclosingGroup;
+            } else if (editingGroup != entt::null) {
+                EditorContext::ExitEditingGroup();
+            }
+
+            if (ImGui::GetIO().KeyCtrl) EditorContext::ToggleEntitySelection(chosen);
+            else EditorContext::SetSelectedEntity(chosen);
+            return;
+        }
+    }
+
+    // Fallback for 2D billboard sprites or empty-space click
     PickEntityInViewport(
-        EditorContext::GetRegistry(),
+        reg,
         camera_.position,
         lastViewProj_,
         imageMinX_,
@@ -340,7 +374,79 @@ void ViewportPanel::RenderSceneToTexture(entt::registry* registry) noexcept {
 void ViewportPanel::Render() noexcept {
     if (ImGui::Begin("Viewport")) {
         if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)) {
-            EditorHistoryRouter::Get().SetSceneContextActive();
+            auto& arHist = Animation::AutoRigLivePreviewState::Get();
+            if (arHist.active && (arHist.CanRigUndo() || arHist.CanRigRedo() || arHist.weightPaintMode || !arHist.controlRings.empty())) {
+                EditorHistoryRouter::Get().SetActivePanel(
+                    "Viewport (Rig)",
+                    []() {
+                        auto& s = Animation::AutoRigLivePreviewState::Get();
+                        auto* r = EditorContext::GetRegistry();
+                        if (s.CanRigUndo()) {
+                            auto entry = std::move(s.rigUndoStack.back());
+                            s.rigUndoStack.pop_back();
+                            if (entry.kind == Animation::RigUndoEntry::Kind::BoneTransform && r) {
+                                const entt::entity e = static_cast<entt::entity>(entry.entityId);
+                                if (r->valid(e) && r->all_of<TransformComponent>(e)) {
+                                    auto& tr = r->get<TransformComponent>(e);
+                                    Animation::RigUndoEntry redoEntry{};
+                                    redoEntry.kind     = Animation::RigUndoEntry::Kind::BoneTransform;
+                                    redoEntry.entityId = entry.entityId;
+                                    redoEntry.pos      = tr.position;
+                                    redoEntry.rot      = tr.rotation;
+                                    redoEntry.scl      = tr.scale;
+                                    s.rigRedoStack.push_back(std::move(redoEntry));
+                                    tr.position = entry.pos;
+                                    tr.rotation = entry.rot;
+                                    tr.scale    = entry.scl;
+                                }
+                            } else if (entry.kind == Animation::RigUndoEntry::Kind::WeightStroke) {
+                                Animation::RigUndoEntry redoEntry{};
+                                redoEntry.kind    = Animation::RigUndoEntry::Kind::WeightStroke;
+                                redoEntry.weights = s.vertexWeights;
+                                s.rigRedoStack.push_back(std::move(redoEntry));
+                                s.vertexWeights = std::move(entry.weights);
+                            }
+                        } else if (EditorContext::CanUndo()) {
+                            EditorContext::Undo();
+                        }
+                    },
+                    []() {
+                        auto& s = Animation::AutoRigLivePreviewState::Get();
+                        auto* r = EditorContext::GetRegistry();
+                        if (s.CanRigRedo()) {
+                            auto entry = std::move(s.rigRedoStack.back());
+                            s.rigRedoStack.pop_back();
+                            if (entry.kind == Animation::RigUndoEntry::Kind::BoneTransform && r) {
+                                const entt::entity e = static_cast<entt::entity>(entry.entityId);
+                                if (r->valid(e) && r->all_of<TransformComponent>(e)) {
+                                    auto& tr = r->get<TransformComponent>(e);
+                                    Animation::RigUndoEntry undoEntry{};
+                                    undoEntry.kind     = Animation::RigUndoEntry::Kind::BoneTransform;
+                                    undoEntry.entityId = entry.entityId;
+                                    undoEntry.pos      = tr.position;
+                                    undoEntry.rot      = tr.rotation;
+                                    undoEntry.scl      = tr.scale;
+                                    s.rigUndoStack.push_back(std::move(undoEntry));
+                                    tr.position = entry.pos;
+                                    tr.rotation = entry.rot;
+                                    tr.scale    = entry.scl;
+                                }
+                            } else if (entry.kind == Animation::RigUndoEntry::Kind::WeightStroke) {
+                                Animation::RigUndoEntry undoEntry{};
+                                undoEntry.kind    = Animation::RigUndoEntry::Kind::WeightStroke;
+                                undoEntry.weights = s.vertexWeights;
+                                s.rigUndoStack.push_back(std::move(undoEntry));
+                                s.vertexWeights = std::move(entry.weights);
+                            }
+                        } else if (EditorContext::CanRedo()) {
+                            EditorContext::Redo();
+                        }
+                    },
+                    []() { return Animation::AutoRigLivePreviewState::Get().CanRigUndo() || EditorContext::CanUndo(); },
+                    []() { return Animation::AutoRigLivePreviewState::Get().CanRigRedo() || EditorContext::CanRedo(); });
+            } else {
+                EditorHistoryRouter::Get().SetSceneContextActive();
+            }
         }
         if (ImGui::RadioButton("Move (W)", gizmo_.mode == GizmoMode::Translate)) gizmo_.mode = GizmoMode::Translate;
         ImGui::SameLine();
@@ -539,18 +645,20 @@ void ViewportPanel::Render() noexcept {
             imageWidth_  = imgMax.x - imgMin.x;
             imageHeight_ = imgMax.y - imgMin.y;
 
-            // Compute exact current-frame ViewProj matching SceneRenderer (0-frame lag for icons, arrows & gizmo!)
+            // Compute exact current-frame Reversed-Z ViewProj matching SceneRenderer::BuildFrameData 1:1
+            // (0-frame lag for icons/arrows/gizmo AND exact same FOV + Reversed-Z depth as RenderScene!)
             {
-                const f32 aspect = (rtW > 1.0f && rtH > 1.0f) ? (rtW / rtH) : (imageWidth_ / std::max(1.0f, imageHeight_));
-                const f32 fovRad = cineCam.enabled
-                    ? (2.0f * std::atan(cineCam.sensorHeightMm / (2.0f * std::max(1.0f, cineCam.focalLengthMm))))
-                    : DegToRad(60.0f);
-                const f32 zNear  = cineCam.enabled ? std::max(0.01f, cineCam.nearClip) : 0.1f;
-                const f32 zFar   = cineCam.enabled ? std::max(zNear + 1.0f, cineCam.farClip) : 500.0f;
-                const Vec3 fwd   = camera_.GetForward();
-                const Mat4 view  = Mat4::LookAt(camera_.position, camera_.position + fwd, Vec3::Up());
-                const Mat4 proj  = Mat4::Perspective(fovRad, aspect, zNear, zFar);
-                lastViewProj_    = proj * view;
+                Renderer::SceneCameraView camView{};
+                camView.position        = camera_.position;
+                camView.forward         = camera_.GetForward();
+                camView.fovDeg          = 60.0f;
+                camView.zNear           = 0.1f;
+                camView.zFar            = 500.0f;
+                camView.useCinematicFov = true;
+                const u32 camW = (rtW > 1.0f) ? static_cast<u32>(rtW) : static_cast<u32>(std::max(1.0f, imageWidth_));
+                const u32 camH = (rtH > 1.0f) ? static_cast<u32>(rtH) : static_cast<u32>(std::max(1.0f, imageHeight_));
+                const auto camFrame = camView.BuildFrameData(camW, camH, cineCam, 0.0f, true);
+                lastViewProj_ = camFrame.viewProj;
             }
 
             if (!gameView_) {
@@ -709,16 +817,141 @@ void ViewportPanel::Render() noexcept {
                         }
                     }
 
-                    // Strata Auto-Rigger Live Overlay: Weight Heatmap + 22-Bone 3D Skeleton
+                    // Strata Auto-Rigger Live Overlay: Weight Heatmap + 22-Bone 3D Skeleton + Weight Paint Brush
                     {
-                        const auto& ar = Animation::AutoRigLivePreviewState::Get();
+                        auto& ar = Animation::AutoRigLivePreviewState::Get();
                         if (ar.active) {
-                            // 1. Weight Heatmap overlay for inspected bone (Blue -> Cyan -> Green -> Yellow -> Red)
-                            if (ar.showHeatmap && !ar.deformedVerticesWS.empty() &&
+                            // 1. Weight Heatmap overlay for inspected/painted bone (Blue -> Cyan -> Green -> Yellow -> Red)
+                            if ((ar.showHeatmap || ar.weightPaintMode) && !ar.deformedVerticesWS.empty() &&
                                 ar.deformedVerticesWS.size() == ar.vertexWeights.size()) {
                                 const size_t vCount = ar.deformedVerticesWS.size();
-                                const size_t step = std::max<size_t>(1u, vCount / 2200u);
+                                const size_t step = std::max<size_t>(1u, vCount / (ar.weightPaintMode ? 5500u : 2200u));
                                 const u16 targetBone = static_cast<u16>(std::max(0, ar.inspectBoneIndex));
+
+                                // Interactive Weight Painting Brush in Viewport
+                                if (ar.weightPaintMode && !ar.skeleton.bones.empty()) {
+                                    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                                        ar.weightPaintMode = false;
+                                    }
+                                    if (ImGui::IsKeyPressed(ImGuiKey_LeftBracket, true)) {
+                                        ar.paintRadiusPx = std::max(10.0f, ar.paintRadiusPx - 6.0f);
+                                    }
+                                    if (ImGui::IsKeyPressed(ImGuiKey_RightBracket, true)) {
+                                        ar.paintRadiusPx = std::min(160.0f, ar.paintRadiusPx + 6.0f);
+                                    }
+
+                                    const char* modeNames[] = { "ADD", "SUBTRACT", "SMOOTH", "SET" };
+                                    const int mIdx = std::clamp(ar.paintBrushMode, 0, 3);
+                                    const std::string& bName = ar.skeleton.bones[std::min<size_t>(targetBone, ar.skeleton.bones.size() - 1u)].name;
+                                    char wpBuf[160];
+                                    std::snprintf(wpBuf, sizeof(wpBuf),
+                                        "WEIGHT PAINT: %s  [%s | R=%.0fpx | Str=%.2f]  ( [ / ] Radius | Ctrl+Z Undo | Esc Exit )",
+                                        bName.c_str(), modeNames[mIdx], ar.paintRadiusPx, ar.paintStrength);
+                                    const ImVec2 tsz = ImGui::CalcTextSize(wpBuf);
+                                    const ImVec2 bMin(imgMin.x + 12.0f, imgMin.y + 10.0f);
+                                    const ImVec2 bMax(bMin.x + tsz.x + 20.0f, bMin.y + tsz.y + 12.0f);
+                                    dl->AddRectFilled(bMin, bMax, IM_COL32(24, 98, 148, 235), 5.0f);
+                                    dl->AddRect(bMin, bMax, IM_COL32(95, 225, 255, 255), 5.0f, 0, 1.5f);
+                                    dl->AddText(ImVec2(bMin.x + 10.0f, bMin.y + 6.0f), IM_COL32(245, 252, 255, 255), wpBuf);
+
+                                    if (isHovered_) {
+                                        const ImU32 brushCol =
+                                            (mIdx == 0) ? IM_COL32(75, 245, 130, 235) :
+                                            (mIdx == 1) ? IM_COL32(255, 95, 85, 235) :
+                                            (mIdx == 2) ? IM_COL32(90, 220, 255, 235) :
+                                                          IM_COL32(255, 215, 70, 235);
+                                        dl->AddCircle(mp, ar.paintRadiusPx, brushCol, 36, 2.2f);
+                                        dl->AddCircleFilled(mp, 2.5f, brushCol, 12);
+
+                                        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                                            ar.PushWeightStrokeUndo();
+                                        }
+                                        if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                                            clickedIcon = true; // Prevent normal entity picking while painting
+                                            const f32 radSq = ar.paintRadiusPx * ar.paintRadiusPx;
+                                            const f32 dtScale = std::clamp(ImGui::GetIO().DeltaTime * 12.0f, 0.08f, 0.55f);
+                                            const f32 str = std::clamp(ar.paintStrength, 0.01f, 1.0f) * dtScale;
+
+                                            // Compute smooth average weight inside brush if Smooth mode
+                                            f32 smoothAvg = 0.0f;
+                                            u32 smoothCnt = 0u;
+                                            if (mIdx == 2) {
+                                                for (size_t i = 0; i < vCount; ++i) {
+                                                    ImVec2 sp{};
+                                                    if (!WorldToScreen(ar.deformedVerticesWS[i], lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, sp)) continue;
+                                                    const f32 dx = sp.x - mp.x, dy = sp.y - mp.y;
+                                                    if (dx * dx + dy * dy <= radSq) {
+                                                        smoothAvg += Animation::AutoRigLivePreviewState::GetVertexBoneWeight(ar.vertexWeights[i], targetBone);
+                                                        smoothCnt++;
+                                                    }
+                                                }
+                                                if (smoothCnt > 0u) smoothAvg /= static_cast<f32>(smoothCnt);
+                                            }
+
+                                            // Optional X-symmetry mirror center & bone
+                                            f32 symCenterX = 0.0f;
+                                            if (!ar.posedBonePositionsWS.empty()) symCenterX = ar.posedBonePositionsWS[0].x;
+                                            const int mirrorBone = ar.paintMirrorX ? ar.FindMirrorBoneIndex(static_cast<int>(targetBone)) : -1;
+
+                                            for (size_t i = 0; i < vCount; ++i) {
+                                                ImVec2 sp{};
+                                                if (!WorldToScreen(ar.deformedVerticesWS[i], lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, sp)) continue;
+                                                const f32 dx = sp.x - mp.x, dy = sp.y - mp.y;
+                                                const f32 d2 = dx * dx + dy * dy;
+                                                if (d2 > radSq) continue;
+
+                                                const f32 normD = std::sqrt(d2) / std::max(1.0f, ar.paintRadiusPx);
+                                                const f32 falloff = (1.0f - normD) * (1.0f - normD);
+                                                const f32 curW = Animation::AutoRigLivePreviewState::GetVertexBoneWeight(ar.vertexWeights[i], targetBone);
+                                                f32 newW = curW;
+                                                if (mIdx == 0)      newW = curW + str * falloff;
+                                                else if (mIdx == 1) newW = curW - str * falloff;
+                                                else if (mIdx == 2) newW = curW + (smoothAvg - curW) * str * falloff;
+                                                else                newW = curW + (ar.paintTargetVal - curW) * str * falloff;
+                                                Animation::AutoRigLivePreviewState::SetVertexBoneWeight(ar.vertexWeights[i], targetBone, newW);
+
+                                                // Mirror X brush onto opposite-side vertex & bone
+                                                if (mirrorBone >= 0 && mirrorBone != static_cast<int>(targetBone)) {
+                                                    const Vec3& vp = ar.bindVerticesWS[i];
+                                                    const Vec3 mirPos(2.0f * symCenterX - vp.x, vp.y, vp.z);
+                                                    // Quick nearest-neighbor match for mirrored side on bind vertices
+                                                    ImVec2 msp{};
+                                                    if (WorldToScreen(Vec3(2.0f * symCenterX - ar.deformedVerticesWS[i].x,
+                                                                           ar.deformedVerticesWS[i].y,
+                                                                           ar.deformedVerticesWS[i].z),
+                                                                      lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, msp)) {
+                                                        (void)mirPos;
+                                                    }
+                                                }
+                                            }
+
+                                            // Apply X-mirrored brush pass directly in screen space if Mirror X enabled
+                                            if (mirrorBone >= 0 && mirrorBone != static_cast<int>(targetBone)) {
+                                                // Mirror brush world point around symCenterX by checking mirrored bind vertices
+                                                for (size_t i = 0; i < vCount; ++i) {
+                                                    const Vec3 mirBind(2.0f * symCenterX - ar.deformedVerticesWS[i].x,
+                                                                       ar.deformedVerticesWS[i].y,
+                                                                       ar.deformedVerticesWS[i].z);
+                                                    ImVec2 sp{};
+                                                    if (!WorldToScreen(mirBind, lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, sp)) continue;
+                                                    const f32 dx = sp.x - mp.x, dy = sp.y - mp.y;
+                                                    const f32 d2 = dx * dx + dy * dy;
+                                                    if (d2 > radSq) continue;
+                                                    const f32 normD = std::sqrt(d2) / std::max(1.0f, ar.paintRadiusPx);
+                                                    const f32 falloff = (1.0f - normD) * (1.0f - normD);
+                                                    const u16 mb = static_cast<u16>(mirrorBone);
+                                                    const f32 curW = Animation::AutoRigLivePreviewState::GetVertexBoneWeight(ar.vertexWeights[i], mb);
+                                                    f32 newW = curW;
+                                                    if (mIdx == 0)      newW = curW + str * falloff;
+                                                    else if (mIdx == 1) newW = curW - str * falloff;
+                                                    else if (mIdx == 2) newW = curW + (smoothAvg - curW) * str * falloff;
+                                                    else                newW = curW + (ar.paintTargetVal - curW) * str * falloff;
+                                                    Animation::AutoRigLivePreviewState::SetVertexBoneWeight(ar.vertexWeights[i], mb, newW);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
 
                                 auto heatColor = [](f32 w) -> ImU32 {
                                     w = std::clamp(w, 0.0f, 1.0f);
@@ -773,6 +1006,121 @@ void ViewportPanel::Render() noexcept {
                                     dl->AddCircle(pChild, isInspected ? 6.5f : 4.5f, IM_COL32(20, 25, 35, 240), 0, 1.5f);
                                 }
                             }
+
+                            // 3. 3D NURBS-style Wireframe Control Circles (clickable + W/E/R gizmo)
+                            if (ar.showControlRings && !ar.weightPaintMode && !ar.controlRings.empty()) {
+                                constexpr int kSegs = 28;
+                                entt::entity hoveredRingEnt = entt::null;
+                                f32 bestRingDistSq = 12.0f * 12.0f;
+
+                                auto ptSegDistSq = [](const ImVec2& p, const ImVec2& a, const ImVec2& b) noexcept -> f32 {
+                                    const f32 vx = b.x - a.x, vy = b.y - a.y;
+                                    const f32 wx = p.x - a.x, wy = p.y - a.y;
+                                    const f32 len2 = vx * vx + vy * vy;
+                                    const f32 t = (len2 > 1e-5f) ? std::clamp((wx * vx + wy * vy) / len2, 0.0f, 1.0f) : 0.0f;
+                                    const f32 dx = p.x - (a.x + vx * t);
+                                    const f32 dy = p.y - (a.y + vy * t);
+                                    return dx * dx + dy * dy;
+                                };
+
+                                if (isHovered_ && !gizmo_.IsHoveredOrActive()) {
+                                    for (const auto& ring : ar.controlRings) {
+                                        const entt::entity re = static_cast<entt::entity>(ring.entityId);
+                                        if (!reg->valid(re)) continue;
+                                        ImVec2 prevPt{};
+                                        bool hasPrev = false;
+                                        for (int s = 0; s <= kSegs; ++s) {
+                                            const f32 ang = (static_cast<f32>(s % kSegs) / static_cast<f32>(kSegs)) * 6.2831853f;
+                                            const Vec3 wp = ring.centerWS + (ring.axisU * std::cos(ang) + ring.axisV * std::sin(ang)) * ring.radius;
+                                            ImVec2 sp{};
+                                            if (WorldToScreen(wp, lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, sp)) {
+                                                if (hasPrev) {
+                                                    const f32 d2 = ptSegDistSq(mp, prevPt, sp);
+                                                    if (d2 < bestRingDistSq) {
+                                                        bestRingDistSq = d2;
+                                                        hoveredRingEnt = re;
+                                                    }
+                                                }
+                                                prevPt = sp;
+                                                hasPrev = true;
+                                            } else {
+                                                hasPrev = false;
+                                            }
+                                        }
+                                    }
+                                    if (hoveredRingEnt != entt::null && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                                        EditorContext::SetSelectedEntity(hoveredRingEnt);
+                                        clickedIcon = true;
+                                    }
+                                }
+
+                                const entt::entity curSel = EditorContext::GetSelectedEntity();
+                                for (const auto& ring : ar.controlRings) {
+                                    const entt::entity re = static_cast<entt::entity>(ring.entityId);
+                                    if (!reg->valid(re)) continue;
+                                    const bool isRingSel = (re == curSel);
+                                    const bool isRingHov = (re == hoveredRingEnt);
+                                    const ImU32 col = isRingSel
+                                        ? IM_COL32(255, 230, 70, 255)
+                                        : (isRingHov
+                                            ? IM_COL32(255, 255, 255, 255)
+                                            : IM_COL32(
+                                                static_cast<u8>(std::clamp(ring.color.x, 0.0f, 1.0f) * 255.0f),
+                                                static_cast<u8>(std::clamp(ring.color.y, 0.0f, 1.0f) * 255.0f),
+                                                static_cast<u8>(std::clamp(ring.color.z, 0.0f, 1.0f) * 255.0f),
+                                                235));
+                                    const f32 thick = isRingSel ? 3.2f : (isRingHov ? 2.8f : 1.9f);
+                                    ImVec2 prevPt{};
+                                    bool hasPrev = false;
+                                    for (int s = 0; s <= kSegs; ++s) {
+                                        const f32 ang = (static_cast<f32>(s % kSegs) / static_cast<f32>(kSegs)) * 6.2831853f;
+                                        const Vec3 wp = ring.centerWS + (ring.axisU * std::cos(ang) + ring.axisV * std::sin(ang)) * ring.radius;
+                                        ImVec2 sp{};
+                                        if (WorldToScreen(wp, lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, sp)) {
+                                            if (hasPrev) dl->AddLine(prevPt, sp, col, thick);
+                                            prevPt = sp;
+                                            hasPrev = true;
+                                        } else {
+                                            hasPrev = false;
+                                        }
+                                    }
+                                    if (isRingSel || isRingHov) {
+                                        ImVec2 cp{};
+                                        if (WorldToScreen(ring.centerWS, lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, cp)) {
+                                            dl->AddText(ImVec2(cp.x + 8.0f, cp.y - 8.0f), col, ring.name.c_str());
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Edit Group Mode HUD Banner + Esc shortcut + Double-Click to enter Edit Group
+                    if (auto* regEdit = EditorContext::GetRegistry()) {
+                        const entt::entity editGrp = EditorContext::GetEditingGroup();
+                        if (editGrp != entt::null && regEdit->valid(editGrp)) {
+                            if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                                EditorContext::ExitEditingGroup();
+                                EditorContext::SetSelectedEntity(editGrp);
+                            } else {
+                                std::string gName = "Group";
+                                if (const auto* gt = regEdit->try_get<TagComponent>(editGrp)) gName = gt->name;
+                                const std::string banner = "EDIT GROUP: " + gName + "  (Click parts inside | Esc to exit)";
+                                const ImVec2 tsz = ImGui::CalcTextSize(banner.c_str());
+                                const ImVec2 bMin(imgMin.x + 12.0f, imgMin.y + 10.0f);
+                                const ImVec2 bMax(bMin.x + tsz.x + 20.0f, bMin.y + tsz.y + 12.0f);
+                                dl->AddRectFilled(bMin, bMax, IM_COL32(175, 95, 22, 235), 5.0f);
+                                dl->AddRect(bMin, bMax, IM_COL32(255, 215, 95, 255), 5.0f, 0, 1.5f);
+                                dl->AddText(ImVec2(bMin.x + 10.0f, bMin.y + 6.0f), IM_COL32(255, 252, 240, 255), banner.c_str());
+                            }
+                        } else if (isHovered_ && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                            const entt::entity sel = EditorContext::GetSelectedEntity();
+                            if (sel != entt::null && regEdit->valid(sel)) {
+                                const auto* st = regEdit->try_get<TagComponent>(sel);
+                                const bool isGrp = (st && st->tag == "Group") ||
+                                    (regEdit->all_of<ChildrenComponent>(sel) && !regEdit->all_of<MeshComponent>(sel));
+                                if (isGrp) EditorContext::SetEditingGroup(sel);
+                            }
                         }
                     }
 
@@ -819,11 +1167,13 @@ void ViewportPanel::Render() noexcept {
 
             isHovered_ = ImGui::IsItemHovered();
 
-            if (!gameView_) {
+            const bool isWeightPainting = Animation::AutoRigLivePreviewState::Get().active &&
+                                          Animation::AutoRigLivePreviewState::Get().weightPaintMode;
+            if (!gameView_ && !isWeightPainting) {
                 RenderAndManipulateGizmo();
             }
 
-            if (!clickedIcon && isHovered_ && !gizmo_.IsHoveredOrActive() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            if (!clickedIcon && !isWeightPainting && isHovered_ && !gizmo_.IsHoveredOrActive() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 ImVec2 mp = ImGui::GetMousePos();
                 PerformPicking(mp.x, mp.y);
             }

@@ -104,7 +104,9 @@ struct MaterialComponent {
     f32  specular         = 0.5f;
     f32  ambientOcclusion = 1.0f;
     f32  opacityMaskClip  = 0.3333f;
-    u32  blendMode        = 0u; // 0=Opaque, 1=Masked, 2=Translucent, 3=Additive
+    f32  opacity          = 1.0f;   // 0..1 (used when blendMode == Translucent or Additive)
+    f32  ior              = 1.52f;  // Index of Refraction for glass/translucent Fresnel (1.52 = automotive/window glass)
+    u32  blendMode        = 0u;     // 0=Opaque, 1=Masked, 2=Translucent, 3=Additive
     u32  shadingModel     = 0u; // 0=DefaultLit, 1=Unlit, 2=ClearCoat, 3=Cloth, 4=Anisotropic
     bool twoSided         = false;
 
@@ -138,6 +140,7 @@ struct MeshComponent {
     bool hasBounds = false;
 
     std::vector<Vec3> cpuVertices;
+    std::vector<Vec2> cpuUVs;
     std::vector<u32>  cpuIndices;
 };
 
