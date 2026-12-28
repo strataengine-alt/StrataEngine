@@ -55,7 +55,7 @@ Manage modules directly inside the Editor via **`Plugins Manager`** (`strata_plu
 
 | Category | Modules (100% Compiled-In) |
 | :--- | :--- |
-| **Core Native (8 Modules)** | **`meshoptimizer`** (vertex cache, overdraw & fetch optimization), **`ozz-animation`** (SSE2 SIMD skeletal runtime), **`miniaudio`** (cross-platform 3D spatial audio), **`Basis Universal / KTX2`** (supercompressed GPU texture transcoding), **`Slang Shader Compiler`** (unified DXIL / SPIR-V / WGSL / MSL), **`Effekseer DX12`** (production 3D/HD-2D `.efkefc` VFX runtime), **`VRM 1.0`** (humanoid + SpringBone), **`Asset Meta (.smeta.json)` + `World Partition`** (64-bit stable GUIDs + 2D cell streaming with hysteresis & `.scell.json` manifests) |
+| **Core Native (11 Modules)** | **`meshoptimizer`** (vertex cache, overdraw, meshlets & bounds), **`ozz-animation`** (SSE2 SIMD skeletal runtime), **`Strata Auto-Rigger`** (Mixamo-style 22-bone Geodesic Voxel Binding + Live LBS & 3D Weight Heatmap), **`miniaudio`** (cross-platform 3D spatial audio), **`Basis Universal / KTX2`** (supercompressed GPU texture transcoding), **`Slang Shader Compiler`** (unified DXIL / SPIR-V / WGSL / MSL), **`Effekseer DX12`** (production 3D/HD-2D `.efkefc` VFX runtime), **`VRM 1.0`** (humanoid + SpringBone), **`Asset Meta (.smeta.json)` + `World Partition`** (64-bit stable GUIDs + 2D cell streaming with hysteresis), **`Manifold CSG` + `FastNoiseLite` + `earcut.hpp`** (exact 3D booleans, multi-noise & 2D polygon triangulation inside Geo+PCG Graph) |
 | **Optional Plugins (5 Toggleable)** | **`tinybvh`** (`BVH8_CWBVH` accelerator), **`Motion Matching`** (trajectory + pose feature search), **`Recast & Detour`** (`dtNavMesh` + `dtCrowd` 3D NavMesh), **`OpenXR SDK`** (Meta Quest / PCVR stereo DX12 session), **`Steam Audio`** (3D acoustic geometry occlusion + HRTF reflections) |
 
 ---
@@ -79,6 +79,8 @@ Step-by-step guides for every tool in StrataEngine are available in **[docs/READ
 - [Master Execution Roadmap](docs/research/04_Master_Execution_Roadmap.md)
 - [Plugin Architecture & Full MCP Plan](docs/research/05_Plugin_Architecture_and_Full_MCP_Plan.md)
 - [Scientific Papers Integration Proposal (DDGI, CWBVH, Radiance Cascades, Meshlets, CEDEC FootLock/Lean)](docs/research/06_Scientific_Papers_Integration_Proposal.md)
+- [Auto-Rigging Algorithms & Open-Source Research (Geodesic Voxel Binding, Pinocchio, UniRig)](docs/research/07_AutoRigging_Algorithms_and_OpenSource.md)
+- [UE5 PCG, Geometry Nodes & Open-Source Procedural Libraries (Manifold, FastNoiseLite, earcut)](docs/research/08_PCG_and_GeoGraph_Upgrade.md)
 
 ---
 
@@ -88,7 +90,7 @@ Step-by-step guides for every tool in StrataEngine are available in **[docs/READ
 - **Windows 10 / 11 (x64)**
 - **Visual Studio 2022** (*Desktop development with C++* + Windows SDK)
 - **CMake 3.25+**
-- **vcpkg** (`vcpkg.json` automatically installs `entt`, `joltphysics`, `imgui`, `nlohmann-json`, `cgltf`, `meshoptimizer`, `miniaudio`, `basisu`, `shader-slang`, `recastnavigation`, `openxr-loader`, `steam-audio`)
+- **vcpkg** (`vcpkg.json` automatically installs `entt`, `joltphysics`, `imgui`, `nlohmann-json`, `cgltf`, `meshoptimizer`, `miniaudio`, `basisu`, `shader-slang`, `recastnavigation`, `openxr-loader`, `steam-audio`, `manifold`, `earcut-hpp`)
 - *(Optional auto-detected submodules in `External/`)*:
   - `git clone --depth 1 https://github.com/guillaumeblanc/ozz-animation.git External/ozz-animation`
   - `git clone --depth 1 https://github.com/effekseer/Effekseer.git External/Effekseer` (+ `git -C External/Effekseer submodule update --init --depth 1 Dev/Cpp/3rdParty/LLGI`)
@@ -103,7 +105,7 @@ cmake --build build --config Debug --parallel
 ### Output Executables
 - **Editor**: `build/Editor/Debug/StrataEditor.exe`
 - **Standalone Runtime**: `build/Runtime/Debug/StrataRuntime.exe`
-- **Native AI MCP Server**: `build/Tools/StrataMCP/Debug/StrataMCP.exe` (23 AI-First tools; see [Tools/StrataMCP/mcp_config_example.json](Tools/StrataMCP/mcp_config_example.json))
+- **Native AI MCP Server**: `build/Tools/StrataMCP/Debug/StrataMCP.exe` (24 AI-First tools; see [Tools/StrataMCP/mcp_config_example.json](Tools/StrataMCP/mcp_config_example.json))
 
 ---
 

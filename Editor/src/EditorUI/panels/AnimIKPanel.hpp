@@ -2,10 +2,13 @@
 
 #include "Animation/ProceduralIKSolver.hpp"
 #include "Animation/StrataAnimGraphSIMD.hpp"
+#include "Animation/StrataAutoRigger.hpp"
 #include "Animation/StrataRigGraph.hpp"
 #include "Animation/StrataSkeleton.hpp"
+#include "Assets/AssetTypes.hpp"
 #include "Core/ECS.hpp"
 #include "Core/PathResolver.hpp"
+#include "RHI/Device.hpp"
 #include "Editor/EditorContext.hpp"
 #include "Editor/EditorHistory.hpp"
 #include "EditorUI/core/EditableWidgets.hpp"
@@ -30,6 +33,7 @@ public:
     void Render() noexcept {
         UpdateActiveRig();
         UpdateHumanoidRig();
+        UpdateAutoRigLivePreview();
 
         if (!ImGui::Begin("3D Rig & IK")) {
             ImGui::End();
@@ -45,6 +49,10 @@ public:
         }
 
         if (ImGui::BeginTabBar("##RigIKTabs")) {
+            if (ImGui::BeginTabItem("Auto-Rigger (Mixamo)")) {
+                RenderAutoRiggerTab();
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("Rig Graph (Procedural)")) {
                 RenderRigGraphTab();
                 ImGui::EndTabItem();
@@ -518,7 +526,401 @@ private:
         ConsolePanel::LogInfo("[StrataRig] Redo.");
     }
 
+    void SyncAutoRigPinsFromViewport() noexcept {
+        auto* reg = EditorContext::GetRegistry();
+        if (!reg || autoRigPinEntities_.size() != 10) return;
+
+        auto readPos = [&](size_t idx, Vec3& dst) {
+            entt::entity e = autoRigPinEntities_[idx];
+            if (e != entt::null && reg->valid(e) && reg->all_of<TransformComponent>(e)) {
+                dst = reg->get<TransformComponent>(e).position;
+            }
+        };
+        readPos(0, autoRigLandmarks_.chin);
+        readPos(1, autoRigLandmarks_.groin);
+        readPos(2, autoRigLandmarks_.leftWrist);
+        readPos(3, autoRigLandmarks_.rightWrist);
+        readPos(4, autoRigLandmarks_.leftElbow);
+        readPos(5, autoRigLandmarks_.rightElbow);
+        readPos(6, autoRigLandmarks_.leftKnee);
+        readPos(7, autoRigLandmarks_.rightKnee);
+        readPos(8, autoRigLandmarks_.leftAnkle);
+        readPos(9, autoRigLandmarks_.rightAnkle);
+
+        if (autoRigLandmarks_.mirrorX) {
+            autoRigLandmarks_.EnforceSymmetryFromLeft();
+            auto writePos = [&](size_t idx, const Vec3& p) {
+                entt::entity e = autoRigPinEntities_[idx];
+                if (e != entt::null && reg->valid(e) && reg->all_of<TransformComponent>(e)) {
+                    reg->get<TransformComponent>(e).position = p;
+                }
+            };
+            writePos(0, autoRigLandmarks_.chin);
+            writePos(3, autoRigLandmarks_.rightWrist);
+            writePos(5, autoRigLandmarks_.rightElbow);
+            writePos(7, autoRigLandmarks_.rightKnee);
+            writePos(9, autoRigLandmarks_.rightAnkle);
+        }
+    }
+
+    void ClearAutoRigPins() noexcept {
+        auto* reg = EditorContext::GetRegistry();
+        if (reg) {
+            for (entt::entity e : autoRigPinEntities_) {
+                if (e != entt::null && reg->valid(e)) reg->destroy(e);
+            }
+        }
+        autoRigPinEntities_.clear();
+    }
+
+    void SpawnAutoRigPins() {
+        auto* reg = EditorContext::GetRegistry();
+        if (!reg) return;
+        ClearAutoRigPins();
+
+        struct PinDef { const char* name; Vec3 pos; Vec3 color; };
+        const PinDef defs[10] = {
+            { "AutoRigPin_Chin",       autoRigLandmarks_.chin,       Vec3(0.25f, 0.90f, 1.00f) },
+            { "AutoRigPin_Groin",      autoRigLandmarks_.groin,      Vec3(1.00f, 0.85f, 0.20f) },
+            { "AutoRigPin_LeftWrist",  autoRigLandmarks_.leftWrist,  Vec3(0.20f, 0.95f, 0.45f) },
+            { "AutoRigPin_RightWrist", autoRigLandmarks_.rightWrist, Vec3(0.20f, 0.95f, 0.45f) },
+            { "AutoRigPin_LeftElbow",  autoRigLandmarks_.leftElbow,  Vec3(0.95f, 0.55f, 0.20f) },
+            { "AutoRigPin_RightElbow", autoRigLandmarks_.rightElbow, Vec3(0.95f, 0.55f, 0.20f) },
+            { "AutoRigPin_LeftKnee",   autoRigLandmarks_.leftKnee,   Vec3(0.95f, 0.30f, 0.65f) },
+            { "AutoRigPin_RightKnee",  autoRigLandmarks_.rightKnee,  Vec3(0.95f, 0.30f, 0.65f) },
+            { "AutoRigPin_LeftAnkle",  autoRigLandmarks_.leftAnkle,  Vec3(0.70f, 0.45f, 1.00f) },
+            { "AutoRigPin_RightAnkle", autoRigLandmarks_.rightAnkle, Vec3(0.70f, 0.45f, 1.00f) }
+        };
+
+        autoRigPinEntities_.reserve(10);
+        for (const auto& d : defs) {
+            entt::entity e = reg->create();
+            auto& tag = reg->emplace<TagComponent>(e);
+            tag.name = d.name;
+            tag.tag  = "AutoRigPin";
+            auto& tr = reg->emplace<TransformComponent>(e);
+            tr.position = d.pos;
+            tr.scale    = Vec3(0.07f, 0.07f, 0.07f);
+            auto& mc = reg->emplace<MeshComponent>(e);
+            mc.sourcePath = "procedural://sphere";
+            mc.castShadow = false;
+            auto& mat = reg->emplace<MaterialComponent>(e);
+            mat.albedo = d.color;
+            mat.emissive = d.color;
+            mat.emissiveIntensity = 1.6f;
+            autoRigPinEntities_.push_back(e);
+        }
+        ConsolePanel::LogInfo("[StrataAutoRigger] Spawned 10 draggable Mixamo-style landmark pins in Viewport. Drag them with 'W'!");
+    }
+
+    void RenderAutoRiggerTab() noexcept {
+        SyncAutoRigPinsFromViewport();
+        auto* reg = EditorContext::GetRegistry();
+        entt::entity sel = EditorContext::GetSelectedEntity();
+
+        // Remember last selected non-pin mesh entity as the auto-rig target
+        if (reg && sel != entt::null && reg->valid(sel) && reg->all_of<MeshComponent>(sel)) {
+            const auto* tag = reg->try_get<TagComponent>(sel);
+            if (!tag || tag->tag != "AutoRigPin") {
+                autoRigTargetEntity_ = sel;
+            }
+        }
+
+        std::string targetName = "(None - Select a 3D Mesh in Viewport)";
+        if (reg && autoRigTargetEntity_ != entt::null && reg->valid(autoRigTargetEntity_)) {
+            if (const auto* tag = reg->try_get<TagComponent>(autoRigTargetEntity_)) targetName = tag->name;
+            else targetName = "Entity #" + std::to_string(static_cast<u32>(autoRigTargetEntity_));
+        }
+
+        ImGui::TextColored(ImVec4(0.35f, 0.92f, 1.0f, 1.0f), "Strata Auto-Rigger (Mixamo-Style Geodesic Voxel Binding)");
+        ImGui::Text("Target Mesh: %s", targetName.c_str());
+        ImGui::Separator();
+
+        if (ImGui::Button("1. Auto-Detect Landmarks")) {
+            Vec3 bmin(-0.5f, 0.0f, -0.3f), bmax(0.5f, 1.8f, 0.3f);
+            if (reg && autoRigTargetEntity_ != entt::null && reg->valid(autoRigTargetEntity_)) {
+                const Mat4 world = ComputeEntityWorldMatrix(*reg, autoRigTargetEntity_);
+                const auto* mc = reg->try_get<MeshComponent>(autoRigTargetEntity_);
+                Vec3 localMin = (mc && mc->hasBounds) ? mc->boundsMin : Vec3(-0.5f, 0.0f, -0.3f);
+                Vec3 localMax = (mc && mc->hasBounds) ? mc->boundsMax : Vec3( 0.5f, 1.8f,  0.3f);
+                auto xform = [&](const Vec3& p) {
+                    return Vec3(
+                        world.m[0] * p.x + world.m[4] * p.y + world.m[8]  * p.z + world.m[12],
+                        world.m[1] * p.x + world.m[5] * p.y + world.m[9]  * p.z + world.m[13],
+                        world.m[2] * p.x + world.m[6] * p.y + world.m[10] * p.z + world.m[14]);
+                };
+                Vec3 w0 = xform(localMin);
+                Vec3 w1 = xform(localMax);
+                bmin = Vec3(std::min(w0.x, w1.x), std::min(w0.y, w1.y), std::min(w0.z, w1.z));
+                bmax = Vec3(std::max(w0.x, w1.x), std::max(w0.y, w1.y), std::max(w0.z, w1.z));
+            }
+            autoRigLandmarks_ = Animation::AutoRigLandmarks::AutoDetectFromBounds(bmin, bmax);
+            ConsolePanel::LogInfo("[StrataAutoRigger] Auto-detected Mixamo landmarks from mesh bounds.");
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("2. Spawn 3D Pins")) {
+            SpawnAutoRigPins();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Clear Pins")) {
+            ClearAutoRigPins();
+        }
+
+        ImGui::Checkbox("Mirror X Symmetry (Left -> Right)", &autoRigLandmarks_.mirrorX);
+        int voxRes = static_cast<int>(autoRigSettings_.voxelResolution);
+        if (StrataUI::SliderInt("Voxel Grid Resolution", &voxRes, 24, 64)) {
+            autoRigSettings_.voxelResolution = static_cast<u32>(voxRes);
+        }
+        int smoothIters = static_cast<int>(autoRigSettings_.smoothIterations);
+        if (StrataUI::SliderInt("Laplacian Smooth Passes", &smoothIters, 0, 10)) {
+            autoRigSettings_.smoothIterations = static_cast<u32>(smoothIters);
+        }
+        StrataUI::SliderFloat("Weight Falloff Power", &autoRigSettings_.falloffPower, 1.5f, 7.0f);
+
+        if (ImGui::CollapsingHeader("Landmark Coordinates (3D)", ImGuiTreeNodeFlags_DefaultOpen)) {
+            ImGui::DragFloat3("Chin",        &autoRigLandmarks_.chin.x,       0.01f);
+            ImGui::DragFloat3("Groin",       &autoRigLandmarks_.groin.x,      0.01f);
+            ImGui::DragFloat3("Left Elbow",  &autoRigLandmarks_.leftElbow.x,  0.01f);
+            ImGui::DragFloat3("Left Wrist",  &autoRigLandmarks_.leftWrist.x,  0.01f);
+            ImGui::DragFloat3("Left Knee",   &autoRigLandmarks_.leftKnee.x,   0.01f);
+            ImGui::DragFloat3("Left Ankle",  &autoRigLandmarks_.leftAnkle.x,  0.01f);
+            if (!autoRigLandmarks_.mirrorX) {
+                ImGui::DragFloat3("Right Elbow", &autoRigLandmarks_.rightElbow.x, 0.01f);
+                ImGui::DragFloat3("Right Wrist", &autoRigLandmarks_.rightWrist.x, 0.01f);
+                ImGui::DragFloat3("Right Knee",  &autoRigLandmarks_.rightKnee.x,  0.01f);
+                ImGui::DragFloat3("Right Ankle", &autoRigLandmarks_.rightAnkle.x, 0.01f);
+            }
+        }
+
+        ImGui::Separator();
+        if (ImGui::Button("3. Generate Rig & Auto-Weights (GVB)", ImVec2(260.0f, 30.0f))) {
+            std::vector<Vec3> verts;
+            std::vector<u32>  inds;
+            std::string baseName = "AutoRig_Character";
+            if (reg && autoRigTargetEntity_ != entt::null && reg->valid(autoRigTargetEntity_)) {
+                if (const auto* tag = reg->try_get<TagComponent>(autoRigTargetEntity_)) baseName = tag->name + "_Rig";
+                if (const auto* mc = reg->try_get<MeshComponent>(autoRigTargetEntity_)) {
+                    const Mat4 world = ComputeEntityWorldMatrix(*reg, autoRigTargetEntity_);
+                    verts.reserve(mc->cpuVertices.size());
+                    for (const auto& p : mc->cpuVertices) {
+                        verts.emplace_back(
+                            world.m[0] * p.x + world.m[4] * p.y + world.m[8]  * p.z + world.m[12],
+                            world.m[1] * p.x + world.m[5] * p.y + world.m[9]  * p.z + world.m[13],
+                            world.m[2] * p.x + world.m[6] * p.y + world.m[10] * p.z + world.m[14]);
+                    }
+                    inds = mc->cpuIndices;
+                }
+            }
+            if (verts.empty()) {
+                // Fallback synthetic humanoid point cloud if mesh has no CPU vertices cached
+                auto skelPreview = Animation::StrataAutoRigger::BuildHumanoidSkeleton(autoRigLandmarks_, baseName);
+                verts = skelPreview.ComputeWorldPositions(Vec3::Zero());
+            }
+
+            auto result = Animation::StrataAutoRigger::AutoRigMesh(verts, inds, autoRigLandmarks_, autoRigSettings_, baseName);
+            if (result.success) {
+                skeleton_ = result.skeleton;
+                std::filesystem::path dir = Core::PathResolver::GetContentDir() / "Rigs";
+                std::error_code ec;
+                std::filesystem::create_directories(dir, ec);
+                const std::string skelPath = (dir / (baseName + ".sskel.json")).generic_string();
+                const std::string skinPath = (dir / (baseName + ".sskin.json")).generic_string();
+                result.skeleton.SaveToFile(skelPath);
+                result.SaveSkinWeightsJson(skinPath);
+
+                // Populate live Viewport preview (3D Skeleton + Weight Heatmap + Real-Time LBS Pose Deformation)
+                auto& prev = Animation::AutoRigLivePreviewState::Get();
+                prev.active             = true;
+                prev.skeleton           = result.skeleton;
+                prev.bindVerticesWS     = verts;
+                prev.deformedVerticesWS = verts;
+                prev.vertexWeights      = result.vertexWeights;
+                prev.posedBonePositionsWS = result.skeleton.ComputeWorldPositions(Vec3::Zero());
+                prev.inspectBoneIndex   = 0;
+                prev.testPose           = Animation::StrataAutoRigger::TestPose::BindPose;
+                prev.poseTimeSec        = 0.0f;
+                InitLiveSkinningGpuBuffers(verts, inds);
+
+                lastAutoRigSummary_ = "Rigged " + std::to_string(result.skeleton.bones.size()) + " bones & " +
+                    std::to_string(result.vertexWeights.size()) + " verts in " +
+                    std::to_string(static_cast<int>(result.durationMs)) + " ms -> " + skelPath;
+                ConsolePanel::LogInfo("[StrataAutoRigger] " + lastAutoRigSummary_);
+            } else {
+                lastAutoRigSummary_ = "Failed: " + result.message;
+                ConsolePanel::LogWarning("[StrataAutoRigger] " + lastAutoRigSummary_);
+            }
+        }
+        if (!lastAutoRigSummary_.empty()) {
+            ImGui::TextWrapped("%s", lastAutoRigSummary_.c_str());
+        }
+
+        // Live Weight Heatmap & Pose Deformation Controls
+        auto& prev = Animation::AutoRigLivePreviewState::Get();
+        if (prev.active && !prev.skeleton.bones.empty()) {
+            ImGui::Separator();
+            ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.35f, 1.0f), "Live Viewport Preview & Pose Tester");
+            ImGui::Checkbox("Show 3D Skeleton", &prev.showSkeleton);
+            ImGui::SameLine();
+            ImGui::Checkbox("Show Weight Heatmap", &prev.showHeatmap);
+
+            int boneIdx = std::clamp(prev.inspectBoneIndex, 0, static_cast<int>(prev.skeleton.bones.size()) - 1);
+            if (ImGui::BeginCombo("Inspect Bone (Heatmap)", prev.skeleton.bones[static_cast<size_t>(boneIdx)].name.c_str())) {
+                for (size_t i = 0; i < prev.skeleton.bones.size(); ++i) {
+                    const bool isSel = (static_cast<int>(i) == boneIdx);
+                    if (ImGui::Selectable(prev.skeleton.bones[i].name.c_str(), isSel)) {
+                        prev.inspectBoneIndex = static_cast<int>(i);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+
+            int poseIdx = static_cast<int>(prev.testPose);
+            if (ImGui::BeginCombo("Test Pose (Live LBS)", Animation::StrataAutoRigger::TestPoseName(prev.testPose))) {
+                for (int p = 0; p < static_cast<int>(Animation::StrataAutoRigger::TestPose::Count); ++p) {
+                    auto tp = static_cast<Animation::StrataAutoRigger::TestPose>(p);
+                    if (ImGui::Selectable(Animation::StrataAutoRigger::TestPoseName(tp), poseIdx == p)) {
+                        prev.testPose    = tp;
+                        prev.poseTimeSec = 0.0f;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+
+            if (ImGui::Button("Close Live Preview & Restore Mesh")) {
+                RestoreOriginalMeshBuffer();
+                prev.active = false;
+            }
+        }
+    }
+
+    void InitLiveSkinningGpuBuffers(const std::vector<Vec3>& vertsWS, const std::vector<u32>& inds) noexcept {
+        RestoreOriginalMeshBuffer();
+        auto* reg = EditorContext::GetRegistry();
+        if (!reg || autoRigTargetEntity_ == entt::null || !reg->valid(autoRigTargetEntity_)) return;
+        auto* mc = reg->try_get<MeshComponent>(autoRigTargetEntity_);
+        if (!mc || vertsWS.size() < 3 || inds.size() < 3) return;
+
+        autoRigOrigVertexBuf_ = mc->mesh;
+        autoRigOrigVertCount_ = mc->vertexCount;
+        autoRigBindLocalPos_  = mc->cpuVertices;
+        autoRigIndices_       = inds;
+
+        // Allocate 3-frame ring-buffered GPU vertex buffers (DX12 safe — never overwrites in-flight frames)
+        auto& gpu = RHI::GpuDevice::Get();
+        RHI::BufferDesc vbDesc{};
+        vbDesc.size      = static_cast<u64>(vertsWS.size()) * sizeof(Assets::Vertex);
+        vbDesc.stride    = sizeof(Assets::Vertex);
+        vbDesc.usage     = RHI::BufferUsage::Vertex;
+        vbDesc.cpuAccess = RHI::CpuAccess::Write;
+        for (int i = 0; i < 3; ++i) {
+            autoRigRingVB_[i] = gpu.CreateBuffer(vbDesc);
+        }
+        autoRigRingIdx_ = 0;
+    }
+
+    void RestoreOriginalMeshBuffer() noexcept {
+        auto* reg = EditorContext::GetRegistry();
+        if (reg && autoRigTargetEntity_ != entt::null && reg->valid(autoRigTargetEntity_)) {
+            if (auto* mc = reg->try_get<MeshComponent>(autoRigTargetEntity_); mc && autoRigOrigVertexBuf_.Valid()) {
+                mc->mesh        = autoRigOrigVertexBuf_;
+                mc->vertexCount = autoRigOrigVertCount_;
+            }
+        }
+        auto& gpu = RHI::GpuDevice::Get();
+        for (int i = 0; i < 3; ++i) {
+            if (autoRigRingVB_[i].Valid()) {
+                gpu.DestroyBuffer(autoRigRingVB_[i]);
+                autoRigRingVB_[i] = {};
+            }
+        }
+        autoRigOrigVertexBuf_ = {};
+    }
+
+    void UpdateAutoRigLivePreview() noexcept {
+        auto& prev = Animation::AutoRigLivePreviewState::Get();
+        if (!prev.active || prev.skeleton.bones.empty()) return;
+
+        const f32 dt = std::clamp(ImGui::GetIO().DeltaTime, 0.001f, 0.05f);
+        prev.poseTimeSec += dt;
+
+        std::vector<Mat4> boneDeltas;
+        Animation::StrataAutoRigger::EvaluateTestPose(
+            prev.skeleton, prev.testPose, prev.poseTimeSec, boneDeltas, prev.posedBonePositionsWS);
+        Animation::StrataAutoRigger::EvaluateLinearBlendSkinning(
+            prev.bindVerticesWS, prev.vertexWeights, boneDeltas, prev.deformedVerticesWS);
+
+        // Live GPU vertex buffer update on the target mesh entity (using 3-frame ring buffer)
+        auto* reg = EditorContext::GetRegistry();
+        if (!reg || autoRigTargetEntity_ == entt::null || !reg->valid(autoRigTargetEntity_)) return;
+        auto* mc = reg->try_get<MeshComponent>(autoRigTargetEntity_);
+        if (!mc || !autoRigRingVB_[0].Valid() || prev.deformedVerticesWS.empty()) return;
+
+        if (prev.testPose == Animation::StrataAutoRigger::TestPose::BindPose) {
+            if (autoRigOrigVertexBuf_.Valid()) mc->mesh = autoRigOrigVertexBuf_;
+            return;
+        }
+
+        // Convert deformed world-space verts back to mesh-local space so gWorld transforms them cleanly
+        const Mat4 world = ComputeEntityWorldMatrix(*reg, autoRigTargetEntity_);
+        const Vec3 origin(world.m[12], world.m[13], world.m[14]);
+        const f32 sx = std::max(1e-4f, Vec3(world.m[0], world.m[1], world.m[2]).Length());
+        const f32 sy = std::max(1e-4f, Vec3(world.m[4], world.m[5], world.m[6]).Length());
+        const f32 sz = std::max(1e-4f, Vec3(world.m[8], world.m[9], world.m[10]).Length());
+        const Vec3 axX = Vec3(world.m[0], world.m[1], world.m[2]) * (1.0f / sx);
+        const Vec3 axY = Vec3(world.m[4], world.m[5], world.m[6]) * (1.0f / sy);
+        const Vec3 axZ = Vec3(world.m[8], world.m[9], world.m[10]) * (1.0f / sz);
+
+        const size_t vCount = prev.deformedVerticesWS.size();
+        autoRigScratchVerts_.resize(vCount);
+        for (size_t i = 0; i < vCount; ++i) {
+            const Vec3 d = prev.deformedVerticesWS[i] - origin;
+            autoRigScratchVerts_[i].position = Vec3(d.Dot(axX) / sx, d.Dot(axY) / sy, d.Dot(axZ) / sz);
+            autoRigScratchVerts_[i].normal   = Vec3::Up();
+            autoRigScratchVerts_[i].texCoord = Vec2(0.0f, 0.0f);
+            autoRigScratchVerts_[i].tangent  = Vec4(1.0f, 0.0f, 0.0f, 1.0f);
+        }
+        // Recompute smooth vertex normals so deformed lighting looks crisp
+        const size_t triCount = autoRigIndices_.size() / 3u;
+        for (size_t t = 0; t < triCount; ++t) {
+            const u32 i0 = autoRigIndices_[t * 3u + 0u];
+            const u32 i1 = autoRigIndices_[t * 3u + 1u];
+            const u32 i2 = autoRigIndices_[t * 3u + 2u];
+            if (i0 >= vCount || i1 >= vCount || i2 >= vCount) continue;
+            const Vec3 e1 = autoRigScratchVerts_[i1].position - autoRigScratchVerts_[i0].position;
+            const Vec3 e2 = autoRigScratchVerts_[i2].position - autoRigScratchVerts_[i0].position;
+            const Vec3 fn = e1.Cross(e2);
+            autoRigScratchVerts_[i0].normal += fn;
+            autoRigScratchVerts_[i1].normal += fn;
+            autoRigScratchVerts_[i2].normal += fn;
+        }
+        for (auto& v : autoRigScratchVerts_) {
+            if (v.normal.Length() > 1e-5f) v.normal = v.normal.Normalized();
+            else v.normal = Vec3::Up();
+        }
+
+        auto& gpu = RHI::GpuDevice::Get();
+        RHI::Handle dstVB = autoRigRingVB_[autoRigRingIdx_];
+        autoRigRingIdx_ = (autoRigRingIdx_ + 1) % 3;
+        if (void* mapped = gpu.MapBuffer(dstVB)) {
+            std::memcpy(mapped, autoRigScratchVerts_.data(), vCount * sizeof(Assets::Vertex));
+            gpu.UnmapBuffer(dstVB);
+            mc->mesh = dstVB;
+        }
+    }
+
     // StrataHumanoid + RigGraph state
+    Animation::AutoRigLandmarks autoRigLandmarks_{};
+    Animation::AutoRigSettings  autoRigSettings_{};
+    entt::entity                autoRigTargetEntity_ = entt::null;
+    std::vector<entt::entity>   autoRigPinEntities_;
+    std::string                 lastAutoRigSummary_;
+    RHI::Handle                 autoRigOrigVertexBuf_{};
+    u32                         autoRigOrigVertCount_ = 0;
+    RHI::Handle                 autoRigRingVB_[3]{};
+    int                         autoRigRingIdx_ = 0;
+    std::vector<Vec3>           autoRigBindLocalPos_;
+    std::vector<u32>            autoRigIndices_;
+    std::vector<Assets::Vertex> autoRigScratchVerts_;
     Animation::SkeletonAsset   skeleton_;
     Animation::RigGraphAsset   rigGraph_;
     std::vector<Animation::RigGraphAsset> rigUndoStack_;

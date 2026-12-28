@@ -1,4 +1,5 @@
 ﻿#include "EditorUI/panels/ViewportPanel.hpp"
+#include "Animation/StrataAutoRigger.hpp"
 #include "Assets/MaterialAssetManager.hpp"
 #include "Audio/AudioDSPSystem.hpp"
 #include "Core/InputMap.hpp"
@@ -691,6 +692,73 @@ void ViewportPanel::Render() noexcept {
                                     if (WorldToScreen(rim[i], lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, rp)) {
                                         dl->AddLine(p0, rp, ccol, 1.3f);
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    // Strata Auto-Rigger Live Overlay: Weight Heatmap + 22-Bone 3D Skeleton
+                    {
+                        const auto& ar = Animation::AutoRigLivePreviewState::Get();
+                        if (ar.active) {
+                            // 1. Weight Heatmap overlay for inspected bone (Blue -> Cyan -> Green -> Yellow -> Red)
+                            if (ar.showHeatmap && !ar.deformedVerticesWS.empty() &&
+                                ar.deformedVerticesWS.size() == ar.vertexWeights.size()) {
+                                const size_t vCount = ar.deformedVerticesWS.size();
+                                const size_t step = std::max<size_t>(1u, vCount / 2200u);
+                                const u16 targetBone = static_cast<u16>(std::max(0, ar.inspectBoneIndex));
+
+                                auto heatColor = [](f32 w) -> ImU32 {
+                                    w = std::clamp(w, 0.0f, 1.0f);
+                                    f32 r = 0.0f, g = 0.0f, b = 0.0f;
+                                    if (w < 0.25f) {
+                                        const f32 t = w / 0.25f;
+                                        r = 0.08f; g = 0.25f + 0.70f * t; b = 0.95f;
+                                    } else if (w < 0.50f) {
+                                        const f32 t = (w - 0.25f) / 0.25f;
+                                        r = 0.08f; g = 0.95f; b = 0.95f * (1.0f - t);
+                                    } else if (w < 0.75f) {
+                                        const f32 t = (w - 0.50f) / 0.25f;
+                                        r = 0.98f * t; g = 0.95f; b = 0.05f;
+                                    } else {
+                                        const f32 t = (w - 0.75f) / 0.25f;
+                                        r = 0.98f; g = 0.95f * (1.0f - t); b = 0.05f;
+                                    }
+                                    const u8 alpha = static_cast<u8>(w > 0.02f ? 225 : 85);
+                                    return IM_COL32(static_cast<u8>(r * 255.0f), static_cast<u8>(g * 255.0f), static_cast<u8>(b * 255.0f), alpha);
+                                };
+
+                                for (size_t i = 0; i < vCount; i += step) {
+                                    const auto& vw = ar.vertexWeights[i];
+                                    f32 bw = 0.0f;
+                                    for (int k = 0; k < 4; ++k) {
+                                        if (vw.boneIndices[k] == targetBone) bw += vw.boneWeights[k];
+                                    }
+                                    ImVec2 sp{};
+                                    if (WorldToScreen(ar.deformedVerticesWS[i], lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, sp)) {
+                                        dl->AddCircleFilled(sp, bw > 0.05f ? 3.2f : 2.0f, heatColor(bw));
+                                    }
+                                }
+                            }
+
+                            // 2. 22-Bone 3D Skeleton overlay (parent -> child lines + joint spheres)
+                            if (ar.showSkeleton && ar.posedBonePositionsWS.size() == ar.skeleton.bones.size()) {
+                                const size_t bCount = ar.skeleton.bones.size();
+                                for (size_t i = 0; i < bCount; ++i) {
+                                    const auto& b = ar.skeleton.bones[i];
+                                    ImVec2 pChild{};
+                                    if (!WorldToScreen(ar.posedBonePositionsWS[i], lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, pChild)) {
+                                        continue;
+                                    }
+                                    const bool isInspected = (static_cast<int>(i) == ar.inspectBoneIndex);
+                                    if (b.parentIndex >= 0 && static_cast<size_t>(b.parentIndex) < bCount) {
+                                        ImVec2 pParent{};
+                                        if (WorldToScreen(ar.posedBonePositionsWS[static_cast<size_t>(b.parentIndex)], lastViewProj_, imageMinX_, imageMinY_, imageWidth_, imageHeight_, pParent)) {
+                                            dl->AddLine(pParent, pChild, isInspected ? IM_COL32(255, 80, 50, 255) : IM_COL32(70, 235, 255, 235), isInspected ? 4.0f : 2.6f);
+                                        }
+                                    }
+                                    dl->AddCircleFilled(pChild, isInspected ? 6.0f : 4.0f, isInspected ? IM_COL32(255, 225, 45, 255) : IM_COL32(255, 255, 255, 235));
+                                    dl->AddCircle(pChild, isInspected ? 6.5f : 4.5f, IM_COL32(20, 25, 35, 240), 0, 1.5f);
                                 }
                             }
                         }

@@ -169,6 +169,8 @@ private:
               "Cross-platform 3D spatial audio backend for Windows, Quest, Android, iOS, and Web.", true, hasMiniaudio, true },
             { "piccolo_meta_wp", "Asset Meta (.smeta.json) & World Partition", "Core / Pipeline", "MIT",
               "Stable 64-bit GUID asset metadata and cell-based open-world streaming.", true, true, true },
+            { "strata_auto_rigger", "Strata Auto-Rigger (Mixamo-Style GVB)", "Core / Animation", "MIT",
+              "Interactive landmark-based 22-bone StrataHumanoid auto-rigging with Geodesic Voxel Binding & Laplacian weight smoothing.", true, true, true },
 
             // 5 Optional Toggleable Plugins
             { "motion_matching", "Motion Matching", "Plugin / Animation", "MIT",

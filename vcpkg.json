@@ -14,6 +14,8 @@
     "recastnavigation",
     "openxr-loader",
     "steam-audio",
+    "manifold",
+    "earcut-hpp",
     {
       "name": "imgui",
       "features": [

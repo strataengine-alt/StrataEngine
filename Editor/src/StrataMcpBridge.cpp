@@ -1,5 +1,6 @@
 #include "Editor/StrataMcpBridge.hpp"
 
+#include "Animation/StrataAutoRigger.hpp"
 #include "Animation/StrataRigGraph.hpp"
 #include "Assets/AssetMeta.hpp"
 #include "Assets/MaterialAssetManager.hpp"
@@ -1132,6 +1133,80 @@ nlohmann::json StrataMcpBridge::DispatchToolOnMainThread(const std::string& tool
             return { { "ok", ok }, { "pluginId", pid }, { "enabled", pm.IsEnabled(pid) } };
         }
         return { { "ok", true }, { "plugins", pm.ToJson() } };
+    }
+
+    // 24. auto_rig_mesh (Mixamo-style Geodesic Voxel Binding 22-bone StrataHumanoid auto-rigger)
+    if (tool == "auto_rig_mesh") {
+        const std::string entName = args.value("entity", "");
+        std::unordered_map<std::string, entt::entity> emptyTmp;
+        entt::entity target = FindEntityByTarget(reg, args.value("entity", nlohmann::json(nullptr)), emptyTmp);
+        if (target == entt::null) {
+            return { { "ok", false }, { "error", "Entity not found: " + entName } };
+        }
+
+        const Mat4 world = ComputeEntityWorldMatrix(*reg, target);
+        auto xform = [&](const Vec3& p) {
+            return Vec3(
+                world.m[0] * p.x + world.m[4] * p.y + world.m[8]  * p.z + world.m[12],
+                world.m[1] * p.x + world.m[5] * p.y + world.m[9]  * p.z + world.m[13],
+                world.m[2] * p.x + world.m[6] * p.y + world.m[10] * p.z + world.m[14]);
+        };
+
+        std::vector<Vec3> verts;
+        std::vector<u32>  inds;
+        Vec3 bmin(-0.5f, 0.0f, -0.3f), bmax(0.5f, 1.8f, 0.3f);
+        if (const auto* mc = reg->try_get<MeshComponent>(target)) {
+            Vec3 w0 = xform(mc->hasBounds ? mc->boundsMin : Vec3(-0.5f, 0.0f, -0.3f));
+            Vec3 w1 = xform(mc->hasBounds ? mc->boundsMax : Vec3( 0.5f, 1.8f,  0.3f));
+            bmin = Vec3(std::min(w0.x, w1.x), std::min(w0.y, w1.y), std::min(w0.z, w1.z));
+            bmax = Vec3(std::max(w0.x, w1.x), std::max(w0.y, w1.y), std::max(w0.z, w1.z));
+            verts.reserve(mc->cpuVertices.size());
+            for (const auto& v : mc->cpuVertices) verts.push_back(xform(v));
+            inds = mc->cpuIndices;
+        }
+
+        auto lm = Animation::AutoRigLandmarks::AutoDetectFromBounds(bmin, bmax);
+        if (args.contains("landmarks") && args["landmarks"].is_object()) {
+            const auto& jlm = args["landmarks"];
+            if (jlm.contains("chin"))       lm.chin       = ReadVec3(jlm["chin"], lm.chin);
+            if (jlm.contains("groin"))      lm.groin      = ReadVec3(jlm["groin"], lm.groin);
+            if (jlm.contains("leftWrist"))  lm.leftWrist  = ReadVec3(jlm["leftWrist"], lm.leftWrist);
+            if (jlm.contains("leftElbow"))  lm.leftElbow  = ReadVec3(jlm["leftElbow"], lm.leftElbow);
+            if (jlm.contains("leftKnee"))   lm.leftKnee   = ReadVec3(jlm["leftKnee"], lm.leftKnee);
+            if (jlm.contains("leftAnkle"))  lm.leftAnkle  = ReadVec3(jlm["leftAnkle"], lm.leftAnkle);
+            lm.mirrorX = jlm.value("mirrorX", true);
+            lm.EnforceSymmetryFromLeft();
+        }
+
+        Animation::AutoRigSettings cfg{};
+        cfg.voxelResolution  = args.value("voxelResolution", 48u);
+        cfg.smoothIterations = args.value("smoothIterations", 4u);
+        cfg.falloffPower     = args.value("falloffPower", 3.5f);
+
+        const std::string rigName = entName + "_AutoRig";
+        if (verts.empty()) {
+            verts = Animation::StrataAutoRigger::BuildHumanoidSkeleton(lm, rigName).ComputeWorldPositions(Vec3::Zero());
+        }
+
+        auto res = Animation::StrataAutoRigger::AutoRigMesh(verts, inds, lm, cfg, rigName);
+        std::filesystem::path dir = Core::PathResolver::GetContentDir() / "Rigs";
+        std::error_code ec;
+        std::filesystem::create_directories(dir, ec);
+        const std::string skelPath = (dir / (rigName + ".sskel.json")).generic_string();
+        const std::string skinPath = (dir / (rigName + ".sskin.json")).generic_string();
+        if (res.success) {
+            res.skeleton.SaveToFile(skelPath);
+            res.SaveSkinWeightsJson(skinPath);
+        }
+        return {
+            { "ok", res.success },
+            { "skeletonPath", skelPath },
+            { "skinWeightsPath", skinPath },
+            { "boneCount", res.skeleton.bones.size() },
+            { "vertexCount", res.vertexWeights.size() },
+            { "occupiedVoxels", res.occupiedVoxels },
+            { "durationMs", res.durationMs }
+        };
     }
 
     return { { "ok", false }, { "error", "Unknown StrataMCP tool: " + tool } };

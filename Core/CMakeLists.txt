@@ -1,3 +1,6 @@
+find_package(manifold CONFIG QUIET)
+find_package(earcut_hpp CONFIG QUIET)
+
 add_library(StrataCore STATIC
     src/Debug.cpp
     src/Input.cpp
@@ -13,6 +16,22 @@ target_link_libraries(StrataCore PUBLIC
     EnTT::EnTT
     nlohmann_json::nlohmann_json
 )
+
+if(manifold_FOUND)
+    target_link_libraries(StrataCore PUBLIC manifold::manifold)
+    target_compile_definitions(StrataCore PUBLIC STRATA_HAS_MANIFOLD=1)
+    message(STATUS "[StrataCore] Manifold CSG detected: 3D Mesh Boolean nodes ENABLED.")
+else()
+    target_compile_definitions(StrataCore PUBLIC STRATA_HAS_MANIFOLD=0)
+endif()
+
+if(earcut_hpp_FOUND)
+    target_link_libraries(StrataCore PUBLIC earcut_hpp::earcut_hpp)
+    target_compile_definitions(StrataCore PUBLIC STRATA_HAS_EARCUT=1)
+    message(STATUS "[StrataCore] earcut.hpp detected: 2D Polygon Fill triangulation ENABLED.")
+else()
+    target_compile_definitions(StrataCore PUBLIC STRATA_HAS_EARCUT=0)
+endif()
 
 if(EXISTS "${CMAKE_SOURCE_DIR}/External/ozz-animation/CMakeLists.txt")
     set(ozz_build_tools OFF CACHE BOOL "" FORCE)

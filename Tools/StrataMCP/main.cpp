@@ -367,6 +367,21 @@ json BuildToolsList() {
         "pluginId": { "type": "string", "description": "Optional plugin ID: motion_matching, tinybvh, openxr_sdk, recast_detour, steam_audio" }
       }
     }
+  },
+  {
+    "name": "auto_rig_mesh",
+    "description": "Mixamo-style native Auto-Rigger: generates a 22-bone StrataHumanoid skeleton (.sskel.json) and Geodesic Voxel Binding skinning weights (.sskin.json) for any 3D mesh entity.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entity": { "type": "string", "description": "Name of the 3D mesh entity in the scene." },
+        "voxelResolution": { "type": "integer", "default": 48 },
+        "smoothIterations": { "type": "integer", "default": 4 },
+        "falloffPower": { "type": "number", "default": 3.5 },
+        "landmarks": { "type": "object", "description": "Optional { chin, groin, leftWrist, leftElbow, leftKnee, leftAnkle, mirrorX } overrides." }
+      },
+      "required": ["entity"]
+    }
   }
 ])JSON";
     return json::parse(kToolsJson);
