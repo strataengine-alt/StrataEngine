@@ -201,6 +201,8 @@ private:
                 headerCol = n.enabled ? IM_COL32(50, 135, 95, 240) : IM_COL32(75, 75, 82, 200);
             else if (n.type == Animation::RigNodeType::SpringBone || n.type == Animation::RigNodeType::ProceduralOscillator)
                 headerCol = n.enabled ? IM_COL32(145, 85, 175, 240) : IM_COL32(75, 75, 82, 200);
+            else if (n.type == Animation::RigNodeType::FootLock || n.type == Animation::RigNodeType::ProceduralLean)
+                headerCol = n.enabled ? IM_COL32(185, 125, 42, 240) : IM_COL32(75, 75, 82, 200);
 
             bool isSel = (selectedNodeIdx_ == static_cast<int>(i));
             dl->AddRectFilled(nodeMin, nodeMax, IM_COL32(28, 32, 39, 235), 6.0f);
@@ -276,6 +278,20 @@ private:
                 ImGui::DragFloat3("Axis", &n.axis.x, 0.05f, -1.0f, 1.0f);
                 StrataUI::SliderFloat("Frequency (Hz)", &n.frequency, 0.1f, 8.0f);
                 StrataUI::SliderFloat("Amplitude", &n.amplitude, 0.0f, 0.5f);
+            } else if (n.type == Animation::RigNodeType::FootLock) {
+                roleCombo("Root Role", n.rootRole);
+                roleCombo("Mid Role", n.midRole);
+                roleCombo("Tip Role", n.tipRole);
+                ImGui::DragFloat3("Pole Vector", &n.poleVector.x, 0.05f, -2.0f, 2.0f);
+                StrataUI::SliderFloat("Ground Y", &n.groundY, -2.0f, 2.0f);
+                StrataUI::SliderFloat("Lock Speed (m/s)", &n.lockSpeedThreshold, 0.05f, 1.5f);
+                StrataUI::SliderFloat("Max Lock Dist (m)", &n.maxLockDistance, 0.05f, 1.0f);
+                ImGui::TextDisabled("Live Lock Alpha: %.2f", n.lockAlpha);
+            } else if (n.type == Animation::RigNodeType::ProceduralLean) {
+                roleCombo("Spine / Chest Role", n.tipRole);
+                StrataUI::SliderFloat("Lean Gain", &n.leanGain, 0.0f, 2.0f);
+                StrataUI::SliderFloat("Max Lean (deg)", &n.maxConeDeg, 2.0f, 45.0f);
+                StrataUI::SliderFloat("Damping", &n.damping, 0.1f, 0.96f);
             }
 
             ImGui::Separator();

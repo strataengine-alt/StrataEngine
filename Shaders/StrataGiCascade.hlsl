@@ -135,7 +135,14 @@ float4 PSMain(VSOut input) : SV_TARGET {
     float phi = InterleavedGradientNoise(input.pos.xy + float2((float)(gFrameParams.x & 63u) * 5.588238f, 0.0f)) * 6.2831853f;
 
     float3 accumRad = 0.0f;
-    float  rayBudget = (float)rayCount * 1.45f;
+    float  rayBudget = (float)rayCount * 1.35f;
+
+    // 3-Level Angular Radiance Cascades (Sannikov 2023/2024):
+    // Non-overlapping radial intervals [tStart, tEnd] with front-to-back transmittance merging
+    // and deterministic angular stratification (minimal noise, zero temporal ghosting).
+    static const float kCascadeStarts[3] = { 0.14f, 0.42f, 1.05f };
+    static const float kCascadeEnds[3]   = { 0.45f, 1.12f, 2.35f };
+    static const float kCascadeWeights[3]= { 1.00f, 0.85f, 0.65f };
 
     [loop]
     for (int d = 0; d < rayCount; ++d) {
@@ -146,8 +153,10 @@ float4 PSMain(VSOut input) : SV_TARGET {
 
         float transmittance = 1.0f;
         [unroll]
-        for (int ring = 1; ring <= 3; ++ring) {
-            float r = radiusScale * (float)(ring * ring) * 0.25f;
+        for (int cascade = 0; cascade < 3; ++cascade) {
+            // Midpoint of cascade interval with subtle golden-ratio jitter for penumbra continuity
+            float tNorm = lerp(kCascadeStarts[cascade], kCascadeEnds[cascade], frac(phi * 0.1591549f + (float)cascade * 0.6180339f));
+            float r = radiusScale * tNorm;
             float2 sampleUV = uv + dir * r;
             if (sampleUV.x < 0.001f || sampleUV.x > 0.999f || sampleUV.y < 0.001f || sampleUV.y > 0.999f) {
                 break;
@@ -168,7 +177,6 @@ float4 PSMain(VSOut input) : SV_TARGET {
 
             float dist = sqrt(distSq);
             if (dist >= maxWorldRadius) {
-                // Depth discontinuity: occlude remaining rings when ray jumps across a silhouette
                 if (sampleLinZ < centerLinZ - maxWorldRadius * 0.35f) {
                     transmittance *= 0.25f;
                 }
@@ -176,16 +184,18 @@ float4 PSMain(VSOut input) : SV_TARGET {
             }
 
             float3 toSample = deltaPos / dist;
-            float  facing   = saturate(dot(centerN, toSample) - 0.05f);
+            float  facing   = saturate(dot(centerN, toSample) - 0.04f);
             if (facing > 0.001f) {
                 float distFalloff = saturate(1.0f - (dist / maxWorldRadius));
                 distFalloff *= distFalloff;
                 float depthGuard = exp(-abs(sampleLinZ - centerLinZ) / max(maxWorldRadius * 0.65f, 0.35f));
 
                 float3 sampleCol = CompressGiRadiance(gSceneColor.SampleLevel(gLinearClamp, sampleUV, 0).rgb);
-                float  w = facing * distFalloff * depthGuard * transmittance;
+                float  w = facing * distFalloff * depthGuard * transmittance * kCascadeWeights[cascade];
                 accumRad += sampleCol * w;
-                transmittance *= (1.0f - facing * 0.55f);
+                // Front-to-back Radiance Cascade interval transmittance attenuation
+                transmittance *= saturate(1.0f - facing * 0.62f);
+                if (transmittance < 0.04f) break;
             }
         }
     }

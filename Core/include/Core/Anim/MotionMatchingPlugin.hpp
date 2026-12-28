@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Anim/AnimatorComponent.hpp"
 #include "Core/PluginSystem.hpp"
 #include "Core/Types.hpp"
 #include <algorithm>
@@ -125,6 +126,26 @@ public:
             out.switched      = (bestFrame->clipIndex != currentClipIndex);
         }
         return out;
+    }
+
+    // Direct bridge to AnimatorComponent::InertializeTo (GDC 2018 quintic pop-free transition).
+    MotionMatchingResult ApplyToAnimator(
+        StrataEngine::Anim::AnimatorComponent& animator,
+        const std::vector<const StrataEngine::Anim::AnimationClipAsset*>& clips,
+        const MotionMatchingQuery& q,
+        u32& ioCurrentClipIndex,
+        f32& ioCurrentClipTime,
+        f32 dt) const noexcept
+    {
+        MotionMatchingResult res = Search(q, ioCurrentClipIndex, ioCurrentClipTime);
+        if (res.switched && res.bestClipIndex < clips.size() && clips[res.bestClipIndex] != nullptr) {
+            animator.InertializeTo(clips[res.bestClipIndex], res.inertializeTime, 1.0f);
+            ioCurrentClipIndex = res.bestClipIndex;
+            ioCurrentClipTime  = res.bestClipTime;
+        } else {
+            ioCurrentClipTime += std::max(0.0f, dt);
+        }
+        return res;
     }
 
 private:

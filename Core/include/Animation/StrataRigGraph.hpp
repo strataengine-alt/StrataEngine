@@ -18,13 +18,16 @@ enum class RigNodeType : u8 {
     FootPlacement,
     SpringBone,
     ProceduralOscillator,
+    FootLock,
+    ProceduralLean,
     Count
 };
 
 inline const char* RigNodeTypeName(RigNodeType t) noexcept {
     static constexpr const char* kNames[] = {
         "Two-Bone IK", "FABRIK Chain", "Aim / Look-At",
-        "Foot Placement", "Spring Bone", "Procedural Oscillator"
+        "Foot Placement", "Spring Bone", "Procedural Oscillator",
+        "Foot Lock (CEDEC)", "Procedural Lean (CEDEC)"
     };
     const auto idx = static_cast<size_t>(t);
     return idx < static_cast<size_t>(RigNodeType::Count) ? kNames[idx] : "Unknown";
@@ -60,10 +63,23 @@ struct RigNode {
     i32  iterations   = 8;
     f32  maxConeDeg   = 45.0f;
 
-    // Runtime state for SpringBone
+    // CEDEC FootLock & ProceduralLean parameters
+    f32  lockSpeedThreshold = 0.25f; // m/s below which foot locks to ground
+    f32  maxLockDistance    = 0.35f; // m before soft-releasing locked foot
+    f32  leanGain           = 0.35f; // acceleration-to-lean multiplier
+
+    // Runtime state for SpringBone / FootLock / ProceduralLean
     Vec3 springPos    = Vec3::Zero();
     Vec3 springVel    = Vec3::Zero();
     bool springInit   = false;
+    Vec3 prevTipPos       = Vec3::Zero();
+    Vec3 lockedFootPos    = Vec3::Zero();
+    f32  lockAlpha        = 0.0f;
+    bool footLockInit     = false;
+    Vec3 prevRootPos      = Vec3::Zero();
+    Vec3 prevRootVel      = Vec3::Zero();
+    Vec3 smoothLeanOffset = Vec3::Zero();
+    bool leanInit         = false;
 };
 
 struct RigGraphAsset {
@@ -237,6 +253,79 @@ struct RigGraphAsset {
                     }
                     break;
                 }
+                case RigNodeType::FootLock: {
+                    // CEDEC Foot Locking: eliminates foot sliding by pinning contact feet with Two-Bone IK.
+                    const i32 iRoot = ResolveBone(skel, n.rootRole, "");
+                    const i32 iMid  = ResolveBone(skel, n.midRole, "");
+                    const i32 iTip  = ResolveBone(skel, n.tipRole, n.boneName);
+                    if (iRoot >= 0 && iMid >= 0 && iTip >= 0) {
+                        const Vec3 pRoot = ioBonePositions[static_cast<size_t>(iRoot)];
+                        const Vec3 pMid  = ioBonePositions[static_cast<size_t>(iMid)];
+                        const Vec3 pTip  = ioBonePositions[static_cast<size_t>(iTip)];
+
+                        if (!n.footLockInit) {
+                            n.prevTipPos    = pTip;
+                            n.lockedFootPos = pTip;
+                            n.lockAlpha     = 0.0f;
+                            n.footLockInit  = true;
+                        }
+
+                        const Vec3 tipVel = (pTip - n.prevTipPos) * (1.0f / safeDt);
+                        const f32 horizSpeed = std::sqrt(tipVel.x * tipVel.x + tipVel.z * tipVel.z);
+                        const f32 targetGroundY = rootOrigin.y + n.groundY;
+                        const bool nearGround = (pTip.y <= targetGroundY + 0.12f);
+                        const f32 distToLock = (pTip - n.lockedFootPos).Length();
+
+                        if (nearGround && horizSpeed <= n.lockSpeedThreshold && distToLock <= n.maxLockDistance) {
+                            if (n.lockAlpha < 0.05f) {
+                                n.lockedFootPos = Vec3(pTip.x, targetGroundY, pTip.z);
+                            }
+                            n.lockAlpha = std::min(1.0f, n.lockAlpha + safeDt * 14.0f);
+                        } else {
+                            n.lockAlpha = std::max(0.0f, n.lockAlpha - safeDt * 10.0f);
+                        }
+
+                        n.prevTipPos = pTip;
+
+                        const f32 effectiveW = n.weight * n.lockAlpha;
+                        if (effectiveW > 0.001f) {
+                            Vec3 ikTarget = pTip + (n.lockedFootPos - pTip) * effectiveW;
+                            ikTarget.y = std::max(ikTarget.y, targetGroundY);
+                            auto res = SolveTwoBoneIK(pRoot, pMid, pTip, ikTarget, n.poleVector);
+                            ioBonePositions[static_cast<size_t>(iMid)] = pMid + (res.newMidPos - pMid) * effectiveW;
+                            ioBonePositions[static_cast<size_t>(iTip)] = pTip + (res.newEndPos - pTip) * effectiveW;
+                        }
+                    }
+                    break;
+                }
+                case RigNodeType::ProceduralLean: {
+                    // CEDEC Procedural Lean / Bank: tilts upper torso into acceleration & turns.
+                    const i32 idx = ResolveBone(skel, n.tipRole, n.boneName);
+                    if (idx >= 0) {
+                        if (!n.leanInit) {
+                            n.prevRootPos      = rootOrigin;
+                            n.prevRootVel      = Vec3::Zero();
+                            n.smoothLeanOffset = Vec3::Zero();
+                            n.leanInit         = true;
+                        }
+                        const Vec3 vel   = (rootOrigin - n.prevRootPos) * (1.0f / safeDt);
+                        const Vec3 accel = (vel - n.prevRootVel) * (1.0f / safeDt);
+                        n.prevRootPos = rootOrigin;
+                        n.prevRootVel = vel;
+
+                        const f32 maxShift = std::sin(DegToRad(std::clamp(n.maxConeDeg, 2.0f, 45.0f))) * 0.45f;
+                        Vec3 desiredOffset(
+                            std::clamp(accel.x * n.leanGain * 0.05f, -maxShift, maxShift),
+                            0.0f,
+                            std::clamp(accel.z * n.leanGain * 0.05f, -maxShift, maxShift));
+
+                        const f32 smoothT = std::clamp(safeDt * (1.0f - std::clamp(n.damping, 0.1f, 0.96f)) * 40.0f, 0.02f, 1.0f);
+                        n.smoothLeanOffset = n.smoothLeanOffset + (desiredOffset - n.smoothLeanOffset) * smoothT;
+                        ioBonePositions[static_cast<size_t>(idx)] =
+                            ioBonePositions[static_cast<size_t>(idx)] + n.smoothLeanOffset * n.weight;
+                    }
+                    break;
+                }
                 default:
                     break;
             }
@@ -269,7 +358,10 @@ struct RigGraphAsset {
                 { "frequency", n.frequency },
                 { "amplitude", n.amplitude },
                 { "iterations", n.iterations },
-                { "maxConeDeg", n.maxConeDeg }
+                { "maxConeDeg", n.maxConeDeg },
+                { "lockSpeedThreshold", n.lockSpeedThreshold },
+                { "maxLockDistance", n.maxLockDistance },
+                { "leanGain", n.leanGain }
             });
         }
         std::ofstream f(path);
@@ -318,6 +410,9 @@ struct RigGraphAsset {
                     n.amplitude  = jn.value("amplitude", 0.06f);
                     n.iterations = jn.value("iterations", 8);
                     n.maxConeDeg = jn.value("maxConeDeg", 45.0f);
+                    n.lockSpeedThreshold = jn.value("lockSpeedThreshold", 0.25f);
+                    n.maxLockDistance    = jn.value("maxLockDistance", 0.35f);
+                    n.leanGain           = jn.value("leanGain", 0.35f);
                     nodes.push_back(std::move(n));
                 }
             }

@@ -83,6 +83,59 @@ void OptimizeMeshWithMeshOptimizer(MeshAsset& mesh) noexcept {
         mesh.vertices    = std::move(remappedVerts);
         mesh.vertexCount = static_cast<u32>(mesh.vertices.size());
     }
+
+    // 4. GPU-Driven Meshlet Clustering + Normal Cone Bounds (max 64 verts / 124 tris per meshlet)
+    constexpr size_t kMaxMeshletVerts = 64;
+    constexpr size_t kMaxMeshletTris  = 124;
+    constexpr float  kConeWeight      = 0.25f;
+    const size_t maxMeshlets = meshopt_buildMeshletsBound(mesh.indices.size(), kMaxMeshletVerts, kMaxMeshletTris);
+    if (maxMeshlets > 0) {
+        std::vector<meshopt_Meshlet> rawMeshlets(maxMeshlets);
+        mesh.meshletVertices.resize(maxMeshlets * kMaxMeshletVerts);
+        mesh.meshletTriangles.resize(maxMeshlets * kMaxMeshletTris * 3u);
+
+        const size_t meshletCount = meshopt_buildMeshlets(
+            rawMeshlets.data(),
+            mesh.meshletVertices.data(),
+            mesh.meshletTriangles.data(),
+            mesh.indices.data(),
+            mesh.indices.size(),
+            &mesh.vertices[0].position.x,
+            mesh.vertices.size(),
+            sizeof(Vertex),
+            kMaxMeshletVerts,
+            kMaxMeshletTris,
+            kConeWeight);
+
+        if (meshletCount > 0) {
+            const auto& last = rawMeshlets[meshletCount - 1u];
+            mesh.meshletVertices.resize(static_cast<size_t>(last.vertex_offset) + last.vertex_count);
+            mesh.meshletTriangles.resize(static_cast<size_t>(last.triangle_offset) + ((last.triangle_count * 3u + 3u) & ~3u));
+            mesh.meshlets.resize(meshletCount);
+
+            for (size_t i = 0; i < meshletCount; ++i) {
+                const meshopt_Meshlet& m = rawMeshlets[i];
+                const meshopt_Bounds b = meshopt_computeMeshletBounds(
+                    &mesh.meshletVertices[m.vertex_offset],
+                    &mesh.meshletTriangles[m.triangle_offset],
+                    m.triangle_count,
+                    &mesh.vertices[0].position.x,
+                    mesh.vertices.size(),
+                    sizeof(Vertex));
+
+                MeshletDescriptor& dst = mesh.meshlets[i];
+                dst.vertexOffset   = m.vertex_offset;
+                dst.triangleOffset = m.triangle_offset;
+                dst.vertexCount    = m.vertex_count;
+                dst.triangleCount  = m.triangle_count;
+                dst.boundCenter[0] = b.center[0]; dst.boundCenter[1] = b.center[1]; dst.boundCenter[2] = b.center[2];
+                dst.boundRadius    = b.radius;
+                dst.coneApex[0]    = b.cone_apex[0]; dst.coneApex[1] = b.cone_apex[1]; dst.coneApex[2] = b.cone_apex[2];
+                dst.coneCutoff     = b.cone_cutoff;
+                dst.coneAxis[0]    = b.cone_axis[0]; dst.coneAxis[1] = b.cone_axis[1]; dst.coneAxis[2] = b.cone_axis[2];
+            }
+        }
+    }
 #else
     (void)mesh;
 #endif

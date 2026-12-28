@@ -1,6 +1,7 @@
 #include "Renderer/Baking/StrataBake.hpp"
 #include "Core/JobSystem.hpp"
 #include "RHI/Device.hpp"
+#include "Renderer/CWBVHBuilder.hpp"
 #include "Renderer/OpenWorld/AtmosphereSettings.hpp"
 
 #include <algorithm>
@@ -102,6 +103,7 @@ public:
     std::vector<BakeTriangle> tris;
     std::vector<u32>          triIndices;
     std::vector<BvhNode>      nodes;
+    CWBVHRaycaster            tinyBvhAccel;
 
     void Build() {
         const u32 n = static_cast<u32>(tris.size());
@@ -109,6 +111,18 @@ public:
         std::iota(triIndices.begin(), triIndices.end(), 0u);
         nodes.clear();
         if (n == 0) return;
+
+        // If the optional tinybvh plugin is enabled, accelerate StrataBake raytracing with SAH-binned tinybvh
+        std::vector<Vec3> rawVerts;
+        rawVerts.reserve(static_cast<size_t>(n) * 3u);
+        for (const auto& t : tris) {
+            rawVerts.push_back(t.v0);
+            rawVerts.push_back(t.v1);
+            rawVerts.push_back(t.v2);
+        }
+        if (tinyBvhAccel.Build(rawVerts)) {
+            return;
+        }
 
         nodes.reserve(static_cast<size_t>(n) * 2u);
         nodes.emplace_back();
@@ -119,6 +133,16 @@ public:
     }
 
     bool IntersectRay(const Vec3& orig, const Vec3& dir, f32 maxT, RayHit& outHit) const noexcept {
+        if (tinyBvhAccel.IsReady()) {
+            f32 tHit = maxT;
+            u32 triIdx = 0xFFFFFFFFu;
+            if (tinyBvhAccel.IntersectRay(orig, dir, maxT, tHit, triIdx) && triIdx < tris.size()) {
+                outHit.t = tHit;
+                outHit.triIdx = triIdx;
+                return true;
+            }
+            return false;
+        }
         if (nodes.empty()) return false;
         const Vec3 invDir(
             std::abs(dir.x) > 1e-8f ? 1.0f / dir.x : 1e30f,
@@ -552,13 +576,45 @@ bool StrataBakeSystem::BakeScene(entt::registry* registry, const BakeMeshResolve
             const f32 fx = (gx > 1) ? (static_cast<f32>(px) / static_cast<f32>(gx - 1)) : 0.5f;
             const f32 fy = (gy > 1) ? (static_cast<f32>(py) / static_cast<f32>(gy - 1)) : 0.5f;
             const f32 fz = (gz > 1) ? (static_cast<f32>(pz) / static_cast<f32>(gz - 1)) : 0.5f;
-            const Vec3 probePos(
+            Vec3 probePos(
                 volume_.boundsMin.x + fx * gridExtent.x,
                 volume_.boundsMin.y + fy * gridExtent.y,
                 volume_.boundsMin.z + fz * gridExtent.z
             );
 
             u32 rng = (idx * 747796405u + 2891336453u) | 1u;
+
+            // DDGI Probe Relocation (Majercik et al., JCGT 2019 §3.4):
+            // If >25% of probe rays hit backfaces, nudge the probe out of the wall to prevent light leaking.
+            {
+                constexpr u32 kRelocRays = 16u;
+                u32 backfaceHits = 0u;
+                f32 closestBackDist = 1e30f;
+                Vec3 closestBackDir = Vec3::Zero();
+                for (u32 r = 0; r < kRelocRays; ++r) {
+                    const Vec3 rDir = FibonacciSphereDir(r, kRelocRays, 0.25f, 0.5f);
+                    RayHit rh{};
+                    if (bvh.IntersectRay(probePos, rDir, 4.0f, rh)) {
+                        const BakeTriangle& tri = bvh.tris[rh.triIdx];
+                        if (tri.normal.Dot(rDir) > 0.0f) {
+                            backfaceHits++;
+                            if (rh.t < closestBackDist) {
+                                closestBackDist = rh.t;
+                                closestBackDir  = rDir;
+                            }
+                        }
+                    }
+                }
+                if (backfaceHits * 4u > kRelocRays && closestBackDist < 2.5f) {
+                    const f32 stepLimit = std::min({
+                        gridExtent.x / std::max(1.0f, static_cast<f32>(gx - 1)),
+                        gridExtent.y / std::max(1.0f, static_cast<f32>(gy - 1)),
+                        gridExtent.z / std::max(1.0f, static_cast<f32>(gz - 1))
+                    }) * 0.45f;
+                    const f32 nudge = std::min(closestBackDist + 0.12f, stepLimit);
+                    probePos = probePos + closestBackDir * nudge;
+                }
+            }
 
             Vec3 shL0 = Vec3::Zero();
             Vec3 shL1X = Vec3::Zero();

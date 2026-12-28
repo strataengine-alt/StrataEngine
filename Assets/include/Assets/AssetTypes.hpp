@@ -30,9 +30,32 @@ struct Vertex {
     Vec4 tangent  = Vec4(1.0f, 0.0f, 0.0f, 1.0f);
 };
 
+// GPU-Driven Meshlet descriptor (Burns & Hunt 2013 + Aaltonen 2015 / meshoptimizer)
+struct alignas(16) MeshletDescriptor {
+    u32 vertexOffset   = 0;
+    u32 triangleOffset = 0;
+    u32 vertexCount    = 0;
+    u32 triangleCount  = 0;
+
+    f32 boundCenter[3] = { 0.0f, 0.0f, 0.0f };
+    f32 boundRadius    = 0.0f;
+
+    f32 coneApex[3]    = { 0.0f, 0.0f, 0.0f };
+    f32 coneCutoff     = 1.0f; // dot(normalize(camPos - coneApex), coneAxis) >= coneCutoff => backface culled
+
+    f32 coneAxis[3]    = { 0.0f, 1.0f, 0.0f };
+    f32 pad0           = 0.0f;
+};
+static_assert(sizeof(MeshletDescriptor) == 64, "MeshletDescriptor must be 64 bytes for GPU StructuredBuffer.");
+
 struct MeshAsset {
     std::vector<Vertex> vertices;
     std::vector<u32> indices;
+
+    // Auto-generated GPU-Driven Meshlets (max 64 verts / 124 tris per cluster)
+    std::vector<MeshletDescriptor> meshlets;
+    std::vector<u32>               meshletVertices;
+    std::vector<u8>                meshletTriangles;
 
     AABB bounds;
 
@@ -43,6 +66,7 @@ struct MeshAsset {
     u32 indexCount = 0;
 
     bool IsValid() const noexcept { return !vertices.empty() && !indices.empty(); }
+    bool HasMeshlets() const noexcept { return !meshlets.empty(); }
 };
 
 struct MaterialAsset {

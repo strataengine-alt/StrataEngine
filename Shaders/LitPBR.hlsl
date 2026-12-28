@@ -547,7 +547,12 @@ float4 PSMain(PSIn input) : SV_TARGET {
         float3 ext  = max(bmax - bmin, float3(0.001f, 0.001f, 0.001f));
         uint3  dims = max(gBakeGridDimsAndCount.xyz, uint3(1u, 1u, 1u));
 
-        float3 uvw = saturate((input.worldPos + N * 0.12f - bmin) / ext);
+        float3 cellStep = ext / max((float3)(dims - 1u), float3(1.0f, 1.0f, 1.0f));
+        // DDGI View + Normal Surface Bias (Majercik et al., JCGT 2019 Eq. 4) to eliminate corner light leaking
+        float  minCell  = min(cellStep.x, min(cellStep.y, cellStep.z));
+        float3 biasedWorldPos = input.worldPos + (N * 0.25f + V * 0.75f) * clamp(minCell * 0.12f, 0.05f, 0.30f);
+
+        float3 uvw = saturate((biasedWorldPos - bmin) / ext);
         float3 gridF = uvw * float3(max(dims - 1u, uint3(0u, 0u, 0u)));
         uint3  p0 = min((uint3)floor(gridF), dims - 1u);
         uint3  p1 = min(p0 + 1u, dims - 1u);
@@ -563,7 +568,6 @@ float4 PSMain(PSIn input) : SV_TARGET {
         float3 bentNAcc = 0.0f;
         float  weightSum = 0.0f;
 
-        float3 cellStep = ext / max((float3)(dims - 1u), float3(1.0f, 1.0f, 1.0f));
         bool useChebyshev = (gBakeGroundAndChebyshev.w > 0.5f);
 
         [unroll]
@@ -581,7 +585,7 @@ float4 PSMain(PSIn input) : SV_TARGET {
             BakedProbeGpu pr = gBakedProbes[probeIdx];
 
             float3 probePos = bmin + (float3)coord * cellStep;
-            float3 toProbe  = probePos - input.worldPos;
+            float3 toProbe  = probePos - biasedWorldPos;
             float  dist     = max(length(toProbe), 0.001f);
             float3 dirToP   = toProbe / dist;
 
@@ -589,7 +593,7 @@ float4 PSMain(PSIn input) : SV_TARGET {
             float backfaceW = pow(saturate(dot(dirToP, N) * 0.5f + 0.5f), 2.0f) + 0.05f;
             w *= backfaceW;
 
-            // Chebyshev visibility weighting (eliminates light leaking through thin walls)
+            // DDGI Chebyshev visibility weighting + crush threshold (eliminates light leaking through thin walls)
             if (useChebyshev) {
                 float meanD   = pr.shL1XAndMeanDist.w;
                 float meanD2  = pr.shL1YAndMeanDistSq.w;
@@ -597,7 +601,9 @@ float4 PSMain(PSIn input) : SV_TARGET {
                     float variance = max(abs(meanD2 - meanD * meanD), 0.02f);
                     float diff = dist - meanD;
                     float cheb = variance / (variance + diff * diff);
-                    w *= max(cheb * cheb * cheb, 0.02f);
+                    cheb = cheb * cheb * cheb;
+                    if (cheb < 0.05f) cheb *= 0.25f;
+                    w *= max(cheb, 0.005f);
                 }
             }
 

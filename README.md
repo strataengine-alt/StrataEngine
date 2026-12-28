@@ -78,6 +78,7 @@ Step-by-step guides for every tool in StrataEngine are available in **[docs/READ
 - [StrataMCP AI-First Specification](docs/research/03_StrataMCP_AI_First_Spec.md)
 - [Master Execution Roadmap](docs/research/04_Master_Execution_Roadmap.md)
 - [Plugin Architecture & Full MCP Plan](docs/research/05_Plugin_Architecture_and_Full_MCP_Plan.md)
+- [Scientific Papers Integration Proposal (DDGI, CWBVH, Radiance Cascades, Meshlets, CEDEC FootLock/Lean)](docs/research/06_Scientific_Papers_Integration_Proposal.md)
 
 ---
 
