@@ -1,0 +1,11 @@
+{
+  "assetType": "Mesh",
+  "compressKtx2": false,
+  "generateLods": true,
+  "guid": 6694166908364620343,
+  "isVrmHumanoid": false,
+  "optimizeMesh": true,
+  "sourceRelativePath": "crush_dummy_UE4_skinned.fbx",
+  "triangleCount": 0,
+  "vertexCount": 0
+}

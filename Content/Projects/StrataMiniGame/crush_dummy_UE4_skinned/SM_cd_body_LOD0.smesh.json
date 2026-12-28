@@ -1,0 +1,18 @@
+{
+  "boundsMax": [
+    0.6936604976654053,
+    1.8211666345596313,
+    0.12723441421985626
+  ],
+  "boundsMin": [
+    -0.6936604976654053,
+    0.004956969991326332,
+    -0.1790737360715866
+  ],
+  "defaultMaterialPath": "",
+  "format": "StrataStaticMesh",
+  "meshIndex": 0,
+  "name": "SM_cd_body_LOD0",
+  "sourceModelPath": "E:\\StrataEngine\\Content\\Projects\\StrataMiniGame\\crush_dummy_UE4_skinned.fbx",
+  "version": 1
+}

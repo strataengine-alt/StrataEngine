@@ -96,16 +96,24 @@ Step-by-step guides for every tool in StrataEngine are available in **[docs/READ
   - `git clone --depth 1 https://github.com/effekseer/Effekseer.git External/Effekseer` (+ `git -C External/Effekseer submodule update --init --depth 1 Dev/Cpp/3rdParty/LLGI`)
   - `git clone --depth 1 https://github.com/jbikker/tinybvh.git External/tinybvh`
 
-### Build Commands
+### One-Command Automated Build (Recommended)
+```powershell
+# Builds Release (StrataEditor, StrataRuntime, StrataMCP), auto-fetches lightweight External/ deps,
+# syncs latest executables + DLLs into Bin/, and cleans temporary vcpkg caches:
+powershell -ExecutionPolicy Bypass -File build_strata.ps1 -Config Release -CleanTemp
+```
+Then simply double-click **`RunStrataEditor.bat`** (or run `Bin\StrataEditor.exe`) — it always launches your most recently compiled version.
+
+### Manual CMake Commands
 ```powershell
 cmake -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Debug --parallel
+cmake --build build --config Release --parallel
 ```
 
-### Output Executables
-- **Editor**: `build/Editor/Debug/StrataEditor.exe`
-- **Standalone Runtime**: `build/Runtime/Debug/StrataRuntime.exe`
-- **Native AI MCP Server**: `build/Tools/StrataMCP/Debug/StrataMCP.exe` (24 AI-First tools; see [Tools/StrataMCP/mcp_config_example.json](Tools/StrataMCP/mcp_config_example.json))
+### Output Executables (Auto-Synced to `Bin/`)
+- **Editor**: `Bin/StrataEditor.exe` *(also in `build/Editor/Release/StrataEditor.exe`)*
+- **Standalone Runtime**: `Bin/StrataRuntime.exe` *(also in `build/Runtime/Release/StrataRuntime.exe`)*
+- **Native AI MCP Server**: `Bin/StrataMCP.exe` (24 AI-First tools; see [Tools/StrataMCP/mcp_config_example.json](Tools/StrataMCP/mcp_config_example.json))
 
 ---
 

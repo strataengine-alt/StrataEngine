@@ -32,3 +32,10 @@ endif()
 if(MSVC)
     target_compile_options(StrataRuntime PRIVATE /bigobj)
 endif()
+
+add_custom_command(TARGET StrataRuntime POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/Bin"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:StrataRuntime>" "${CMAKE_SOURCE_DIR}/Bin/"
+    COMMAND powershell -NoProfile -Command "Get-ChildItem -Path '$<TARGET_FILE_DIR:StrataRuntime>' -Filter '*.dll' -ErrorAction SilentlyContinue | Copy-Item -Destination '${CMAKE_SOURCE_DIR}/Bin' -Force"
+    COMMENT "[StrataRuntime] Syncing latest executable and runtime DLLs to Bin/"
+)

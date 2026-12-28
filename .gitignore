@@ -22,6 +22,7 @@ External/vcpkg/installed/
 External/ozz-animation/
 External/Effekseer/
 External/tinybvh/
+Bin/
 
 # Editor / runtime transient files
 imgui.ini

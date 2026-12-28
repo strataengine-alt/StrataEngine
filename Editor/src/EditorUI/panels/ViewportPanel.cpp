@@ -146,9 +146,12 @@ void ViewportPanel::RenderResolutionControl(const char* popupId) noexcept {
             ImGui::EndPopup();
         }
         ImGui::SameLine();
-        if (gameView_) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.30f, 1.0f));
-        if (ImGui::Button(gameView_ ? "Game View (G): ON" : "Game View (G)")) gameView_ = !gameView_;
-        if (gameView_) ImGui::PopStyleColor();
+        {
+            const bool wasGameView = gameView_;
+            if (wasGameView) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.30f, 1.0f));
+            if (ImGui::Button(wasGameView ? "Game View (G): ON" : "Game View (G)")) gameView_ = !gameView_;
+            if (wasGameView) ImGui::PopStyleColor();
+        }
 
         ImGui::Separator();
 
@@ -185,9 +188,12 @@ void ViewportPanel::RenderResolutionControl(const char* popupId) noexcept {
             ImGui::EndPopup();
         }
         ImGui::SameLine();
-        if (gameView_) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.30f, 1.0f));
-        if (ImGui::Button(gameView_ ? "Game View (G): ON" : "Game View (G)")) gameView_ = !gameView_;
-        if (gameView_) ImGui::PopStyleColor();
+        {
+            const bool wasGameView = gameView_;
+            if (wasGameView) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.30f, 1.0f));
+            if (ImGui::Button(wasGameView ? "Game View (G): ON" : "Game View (G)")) gameView_ = !gameView_;
+            if (wasGameView) ImGui::PopStyleColor();
+        }
 
         ImGui::Separator();
             int w = static_cast<int>(customResWidth_);
@@ -217,9 +223,12 @@ void ViewportPanel::RenderResolutionControl(const char* popupId) noexcept {
             ImGui::EndPopup();
         }
         ImGui::SameLine();
-        if (gameView_) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.30f, 1.0f));
-        if (ImGui::Button(gameView_ ? "Game View (G): ON" : "Game View (G)")) gameView_ = !gameView_;
-        if (gameView_) ImGui::PopStyleColor();
+        {
+            const bool wasGameView = gameView_;
+            if (wasGameView) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.30f, 1.0f));
+            if (ImGui::Button(wasGameView ? "Game View (G): ON" : "Game View (G)")) gameView_ = !gameView_;
+            if (wasGameView) ImGui::PopStyleColor();
+        }
 
         ImGui::Separator();
         ImGui::SetNextItemWidth(160.0f);
@@ -396,9 +405,12 @@ void ViewportPanel::Render() noexcept {
             ImGui::EndPopup();
         }
         ImGui::SameLine();
-        if (gameView_) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.30f, 1.0f));
-        if (ImGui::Button(gameView_ ? "Game View (G): ON" : "Game View (G)")) gameView_ = !gameView_;
-        if (gameView_) ImGui::PopStyleColor();
+        {
+            const bool wasGameView = gameView_;
+            if (wasGameView) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.30f, 1.0f));
+            if (ImGui::Button(wasGameView ? "Game View (G): ON" : "Game View (G)")) gameView_ = !gameView_;
+            if (wasGameView) ImGui::PopStyleColor();
+        }
 
         ImGui::Separator();
 

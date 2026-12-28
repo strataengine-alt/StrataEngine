@@ -51,3 +51,10 @@ endif()
 if (MSVC)
     target_compile_options(StrataEditor PRIVATE /bigobj)
 endif()
+
+add_custom_command(TARGET StrataEditor POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/Bin"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:StrataEditor>" "${CMAKE_SOURCE_DIR}/Bin/"
+    COMMAND powershell -NoProfile -Command "Get-ChildItem -Path '$<TARGET_FILE_DIR:StrataEditor>' -Filter '*.dll' -ErrorAction SilentlyContinue | Copy-Item -Destination '${CMAKE_SOURCE_DIR}/Bin' -Force"
+    COMMENT "[StrataEditor] Syncing latest executable and runtime DLLs to Bin/"
+)
