@@ -169,14 +169,27 @@ inline bool MatricesNearlyEqual(const Mat4& a, const Mat4& b) noexcept {
 }
 
 inline bool IsDynamicShadowCaster(const entt::registry& reg, entt::entity e) noexcept {
-    if (const auto* rb = reg.try_get<RigidBodyComponent>(e)) {
-        return !rb->isStatic;
-    }
-    if (reg.all_of<AnimationComponent>(e) || reg.all_of<SkeletalAnimationComponent>(e) ||
-        reg.all_of<ClothComponent>(e) ||
-        reg.all_of<Sprite2DComponent>(e) || reg.all_of<CharacterControllerComponent>(e) ||
-        reg.all_of<AIAgentComponent>(e)) {
-        return true;
+    // Walk up ParentComponent hierarchy so child meshes of a Buoyant/Animated/Player group
+    // are NEVER frozen inside the Static Shadow Map!
+    entt::entity cur = e;
+    for (int depth = 0; depth < 8 && cur != entt::null && reg.valid(cur); ++depth) {
+        if (const auto* rb = reg.try_get<RigidBodyComponent>(cur)) {
+            if (!rb->isStatic) return true;
+        }
+        if (const auto* tag = reg.try_get<TagComponent>(cur)) {
+            if (tag->tag == "Buoyant") return true;
+        }
+        if (reg.all_of<AnimationComponent>(cur) || reg.all_of<SkeletalAnimationComponent>(cur) ||
+            reg.all_of<AnimConstructComponent>(cur) || reg.all_of<ClothComponent>(cur) ||
+            reg.all_of<Sprite2DComponent>(cur) || reg.all_of<CharacterControllerComponent>(cur) ||
+            reg.all_of<AIAgentComponent>(cur)) {
+            return true;
+        }
+        if (const auto* pc = reg.try_get<ParentComponent>(cur)) {
+            cur = pc->parent;
+        } else {
+            break;
+        }
     }
     return false;
 }

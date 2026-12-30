@@ -1079,9 +1079,7 @@ void InspectorPanel::Render() noexcept {
                         Gameplay::AnimationRuntimeSystem::Get().InvalidateEntity(entity);
                         ConsolePanel::LogInfo("[AnimConstruct] Playing .sanim.json on '" + tag.name + "': " + std::filesystem::path(chosenPath).filename().string());
                     } else {
-                        const Animation::SkeletonAsset skel = ar.skeleton.bones.empty()
-                            ? Animation::SkeletonAsset::CreateDefaultStrataHumanoid()
-                            : ar.skeleton;
+                        const Animation::SkeletonAsset skel = Gameplay::AnimationRuntimeSystem::Get().ResolveCharacterSkeleton(reg, entity);
                         Animation::StrataAnimClip retargeted{};
                         auto rep = Assets::StrataRetargeter::RetargetFile(chosenPath, skel, retargeted, 30.0f);
                         if (rep.success) {
@@ -1292,10 +1290,7 @@ void InspectorPanel::Render() noexcept {
                             acComp.directClipPath = dropped;
                             Animation::AnimConstructLiveBridge::Get().RequestPlayDirectClip(entity, dropped);
                         } else {
-                            const auto& ar = Animation::AutoRigLivePreviewState::Get();
-                            const Animation::SkeletonAsset skel = ar.skeleton.bones.empty()
-                                ? Animation::SkeletonAsset::CreateDefaultStrataHumanoid()
-                                : ar.skeleton;
+                            const Animation::SkeletonAsset skel = Gameplay::AnimationRuntimeSystem::Get().ResolveCharacterSkeleton(reg, entity);
                             Animation::StrataAnimClip retargeted{};
                             auto rep = Assets::StrataRetargeter::RetargetFile(dropped, skel, retargeted, 30.0f);
                             if (rep.success) {
@@ -1306,7 +1301,7 @@ void InspectorPanel::Render() noexcept {
                                 const std::string savedPath = (dir / (retargeted.name + ".sanim.json")).generic_string();
                                 if (retargeted.SaveToFile(savedPath)) {
                                     acComp.directClipPath = savedPath;
-                                    Animation::AnimConstructLiveBridge::Get().RequestPlayDirectClip(entity, savedPath);
+                                    Gameplay::AnimationRuntimeSystem::Get().InvalidateEntity(entity);
                                     ConsolePanel::LogInfo("[AnimConstruct] Drag&Drop retargeted: " + rep.message);
                                 }
                             } else {

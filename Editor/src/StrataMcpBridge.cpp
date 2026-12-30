@@ -1183,7 +1183,7 @@ nlohmann::json StrataMcpBridge::DispatchToolOnMainThread(const std::string& tool
             } else if (low.size() >= 11 && low.compare(low.size() - 11, 11, ".sanim.json") == 0) {
                 ac.directClipPath = animPath;
             } else {
-                const auto skel = Animation::SkeletonAsset::CreateDefaultStrataHumanoid();
+                const auto skel = Gameplay::AnimationRuntimeSystem::Get().ResolveCharacterSkeleton(reg, found);
                 Animation::StrataAnimClip retargeted{};
                 auto rep = Assets::StrataRetargeter::RetargetFile(animPath, skel, retargeted, 30.0f);
                 if (!rep.success) return { { "ok", false }, { "error", rep.message } };

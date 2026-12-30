@@ -86,6 +86,58 @@ public:
 
     size_t ActiveCharacterCount() const noexcept { return instances_.size(); }
 
+    // Resolve the TRUE rest-pose skeleton for a character entity (active runtime instance -> saved .schar.json ->
+    // AutoRig live preview -> bounds-fitted auto skeleton -> default StrataHumanoid) so retargeting always knows
+    // whether the target character is in A-Pose or T-Pose!
+    Animation::SkeletonAsset ResolveCharacterSkeleton(entt::registry* reg, entt::entity e) const {
+        if (reg && e != entt::null && reg->valid(e)) {
+            auto it = instances_.find(e);
+            if (it != instances_.end() && !it->second.skeleton.bones.empty()) {
+                return it->second.skeleton;
+            }
+            const entt::entity meshEnt = ResolveMeshEntity(*reg, e);
+            if (meshEnt != entt::null) {
+                std::string entName;
+                if (const auto* t = reg->try_get<TagComponent>(meshEnt)) entName = t->name;
+                const std::filesystem::path charDir = Core::PathResolver::GetContentDir() / "Characters";
+                std::error_code ec;
+                if (!entName.empty() && std::filesystem::exists(charDir, ec)) {
+                    for (const auto& entry : std::filesystem::directory_iterator(charDir, ec)) {
+                        const std::string fn = entry.path().filename().string();
+                        if (fn.find(entName) != std::string::npos && fn.size() >= 11 &&
+                            fn.compare(fn.size() - 11, 11, ".schar.json") == 0) {
+                            Animation::RiggedCharacterAsset asset{};
+                            if (asset.LoadFromFile(entry.path().generic_string()) && !asset.skeleton.bones.empty()) {
+                                return asset.skeleton;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        const auto& ar = Animation::AutoRigLivePreviewState::Get();
+        if (!ar.skeleton.bones.empty()) return ar.skeleton;
+
+        if (reg && e != entt::null && reg->valid(e)) {
+            const entt::entity meshEnt = ResolveMeshEntity(*reg, e);
+            if (meshEnt != entt::null) {
+                std::vector<Vec3> verts;
+                std::vector<Vec2> uvs;
+                std::vector<u32>  idx;
+                if (ExtractMeshWorldData(*reg, meshEnt, verts, uvs, idx) && !verts.empty()) {
+                    Vec3 bmin = verts[0], bmax = verts[0];
+                    for (const Vec3& p : verts) {
+                        bmin.x = std::min(bmin.x, p.x); bmin.y = std::min(bmin.y, p.y); bmin.z = std::min(bmin.z, p.z);
+                        bmax.x = std::max(bmax.x, p.x); bmax.y = std::max(bmax.y, p.y); bmax.z = std::max(bmax.z, p.z);
+                    }
+                    const auto lm = Animation::AutoRigLandmarks::AutoDetectFromBounds(bmin, bmax);
+                    return Animation::StrataAutoRigger::BuildHumanoidSkeleton(lm, "TargetChar");
+                }
+            }
+        }
+        return Animation::SkeletonAsset::CreateDefaultStrataHumanoid();
+    }
+
     void Step(entt::registry* reg, f32 dt, bool isPlaying) noexcept {
         if (!reg) return;
         const f32 safeDt = std::clamp(dt, 0.001f, 0.05f);

@@ -289,10 +289,12 @@ float3 EvaluateGGX_Anisotropic(float3 N, float3 V, float3 L, AnisoFrame af, floa
     return (diffuse + spec * (1.0f + avgRough * 0.25f)) * NoL;
 }
 
-float ComputeDifferentialAtlasShadow(int slot, float3 worldPos, float ndotl, float2 screenPos, int pcfSamples) {
+float ComputeDifferentialAtlasShadow(int slot, float3 worldPos, float3 N, float ndotl, float2 screenPos, int pcfSamples) {
     if (slot < 0 || slot >= 16) return 1.0f;
 
-    float4 shadowPos = mul(gLightViewProj[slot], float4(worldPos, 1.0f));
+    // Normal-offset shadow bias prevents self-shadowing (shadow acne) on curved surfaces like car hoods
+    float  normalBias = lerp(0.045f, 0.015f, ndotl);
+    float4 shadowPos  = mul(gLightViewProj[slot], float4(worldPos + N * normalBias, 1.0f));
     if (shadowPos.w <= 0.0001f) return 1.0f;
 
     float3 proj = shadowPos.xyz / shadowPos.w;
@@ -364,7 +366,7 @@ float3 EvaluateSingleLight(
     if (ndotl <= 0.0f) return 0.0f;
 
     int shadowSlot = (int)round(l.spotAnglesAndShadowIdx.z);
-    float shadow = (shadowSlot >= 0) ? ComputeDifferentialAtlasShadow(shadowSlot, worldPos, ndotl, screenPos, pcfSamples) : 1.0f;
+    float shadow = (shadowSlot >= 0) ? ComputeDifferentialAtlasShadow(shadowSlot, worldPos, N, ndotl, screenPos, pcfSamples) : 1.0f;
 
     float3 brdf = 0.0f;
     if (lobeModel == 1) {
@@ -396,19 +398,21 @@ float3 EvaluateHdrIBL(float3 N, float3 V, float3 albedo, float metallic, float r
     float normalVar = saturate(dot(dndu, dndu) + dot(dndv, dndv));
     float specRough = sqrt(saturate(roughness * roughness + normalVar * 0.45f));
 
-    // Irradiancia difusa suave desde mip bajo (~16x8)
+    // Irradiancia difusa suave desde mip bajo (~16x8) + piso físico del Cielo/Horizonte (evita cofres/techos negros)
     float diffMip = max(maxMip - 3.0f, 0.0f);
-    float3 irradiance = SampleEnvHdrLod(N, envRot, diffMip);
+    float3 skyDiffFloor = lerp(float3(0.08f, 0.11f, 0.15f), lerp(gBakeSkyHorizonAndSpecOcc.rgb, gBakeSkyZenithAndIntensity.rgb, saturate(N.y)), saturate(N.y * 0.5f + 0.5f)) * 0.45f;
+    float3 irradiance = max(SampleEnvHdrLod(N, envRot, diffMip), skyDiffFloor);
 
     float NoV = saturate(dot(N, V));
     float3 F  = F_SchlickRoughness(NoV, f0, specRough);
     float3 kD = (1.0f - F) * (1.0f - metallic);
     float3 diffuseIBL = kD * albedo * irradiance;
 
-    // Reflexion especular prefiltrada por mip segun roughness + Specular AA
+    // Reflexion especular prefiltrada por mip segun roughness + Specular AA + reflejo del Cielo Físico
     float3 R = reflect(-V, N);
     float specMip = specRough * max(maxMip - 1.0f, 0.0f);
-    float3 specEnv = SampleEnvHdrLod(R, envRot, specMip);
+    float3 skySpecFloor = lerp(float3(0.07f, 0.10f, 0.14f), lerp(gBakeSkyHorizonAndSpecOcc.rgb, gBakeSkyZenithAndIntensity.rgb, saturate(R.y * 0.8f + 0.2f)), saturate(R.y * 0.5f + 0.5f)) * 0.55f;
+    float3 specEnv = max(SampleEnvHdrLod(R, envRot, specMip), skySpecFloor);
     float3 specularIBL = specEnv * F * lerp(0.95f, 0.25f, specRough);
 
     return (diffuseIBL + specularIBL) * envIntensity;
@@ -649,18 +653,19 @@ float4 PSMain(PSIn input) : SV_TARGET {
         bakedSpecOcc = lerp(1.0f, saturate(bakeAO * (0.35f + 0.65f * bentAlign)), gBakeSkyHorizonAndSpecOcc.w);
     }
 
-    // Paper #3: Screen-Space / Analytic Bent-Cone Specular Occlusion (Klehm et al., MPI Informatik)
-    // Computes analytic cone-cone overlap between reflection lobe (roughness) and unoccluded visibility cone (AO)
-    float3 bentConeN = hasBakedGI ? N : N;
+    // Paper #3: Analytic Bent-Cone Specular Occlusion (only attenuates when AO < 0.99, never crushes unoccluded car paint!)
     float  aoScalar  = (gUvAndMatParams.y > 0.001f) ? saturate(gUvAndMatParams.y) : 1.0f;
-    float3 R_cone    = reflect(-V, N);
-    float  coneCos   = saturate(dot(R_cone, bentConeN));
-    float  thetaV    = acos(saturate(1.0f - aoScalar));           // Visibility cone half-angle
-    float  thetaR    = clamp(directRoughness * 1.45f, 0.04f, 1.45f); // Specular lobe half-angle
-    float  angleDiff = acos(coneCos);
-    float  bentConeSpecOcc = saturate(1.0f - smoothstep(max(0.0f, thetaV - thetaR), thetaV + thetaR + 0.001f, angleDiff));
-    bentConeSpecOcc = lerp(bentConeSpecOcc, 1.0f, saturate((aoScalar - 0.85f) / 0.15f));
-    float  combinedSpecOcc = bakedSpecOcc * lerp(0.25f, 1.0f, bentConeSpecOcc);
+    float  bentConeSpecOcc = 1.0f;
+    if (aoScalar < 0.99f) {
+        float3 R_cone    = reflect(-V, N);
+        float  coneCos   = saturate(dot(R_cone, N));
+        float  thetaV    = acos(saturate(1.0f - aoScalar));
+        float  thetaR    = clamp(directRoughness * 1.45f, 0.04f, 1.45f);
+        float  angleDiff = acos(coneCos);
+        bentConeSpecOcc  = saturate(1.0f - smoothstep(max(0.0f, thetaV - thetaR), thetaV + thetaR + 0.001f, angleDiff));
+        bentConeSpecOcc  = lerp(bentConeSpecOcc, 1.0f, saturate((aoScalar - 0.70f) / 0.30f));
+    }
+    float  combinedSpecOcc = bakedSpecOcc * lerp(0.65f, 1.0f, bentConeSpecOcc);
 
     float3 totalLight = 0.0f;
     if (gEnvParams.w > 0.5f && gEnvParams.x > 0.001f) {
@@ -787,9 +792,17 @@ float4 PSMain(PSIn input) : SV_TARGET {
         // Thin-Walled Double-Bounce Fresnel with Decoupled Specular Reflection!
         float  ior          = max(gTranslucencyParams.y, 1.0f);
         float  f0Glass      = pow((ior - 1.0f) / (ior + 1.0f), 2.0f);
-        float  ndvGlass     = saturate(abs(dot(N, V)));
-        float  fresnel1     = f0Glass + (1.0f - f0Glass) * pow(1.0f - ndvGlass, 5.0f);
         bool   isWater      = (abs(ior - 1.333f) < 0.08f);
+        // Per-pixel analytic micro-ripples for Ocean water (eliminates polygon faceting on sunset reflections!)
+        float3 N_eff = N;
+        if (isWater) {
+            float2 wp = input.worldPos.xz;
+            float rx = 0.045f * cos(wp.x * 2.7f + wp.y * 1.9f) + 0.025f * sin(wp.x * 6.3f - wp.y * 5.1f);
+            float rz = 0.045f * sin(wp.x * 2.1f - wp.y * 3.1f) + 0.025f * cos(wp.x * 5.7f + wp.y * 6.9f);
+            N_eff = normalize(N + float3(rx, 0.0f, rz));
+        }
+        float  ndvGlass     = saturate(abs(dot(N_eff, V)));
+        float  fresnel1     = f0Glass + (1.0f - f0Glass) * pow(1.0f - ndvGlass, 5.0f);
         // Double-bounce thin-walled reflectance for glass windows vs single interface for water
         float  fresnelEff   = isWater ? fresnel1 : ((2.0f * fresnel1) / (1.0f + fresnel1));
         float  baseAlpha    = saturate(matOpacity * texAlbedoSample.a);
@@ -798,7 +811,7 @@ float4 PSMain(PSIn input) : SV_TARGET {
         float2 screenUV     = input.pos.xy * gClusterParams.xy;
         float3 camRight     = normalize(cross(float3(0.0f, 1.0f, 0.0f), gCamForwardAndNear.xyz) + float3(1e-5f, 0.0f, 0.0f));
         float3 camUp        = normalize(cross(gCamForwardAndNear.xyz, camRight));
-        float2 nView        = float2(dot(N, camRight), -dot(N, camUp));
+        float2 nView        = float2(dot(N_eff, camRight), -dot(N_eff, camUp));
         float  refractAmp   = (ior - 1.0f) * (isWater ? 0.045f : 0.022f);
         float2 refrUV       = clamp(screenUV + nView * refractAmp, float2(0.002f, 0.002f), float2(0.998f, 0.998f));
 
@@ -829,33 +842,51 @@ float4 PSMain(PSIn input) : SV_TARGET {
         // Beer-Lambert Volumetric Absorption using Reversed-Z linearized thickness
         float  nearZ        = max(gCamForwardAndNear.w, 0.05f);
         float  surfLinZ     = nearZ / max(input.pos.z, 1e-5f);
-        float  bgLinZ       = (bgDepth > 1e-5f) ? (nearZ / bgDepth) : (surfLinZ + 12.0f);
+        bool   hasOpaqueBg  = (bgDepth > 1e-5f);
+        float  bgLinZ       = hasOpaqueBg ? (nearZ / bgDepth) : (surfLinZ + 18.0f);
         float  thickness    = clamp(bgLinZ - surfLinZ, 0.0f, 30.0f);
 
-        float3 absorbSigma  = max(1.0f - albedo, float3(0.03f, 0.03f, 0.03f)) * (isWater ? 0.55f : (0.35f + baseAlpha * 1.4f));
-        float3 beerTrans    = exp(-absorbSigma * (isWater ? thickness : min(thickness, 1.5f)));
-        float3 tintTrans    = lerp(float3(1.0f, 1.0f, 1.0f), albedo, baseAlpha * 0.65f) * beerTrans;
-
-        // Crisp decoupled Sky + Sun Specular Reflection (never washed out by low opacity!)
-        float3 reflDir      = reflect(-V, N);
-        float3 skyRefl      = lerp(gBakeSkyHorizonAndSpecOcc.rgb, gBakeSkyZenithAndIntensity.rgb, saturate(reflDir.y * 0.75f + 0.25f));
-        float3 sunDirG      = normalize(gBakeSunDirAndDisk.xyz + float3(0.0001f, 0.001f, 0.0f));
-        float  sunGlint     = pow(saturate(dot(reflDir, sunDirG)), lerp(280.0f, 14.0f, directRoughness));
-        float3 specRefl     = (skyRefl * 0.95f + gBakeSunBounceColorAndAmt.rgb * sunGlint * 3.2f) * (1.0f - directRoughness * 0.55f);
-
-        // Ocean Shoreline Foam + Wave-Crest Subsurface Scattering (SSS)
-        float3 waterExtras  = float3(0.0f, 0.0f, 0.0f);
+        // Crisp decoupled Environment / Sky + Sun Specular Reflection (uses real HDRI when active!)
+        float3 reflDir      = reflect(-V, N_eff);
+        float3 sampleRefl   = isWater ? normalize(float3(reflDir.x, max(reflDir.y, 0.06f), reflDir.z)) : reflDir;
+        float3 envRefl      = (gEnvParams.w > 0.5f && gEnvParams.x > 0.001f)
+            ? (SampleEnvHdrLod(sampleRefl, gEnvParams.y, directRoughness * 4.0f) * gEnvParams.x * 0.85f)
+            : (lerp(gBakeSkyHorizonAndSpecOcc.rgb, gBakeSkyZenithAndIntensity.rgb, saturate(sampleRefl.y * 0.75f + 0.25f)) * 0.45f);
         if (isWater) {
-            float shoreFoam = smoothstep(0.55f, 0.03f, thickness) * 0.82f;
-            float crestSSS  = pow(saturate(dot(-V, sunDirG)), 3.0f) * saturate(1.0f - ndvGlass) * 0.55f;
-            waterExtras     = float3(0.92f, 0.96f, 0.98f) * shoreFoam + float3(0.06f, 0.52f, 0.48f) * crestSSS;
+            // Prevent black bands on back-facing wave slopes when sky/HDRI is dark
+            envRefl = max(envRefl, float3(0.06f, 0.19f, 0.30f));
+        }
+        float3 sunDirG      = normalize(gBakeSunDirAndDisk.xyz + float3(0.0001f, 0.001f, 0.0f));
+        float  sunGlint     = pow(saturate(dot(sampleRefl, sunDirG)), lerp(320.0f, 18.0f, directRoughness));
+        float3 specRefl     = envRefl + gBakeSunBounceColorAndAmt.rgb * sunGlint * (isWater ? 1.8f : 2.6f) * (1.0f - directRoughness * 0.55f);
+
+        if (isWater) {
+            // Physical Deep Ocean Water: never bleed empty dark sky into open water; smooth wave shading without dark artifacts
+            float3 absorbSigma = float3(0.42f, 0.14f, 0.08f) * (1.0f + baseAlpha * 0.8f);
+            float3 beerTrans   = exp(-absorbSigma * thickness);
+            float  waveLight   = 0.78f + 0.28f * saturate(N_eff.y);
+            float3 deepScatter = max(albedo, float3(0.02f, 0.20f, 0.34f)) * float3(0.38f, 0.62f, 0.82f) * waveLight;
+            float3 waterBody   = hasOpaqueBg
+                ? lerp(deepScatter, bgCol * beerTrans, saturate(beerTrans.b))
+                : deepScatter;
+
+            // Organic Shoreline Foam ONLY where solid opaque geometry actually meets water (< 26 cm)
+            float  foamWave    = 0.70f + 0.30f * sin(input.worldPos.x * 3.7f + input.worldPos.z * 2.9f);
+            float  shoreFoam   = hasOpaqueBg ? (smoothstep(0.26f, 0.02f, thickness) * 0.55f * foamWave) : 0.0f;
+            float  crestSSS    = pow(saturate(dot(-V, sunDirG)), 4.0f) * saturate(1.0f - ndvGlass) * 0.38f;
+            float3 waterExtras = float3(0.88f, 0.94f, 0.97f) * shoreFoam + float3(0.05f, 0.42f, 0.40f) * crestSSS;
+
+            float3 oceanOut    = waterBody * (1.0f - fresnelEff) + specRefl * max(fresnelEff, 0.06f) + waterExtras + emissive;
+            return float4(oceanOut, 1.0f);
         }
 
-        // Physical energy-conserving composite: transmitted refracted background + decoupled Fresnel specular
+        // Physical Glass / Crystal: Beer-Lambert tint + thin-walled double-bounce Fresnel + crisp specular
+        float3 absorbSigma  = max(1.0f - albedo, float3(0.03f, 0.03f, 0.03f)) * (0.30f + baseAlpha * 1.2f);
+        float3 beerTrans    = exp(-absorbSigma * min(thickness, 1.2f));
+        float3 tintTrans    = lerp(float3(1.0f, 1.0f, 1.0f), albedo, baseAlpha * 0.60f) * beerTrans;
         float3 transmitted  = bgCol * tintTrans * (1.0f - fresnelEff);
-        float3 reflected    = (finalCol * 0.35f + specRefl) * max(fresnelEff, 0.06f);
-        float3 glassOut     = transmitted + reflected + waterExtras + emissive;
-        return float4(glassOut, 1.0f);
+        float3 reflected    = (finalCol * 0.25f + specRefl) * max(fresnelEff, 0.05f);
+        return float4(transmitted + reflected + emissive, 1.0f);
     }
     if (blendMode == 3) {
         return float4(finalCol, saturate(matOpacity * texAlbedoSample.a));

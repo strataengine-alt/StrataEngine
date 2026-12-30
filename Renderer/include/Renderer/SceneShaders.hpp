@@ -958,29 +958,39 @@ R"(
 
         float  nearZ        = max(gCamForwardAndNear.w, 0.05f);
         float  surfLinZ     = nearZ / max(input.pos.z, 1e-5f);
-        float  bgLinZ       = (bgDepth > 1e-5f) ? (nearZ / bgDepth) : (surfLinZ + 12.0f);
+        bool   hasOpaqueBg  = (bgDepth > 1e-5f);
+        float  bgLinZ       = hasOpaqueBg ? (nearZ / bgDepth) : (surfLinZ + 18.0f);
         float  thickness    = clamp(bgLinZ - surfLinZ, 0.0f, 30.0f);
 
-        float3 absorbSigma  = max(1.0f - albedo, float3(0.03f, 0.03f, 0.03f)) * (isWater ? 0.55f : (0.35f + baseAlpha * 1.4f));
-        float3 beerTrans    = exp(-absorbSigma * (isWater ? thickness : min(thickness, 1.5f)));
-        float3 tintTrans    = lerp(float3(1.0f, 1.0f, 1.0f), albedo, baseAlpha * 0.65f) * beerTrans;
-
         float3 reflDir      = reflect(-V, N);
-        float3 skyRefl      = lerp(gBakeSkyHorizonAndSpecOcc.rgb, gBakeSkyZenithAndIntensity.rgb, saturate(reflDir.y * 0.75f + 0.25f));
+        float3 sampleRefl   = isWater ? normalize(float3(reflDir.x, max(reflDir.y, 0.06f), reflDir.z)) : reflDir;
+        float3 envRefl      = (gEnvParams.w > 0.5f && gEnvParams.x > 0.001f)
+            ? (SampleEnvHdrLod(sampleRefl, gEnvParams.y, directRoughness * 4.0f) * gEnvParams.x * 0.85f)
+            : (lerp(gBakeSkyHorizonAndSpecOcc.rgb, gBakeSkyZenithAndIntensity.rgb, saturate(sampleRefl.y * 0.75f + 0.25f)) * 0.45f);
+        if (isWater) envRefl = max(envRefl, float3(0.06f, 0.19f, 0.30f));
         float3 sunDirG      = normalize(gBakeSunDirAndDisk.xyz + float3(0.0001f, 0.001f, 0.0f));
-        float  sunGlint     = pow(saturate(dot(reflDir, sunDirG)), lerp(280.0f, 14.0f, directRoughness));
-        float3 specRefl     = (skyRefl * 0.95f + gBakeSunBounceColorAndAmt.rgb * sunGlint * 3.2f) * (1.0f - directRoughness * 0.55f);
+        float  sunGlint     = pow(saturate(dot(sampleRefl, sunDirG)), lerp(320.0f, 18.0f, directRoughness));
+        float3 specRefl     = envRefl + gBakeSunBounceColorAndAmt.rgb * sunGlint * (isWater ? 1.8f : 2.6f) * (1.0f - directRoughness * 0.55f);
 
-        float3 waterExtras  = float3(0.0f, 0.0f, 0.0f);
         if (isWater) {
-            float shoreFoam = smoothstep(0.55f, 0.03f, thickness) * 0.82f;
-            float crestSSS  = pow(saturate(dot(-V, sunDirG)), 3.0f) * saturate(1.0f - ndvGlass) * 0.55f;
-            waterExtras     = float3(0.92f, 0.96f, 0.98f) * shoreFoam + float3(0.06f, 0.52f, 0.48f) * crestSSS;
+            float3 absorbSigma = float3(0.42f, 0.14f, 0.08f) * (1.0f + baseAlpha * 0.8f);
+            float3 beerTrans   = exp(-absorbSigma * thickness);
+            float  waveLight   = 0.78f + 0.28f * saturate(N.y);
+            float3 deepScatter = max(albedo, float3(0.02f, 0.20f, 0.34f)) * float3(0.38f, 0.62f, 0.82f) * waveLight;
+            float3 waterBody   = hasOpaqueBg ? lerp(deepScatter, bgCol * beerTrans, saturate(beerTrans.b)) : deepScatter;
+            float  foamWave    = 0.70f + 0.30f * sin(input.worldPos.x * 3.7f + input.worldPos.z * 2.9f);
+            float  shoreFoam   = hasOpaqueBg ? (smoothstep(0.26f, 0.02f, thickness) * 0.55f * foamWave) : 0.0f;
+            float  crestSSS    = pow(saturate(dot(-V, sunDirG)), 4.0f) * saturate(1.0f - ndvGlass) * 0.38f;
+            float3 waterExtras = float3(0.88f, 0.94f, 0.97f) * shoreFoam + float3(0.05f, 0.42f, 0.40f) * crestSSS;
+            return float4(waterBody * (1.0f - fresnelEff) + specRefl * max(fresnelEff, 0.06f) + waterExtras + emissive, 1.0f);
         }
 
+        float3 absorbSigma  = max(1.0f - albedo, float3(0.03f, 0.03f, 0.03f)) * (0.30f + baseAlpha * 1.2f);
+        float3 beerTrans    = exp(-absorbSigma * min(thickness, 1.2f));
+        float3 tintTrans    = lerp(float3(1.0f, 1.0f, 1.0f), albedo, baseAlpha * 0.60f) * beerTrans;
         float3 transmitted  = bgCol * tintTrans * (1.0f - fresnelEff);
-        float3 reflected    = (finalCol * 0.35f + specRefl) * max(fresnelEff, 0.06f);
-        return float4(transmitted + reflected + waterExtras + emissive, 1.0f);
+        float3 reflected    = (finalCol * 0.25f + specRefl) * max(fresnelEff, 0.05f);
+        return float4(transmitted + reflected + emissive, 1.0f);
     }
     if (blendMode == 3) {
         return float4(finalCol, saturate(matOpacity * texAlbedoSample.a));

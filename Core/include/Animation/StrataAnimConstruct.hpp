@@ -386,12 +386,27 @@ public:
             Vec3 posB = ioLocalPos[i], rotB = ioLocalRot[i], sclB = ioLocalScl[i];
             trCurr->EvaluateTransform(activeTimeSec, posB, rotB, sclB);
 
-            Vec3 finalPos = posB, finalRot = rotB, finalScl = sclB;
+            Vec3 finalPos = ioLocalPos[i]; // Preserve exact target bone lengths (never detach/teleport limbs!)
+            Vec3 finalRot = rotB;
+            Vec3 finalScl = sclB;
+
+            // For root/Hips bone, apply only the clip's relative motion delta so the character stays in place!
+            if (b.parentIndex < 0) {
+                Vec3 pos0 = posB, rot0 = rotB, scl0 = sclB;
+                trCurr->EvaluateTransform(0.0f, pos0, rot0, scl0);
+                finalPos = ioLocalPos[i] + (posB - pos0);
+            }
+
             if (prevClip && alpha < 0.999f) {
                 if (const AnimTrack* trPrev = prevClip->FindTrackByBone(b.name)) {
                     Vec3 posA = posB, rotA = rotB, sclA = sclB;
                     trPrev->EvaluateTransform(prevTimeSec, posA, rotA, sclA);
-                    finalPos = posA + (posB - posA) * alpha;
+                    if (b.parentIndex < 0) {
+                        Vec3 posA0 = posA, r0 = rotA, s0 = sclA;
+                        trPrev->EvaluateTransform(0.0f, posA0, r0, s0);
+                        const Vec3 prevDelta = ioLocalPos[i] + (posA - posA0);
+                        finalPos = prevDelta + (finalPos - prevDelta) * alpha;
+                    }
                     finalScl = sclA + (sclB - sclA) * alpha;
                     finalRot = Vec3(
                         rotA.x + WrapAnglePi(rotB.x - rotA.x) * alpha,

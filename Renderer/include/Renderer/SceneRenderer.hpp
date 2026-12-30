@@ -1213,19 +1213,22 @@ public:
                         const auto* scCopyTex = gpu.GetTexture(sceneColorCopy_);
                         const auto* sdCopyTex = gpu.GetTexture(sceneDepthCopy_);
                         if (scCopyTex && sdCopyTex && colorTex && depthTex) {
+                            const D3D12_RESOURCE_STATES prevCopyState = sceneCopyInitialized_
+                                ? D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
+                                : D3D12_RESOURCE_STATE_COMMON;
                             D3D12_RESOURCE_BARRIER preCopy[4]{};
                             preCopy[0].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
                             preCopy[0].Transition = { colorTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
                                 D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COPY_SOURCE };
                             preCopy[1].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
                             preCopy[1].Transition = { scCopyTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
-                                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST };
+                                prevCopyState, D3D12_RESOURCE_STATE_COPY_DEST };
                             preCopy[2].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
                             preCopy[2].Transition = { depthTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
                                 D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_COPY_SOURCE };
                             preCopy[3].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
                             preCopy[3].Transition = { sdCopyTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
-                                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST };
+                                prevCopyState, D3D12_RESOURCE_STATE_COPY_DEST };
                             cl->ResourceBarrier(4, preCopy);
 
                             cl->CopyResource(scCopyTex->resource, colorTex->resource);
@@ -1245,6 +1248,7 @@ public:
                             postCopy[3].Transition = { sdCopyTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
                                 D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE };
                             cl->ResourceBarrier(4, postCopy);
+                            sceneCopyInitialized_ = true;
                             hasSceneCopy = true;
                         }
                     }
@@ -1877,6 +1881,7 @@ private:
             gpu.DestroyTexture(sceneDepthCopy_);
             sceneDepthCopy_ = {};
         }
+        sceneCopyInitialized_ = false;
     }
 
     bool CreateResolutionDependentTargets(u32 displayW, u32 displayH, u32 renderW, u32 renderH, u32 msaaSamples, u32 msaaQuality, bool allocateDescriptors) {
@@ -2426,6 +2431,7 @@ private:
     RHI::Handle sceneDepthCopy_;
     RHI::DescriptorHandle sceneColorCopySrv_;
     RHI::DescriptorHandle sceneDepthCopySrv_;
+    bool sceneCopyInitialized_ = false;
     RHI::DescriptorHandle colorRtv_;
     RHI::DescriptorHandle colorSrv_;
     RHI::DescriptorHandle depthDsv_;

@@ -6,6 +6,7 @@
 #include "Core/ECS.hpp"
 #include "Core/PathResolver.hpp"
 #include "Editor/EditorContext.hpp"
+#include "Gameplay/AnimationRuntimeSystem.hpp"
 #include "Editor/EditorHistory.hpp"
 #include "EditorUI/core/EditableWidgets.hpp"
 #include "EditorUI/panels/ConsolePanel.hpp"
@@ -23,6 +24,7 @@
 #include <filesystem>
 #include <imgui.h>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace StrataEngine {
@@ -56,6 +58,11 @@ struct TimelineStudioState {
 
     char clipNameBuf[96] = "Character_Anim01";
     std::string statusMsg;
+
+    // Retarget Pose Calibration (live additive rotation offsets in degrees per bone)
+    std::unordered_map<std::string, Vec3> retargetOffsetsDeg;
+    bool mirrorLR = true;
+    int  calibBoneIdx = 0;
 
     static TimelineStudioState& Get() noexcept {
         static TimelineStudioState s;
@@ -93,14 +100,197 @@ entt::entity FindEntityByName(entt::registry* reg, const std::string& name) noex
     return entt::null;
 }
 
-void ApplyClipAtTime(entt::registry* reg, const Animation::StrataAnimClip& clip, f32 time) noexcept {
+void ApplyClipAtTime(entt::registry* reg, const Animation::StrataAnimClip& clip, f32 time,
+                     const std::unordered_map<std::string, Vec3>* offsetsDeg = nullptr) noexcept {
     if (!reg) return;
     for (const auto& track : clip.tracks) {
         entt::entity e = FindEntityByName(reg, track.targetName);
         if (e == entt::null || !reg->valid(e) || !reg->all_of<TransformComponent>(e)) continue;
         auto& tr = reg->get<TransformComponent>(e);
         track.EvaluateTransform(time, tr.position, tr.rotation, tr.scale);
+        if (offsetsDeg) {
+            auto it = offsetsDeg->find(track.boneName);
+            if (it != offsetsDeg->end() && it->second.Length() > 1e-3f) {
+                const Vec3 offRad(DegToRad(it->second.x), DegToRad(it->second.y), DegToRad(it->second.z));
+                const auto qCur = Assets::StrataRetargeter::QuatFromEulerZYX(tr.rotation);
+                const auto qOff = Assets::StrataRetargeter::QuatFromEulerZYX(offRad);
+                tr.rotation = Assets::StrataRetargeter::QuatToEulerZYX((qCur * qOff).Normalized());
+            }
+        }
         tr.shadowCacheDirty = true;
+    }
+}
+
+std::string FindMirrorBoneName(const std::string& boneName) {
+    if (boneName.rfind("Left", 0) == 0)  return "Right" + boneName.substr(4);
+    if (boneName.rfind("Right", 0) == 0) return "Left"  + boneName.substr(5);
+    return {};
+}
+
+void DrawRetargetCalibrationTab(entt::registry* reg, TimelineStudioState& st) noexcept {
+    ImGui::TextColored(ImVec4(0.55f, 0.85f, 1.0f, 1.0f), "Retarget Pose Calibration (Live Additive Bone Offsets)");
+    ImGui::TextDisabled("Fix T-Pose / A-Pose arm crossing, shoulder roll, or axis mismatches on any imported clip, then Bake permanently.");
+
+    if (st.clip.tracks.empty()) {
+        ImGui::Spacing();
+        ImGui::TextWrapped("No animation clip loaded in Timeline yet.");
+        if (reg) {
+            entt::entity sel = EditorContext::GetSelectedEntity();
+            if (sel != entt::null && reg->valid(sel)) {
+                if (const auto* ac = reg->try_get<AnimConstructComponent>(sel); ac && !ac->directClipPath.empty()) {
+                    if (ImGui::Button("Load Selected Character's Clip into Timeline")) {
+                        if (st.clip.LoadFromFile(ac->directClipPath)) {
+                            st.clip.linkedPath = ac->directClipPath;
+                            std::snprintf(st.clipNameBuf, sizeof(st.clipNameBuf), "%s", st.clip.name.c_str());
+                            st.statusMsg = "Loaded clip for calibration: " + st.clip.name;
+                        }
+                    }
+                }
+            }
+        }
+        return;
+    }
+
+    bool changed = false;
+
+    // Row 1: 1-Click Quick Fix Presets
+    ImGui::Spacing();
+    ImGui::TextDisabled("1-Click Quick Presets:");
+    if (ImGui::Button("Fix Crossed Arms (+35 deg Out)")) {
+        st.retargetOffsetsDeg["LeftUpperArm"].z  += 35.0f;
+        st.retargetOffsetsDeg["RightUpperArm"].z -= 35.0f;
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("T-Pose -> A-Pose (+45 deg)")) {
+        st.retargetOffsetsDeg["LeftUpperArm"].z  += 45.0f;
+        st.retargetOffsetsDeg["RightUpperArm"].z -= 45.0f;
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("A-Pose -> T-Pose (-35 deg)")) {
+        st.retargetOffsetsDeg["LeftUpperArm"].z  -= 35.0f;
+        st.retargetOffsetsDeg["RightUpperArm"].z += 35.0f;
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Relax Shoulders (+12 deg)")) {
+        st.retargetOffsetsDeg["LeftShoulder"].z  += 12.0f;
+        st.retargetOffsetsDeg["RightShoulder"].z -= 12.0f;
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Reset All Offsets")) {
+        st.retargetOffsetsDeg.clear();
+        changed = true;
+    }
+
+    ImGui::Separator();
+
+    // Row 2: Per-Bone Additive Rotation Sliders (Pitch / Yaw / Roll) with L/R Mirror Symmetry
+    const f32 availW = ImGui::GetContentRegionAvail().x;
+    const f32 availH = std::max(110.0f, ImGui::GetContentRegionAvail().y - 36.0f);
+    const f32 leftW  = std::clamp(availW * 0.28f, 160.0f, 240.0f);
+
+    ImGui::BeginChild("##CalibBoneList", ImVec2(leftW, availH), true);
+    ImGui::TextDisabled("Target Bones (%zu)", st.clip.tracks.size());
+    ImGui::Separator();
+    st.calibBoneIdx = std::clamp(st.calibBoneIdx, 0, static_cast<int>(st.clip.tracks.size()) - 1);
+    for (int i = 0; i < static_cast<int>(st.clip.tracks.size()); ++i) {
+        const std::string& bName = st.clip.tracks[static_cast<size_t>(i)].boneName;
+        auto it = st.retargetOffsetsDeg.find(bName);
+        const bool hasOff = (it != st.retargetOffsetsDeg.end() && it->second.Length() > 0.05f);
+        std::string label = hasOff ? ("* " + bName) : bName;
+        ImGui::PushID(i);
+        if (ImGui::Selectable(label.c_str(), st.calibBoneIdx == i)) {
+            st.calibBoneIdx = i;
+        }
+        ImGui::PopID();
+    }
+    ImGui::EndChild();
+
+    ImGui::SameLine();
+
+    ImGui::BeginChild("##CalibBoneSliders", ImVec2(0.0f, availH), true);
+    const std::string& selBone = st.clip.tracks[static_cast<size_t>(st.calibBoneIdx)].boneName;
+    Vec3& off = st.retargetOffsetsDeg[selBone];
+
+    ImGui::Text("Selected Bone: %s", selBone.c_str());
+    ImGui::SameLine(0.0f, 18.0f);
+    ImGui::Checkbox("Mirror L/R Symmetry", &st.mirrorLR);
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Zero Bone")) {
+        off = Vec3::Zero();
+        if (st.mirrorLR) {
+            const std::string mName = FindMirrorBoneName(selBone);
+            if (!mName.empty()) st.retargetOffsetsDeg[mName] = Vec3::Zero();
+        }
+        changed = true;
+    }
+
+    ImGui::Spacing();
+    bool boneChanged = false;
+    boneChanged |= StrataUI::SliderFloat("Pitch X (Forward/Back)", &off.x, -180.0f, 180.0f, "%.1f deg");
+    boneChanged |= StrataUI::SliderFloat("Yaw Y (Twist/In-Out)",   &off.y, -180.0f, 180.0f, "%.1f deg");
+    boneChanged |= StrataUI::SliderFloat("Roll Z (Raise/Lower)",   &off.z, -180.0f, 180.0f, "%.1f deg");
+
+    if (boneChanged) {
+        changed = true;
+        if (st.mirrorLR) {
+            const std::string mName = FindMirrorBoneName(selBone);
+            if (!mName.empty()) {
+                // Mirroring across YZ plane keeps Pitch (X) equal and negates Yaw (Y) & Roll (Z)
+                st.retargetOffsetsDeg[mName] = Vec3(off.x, -off.y, -off.z);
+            }
+        }
+    }
+
+    ImGui::Spacing();
+    ImGui::Separator();
+
+    // Bake & Save button
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.16f, 0.54f, 0.28f, 1.0f));
+    if (ImGui::Button("Apply & Bake Offsets Permanently to Clip (.sanim.json)")) {
+        st.PushUndo();
+        int bakedCount = 0;
+        for (auto& track : st.clip.tracks) {
+            auto it = st.retargetOffsetsDeg.find(track.boneName);
+            if (it != st.retargetOffsetsDeg.end() && it->second.Length() > 0.05f) {
+                Assets::StrataRetargeter::ApplyAdditiveRotationOffsetToTrack(track, it->second);
+                bakedCount++;
+            }
+        }
+        st.retargetOffsetsDeg.clear();
+        if (bakedCount > 0) {
+            std::string savePath = st.clip.linkedPath;
+            if (savePath.empty()) {
+                std::filesystem::path dir = Core::PathResolver::GetContentDir() / "Animations";
+                std::error_code ec;
+                std::filesystem::create_directories(dir, ec);
+                savePath = (dir / (st.clip.name + ".sanim.json")).generic_string();
+            }
+            if (st.clip.SaveToFile(savePath)) {
+                st.clip.linkedPath = savePath;
+                if (reg) {
+                    // Refresh any entity using AnimationRuntimeSystem so the baked fix plays immediately
+                    for (auto [e, ac] : reg->view<AnimConstructComponent>().each()) {
+                        Gameplay::AnimationRuntimeSystem::Get().InvalidateEntity(e);
+                    }
+                }
+            }
+            ApplyClipAtTime(reg, st.clip, st.currentTime, &st.retargetOffsetsDeg);
+            st.statusMsg = "Baked pose offsets into " + std::to_string(bakedCount) + " bone(s) and saved " +
+                           std::filesystem::path(savePath).filename().string();
+            ConsolePanel::LogInfo("[RetargetCalib] " + st.statusMsg);
+        } else {
+            st.statusMsg = "No non-zero offsets to bake.";
+        }
+    }
+    ImGui::PopStyleColor();
+    ImGui::EndChild();
+
+    if (changed) {
+        ApplyClipAtTime(reg, st.clip, st.currentTime, &st.retargetOffsetsDeg);
     }
 }
 
@@ -576,7 +766,7 @@ void TimelinePanel::Render() noexcept {
             if (st.clip.loop) st.currentTime = std::fmod(st.currentTime, std::max(0.05f, st.clip.duration));
             else { st.currentTime = st.clip.duration; st.playing = false; }
         }
-        ApplyClipAtTime(reg, st.clip, st.currentTime);
+        ApplyClipAtTime(reg, st.clip, st.currentTime, &st.retargetOffsetsDeg);
     }
 
     if (!ImGui::Begin("Timeline")) {
@@ -609,7 +799,7 @@ void TimelinePanel::Render() noexcept {
     if (ImGui::Button("Stop")) {
         st.playing = false;
         st.currentTime = 0.0f;
-        ApplyClipAtTime(reg, st.clip, st.currentTime);
+        ApplyClipAtTime(reg, st.clip, st.currentTime, &st.retargetOffsetsDeg);
     }
     ImGui::SameLine();
     ImGui::Checkbox("Loop", &st.clip.loop);
@@ -732,10 +922,7 @@ void TimelinePanel::Render() noexcept {
         ofn.nMaxFile    = MAX_PATH;
         ofn.Flags       = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
         if (GetOpenFileNameA(&ofn)) {
-            const auto& ar = Animation::AutoRigLivePreviewState::Get();
-            const Animation::SkeletonAsset skel = ar.skeleton.bones.empty()
-                ? Animation::SkeletonAsset::CreateDefaultStrataHumanoid()
-                : ar.skeleton;
+            const Animation::SkeletonAsset skel = Gameplay::AnimationRuntimeSystem::Get().ResolveCharacterSkeleton(reg, EditorContext::GetSelectedEntity());
             Animation::StrataAnimClip retargeted{};
             auto rep = Assets::StrataRetargeter::RetargetFile(fileBuf, skel, retargeted, 30.0f);
             if (rep.success) {
@@ -753,7 +940,18 @@ void TimelinePanel::Render() noexcept {
                 std::error_code ec;
                 std::filesystem::create_directories(dir, ec);
                 const std::string savedPath = (dir / (st.clip.name + ".sanim.json")).generic_string();
-                if (st.clip.SaveToFile(savedPath)) st.clip.linkedPath = savedPath;
+                if (st.clip.SaveToFile(savedPath)) {
+                    st.clip.linkedPath = savedPath;
+                    // Also bind directly to the currently selected character entity so it animates IMMEDIATELY!
+                    entt::entity sel = EditorContext::GetSelectedEntity();
+                    if (reg && sel != entt::null && reg->valid(sel)) {
+                        auto& ac = reg->get_or_emplace<AnimConstructComponent>(sel);
+                        ac.enabled        = true;
+                        ac.playInEditor   = true;
+                        ac.directClipPath = savedPath;
+                        Gameplay::AnimationRuntimeSystem::Get().InvalidateEntity(sel);
+                    }
+                }
 
                 st.statusMsg = rep.message;
                 ConsolePanel::LogInfo("[StrataRetargeter] " + rep.message);
@@ -868,7 +1066,7 @@ void TimelinePanel::Render() noexcept {
     // Time scrubber slider
     if (StrataUI::SliderFloat("Time (s)", &st.currentTime, 0.0f, std::max(0.1f, st.clip.duration), "%.2f s")) {
         st.playing = false;
-        ApplyClipAtTime(reg, st.clip, st.currentTime);
+        ApplyClipAtTime(reg, st.clip, st.currentTime, &st.retargetOffsetsDeg);
     }
 
     if (ImGui::BeginTabBar("##TimelineViewTabs")) {
@@ -878,6 +1076,10 @@ void TimelinePanel::Render() noexcept {
         }
         if (ImGui::BeginTabItem("Graph Editor (Timing & Spacing)")) {
             DrawGraphEditor(reg, st);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Retarget Calibration (Pose Offsets)")) {
+            DrawRetargetCalibrationTab(reg, st);
             ImGui::EndTabItem();
         }
         ImGui::EndTabBar();

@@ -132,6 +132,133 @@ public:
         return Quat{ a.x * s, a.y * s, a.z * s, std::cos(h) }.Normalized();
     }
 
+    // Shortest-arc unit quaternion rotating unit vector 'fromDir' onto 'toDir'
+    static Quat QuatFromTo(Vec3 fromDir, Vec3 toDir) noexcept {
+        if (fromDir.Length() < 1e-5f || toDir.Length() < 1e-5f) return Quat{};
+        fromDir = fromDir.Normalized();
+        toDir   = toDir.Normalized();
+        const f32 d = std::clamp(fromDir.Dot(toDir), -1.0f, 1.0f);
+        if (d > 0.9999f) return Quat{};
+        if (d < -0.9999f) {
+            Vec3 ortho = std::abs(fromDir.x) < 0.8f ? Vec3(1.0f, 0.0f, 0.0f) : Vec3(0.0f, 1.0f, 0.0f);
+            return QuatFromAxisAngle(fromDir.Cross(ortho).Normalized(), 3.14159265f);
+        }
+        const Vec3 c = fromDir.Cross(toDir);
+        const f32  w = 1.0f + d;
+        return Quat{ c.x, c.y, c.z, w }.Normalized();
+    }
+
+    // Convert Euler XYZ (radians) matching Mat4::RotationEuler = Rz(z)*Ry(y)*Rx(x) -> unit quaternion
+    static Quat QuatFromEulerZYX(const Vec3& e) noexcept {
+        const Quat qx = QuatFromAxisAngle(Vec3(1.0f, 0.0f, 0.0f), e.x);
+        const Quat qy = QuatFromAxisAngle(Vec3(0.0f, 1.0f, 0.0f), e.y);
+        const Quat qz = QuatFromAxisAngle(Vec3(0.0f, 0.0f, 1.0f), e.z);
+        return (qz * qy * qx).Normalized();
+    }
+
+    // Compute per-bone rest-pose alignment quaternions Q_align[b] = QuatFromTo(tgtRestDir, srcRestDir)
+    // so T-Pose source animations map cleanly onto A-Pose targets (and vice-versa) without crossed arms!
+    static std::vector<Quat> ComputeLimbRestAlignments(
+        const Animation::SkeletonAsset& targetSkeleton,
+        const std::vector<Vec3>& tgtBindWorld,
+        const std::vector<i32>& boneToSrcNode,
+        const std::vector<Vec3>& srcRestWPos,
+        const Quat& srcYawCorrection = Quat{}) noexcept
+    {
+        const size_t tBoneCount = targetSkeleton.bones.size();
+        std::vector<Quat> alignQ(tBoneCount, Quat{});
+
+        auto rotateV = [](const Quat& q, const Vec3& v) -> Vec3 {
+            const Vec3 u(q.x, q.y, q.z);
+            const Vec3 t = u.Cross(v) * 2.0f;
+            return v + t * q.w + u.Cross(t);
+        };
+
+        auto findChildRole = [](Animation::HumanoidRole r) -> Animation::HumanoidRole {
+            using R = Animation::HumanoidRole;
+            switch (r) {
+                case R::LeftUpperArm:  return R::LeftLowerArm;
+                case R::LeftLowerArm:  return R::LeftHand;
+                case R::RightUpperArm: return R::RightLowerArm;
+                case R::RightLowerArm: return R::RightHand;
+                case R::LeftUpperLeg:  return R::LeftLowerLeg;
+                case R::LeftLowerLeg:  return R::LeftFoot;
+                case R::RightUpperLeg: return R::RightLowerLeg;
+                case R::RightLowerLeg: return R::RightFoot;
+                default:               return R::None;
+            }
+        };
+
+        std::unordered_map<int, size_t> roleToTgtIdx;
+        for (size_t b = 0; b < tBoneCount; ++b) {
+            roleToTgtIdx[static_cast<int>(targetSkeleton.bones[b].role)] = b;
+        }
+
+        for (size_t b = 0; b < tBoneCount; ++b) {
+            const auto childRole = findChildRole(targetSkeleton.bones[b].role);
+            if (childRole == Animation::HumanoidRole::None) continue;
+            auto itC = roleToTgtIdx.find(static_cast<int>(childRole));
+            if (itC == roleToTgtIdx.end()) continue;
+            const size_t c = itC->second;
+            const i32 sB = boneToSrcNode[b];
+            const i32 sC = boneToSrcNode[c];
+            if (sB < 0 || sC < 0) continue;
+            if (static_cast<size_t>(sB) >= srcRestWPos.size() || static_cast<size_t>(sC) >= srcRestWPos.size()) continue;
+            if (b >= tgtBindWorld.size() || c >= tgtBindWorld.size()) continue;
+
+            const Vec3 tgtVec = tgtBindWorld[c] - tgtBindWorld[b];
+            const Vec3 srcVec = rotateV(srcYawCorrection, srcRestWPos[static_cast<size_t>(sC)] - srcRestWPos[static_cast<size_t>(sB)]);
+            if (tgtVec.Length() < 1e-4f || srcVec.Length() < 1e-4f) continue;
+
+            const Vec3 tgtDir = tgtVec.Normalized();
+            const Vec3 srcDir = srcVec.Normalized();
+            // Guard against extreme/broken source rigs (>110 deg) while cleanly handling T-Pose <-> A-Pose (30-60 deg)
+            if (tgtDir.Dot(srcDir) > -0.35f) {
+                alignQ[b] = QuatFromTo(tgtDir, srcDir);
+            }
+        }
+
+        // Propagate forearm alignment to hands so wrists stay straight relative to forearm
+        auto copyAlign = [&](Animation::HumanoidRole fromR, Animation::HumanoidRole toR) {
+            auto itF = roleToTgtIdx.find(static_cast<int>(fromR));
+            auto itT = roleToTgtIdx.find(static_cast<int>(toR));
+            if (itF != roleToTgtIdx.end() && itT != roleToTgtIdx.end()) {
+                alignQ[itT->second] = alignQ[itF->second];
+            }
+        };
+        copyAlign(Animation::HumanoidRole::LeftLowerArm,  Animation::HumanoidRole::LeftHand);
+        copyAlign(Animation::HumanoidRole::RightLowerArm, Animation::HumanoidRole::RightHand);
+        return alignQ;
+    }
+
+    // Apply an additive local Euler offset (degrees) to a specific track across all keyframes of a clip
+    static void ApplyAdditiveRotationOffsetToTrack(Animation::AnimTrack& track, const Vec3& offsetDeg) noexcept {
+        const Vec3 offsetRad(DegToRad(offsetDeg.x), DegToRad(offsetDeg.y), DegToRad(offsetDeg.z));
+        if (offsetRad.Length() < 1e-5f) return;
+        const Quat qOff = QuatFromEulerZYX(offsetRad);
+
+        auto times = track.GatherUniqueKeyTimes();
+        if (times.empty()) return;
+
+        std::vector<Vec3> newRots;
+        newRots.reserve(times.size());
+        for (f32 t : times) {
+            Vec3 pos = Vec3::Zero(), rot = Vec3::Zero(), scl(1.0f, 1.0f, 1.0f);
+            track.EvaluateTransform(t, pos, rot, scl);
+            const Quat qCur = QuatFromEulerZYX(rot);
+            const Quat qNew = (qCur * qOff).Normalized();
+            newRots.push_back(QuatToEulerZYX(qNew));
+        }
+
+        for (int c = 3; c <= 5; ++c) track.channels[c].keys.clear();
+        for (size_t i = 0; i < times.size(); ++i) {
+            track.channels[3].SetKey(times[i], newRots[i].x, Animation::KeyInterpMode::Linear);
+            track.channels[4].SetKey(times[i], newRots[i].y, Animation::KeyInterpMode::Linear);
+            track.channels[5].SetKey(times[i], newRots[i].z, Animation::KeyInterpMode::Linear);
+        }
+        for (int c = 3; c <= 5; ++c) track.channels[c].RecomputeAutoTangents();
+    }
+
     // Extract unit quaternion from orthonormalized 3x3 column vectors (c0, c1, c2)
     static Quat QuatFromBasis(Vec3 c0, Vec3 c1, Vec3 c2) noexcept {
         if (c0.Length() > 1e-6f) c0 = c0.Normalized(); else c0 = Vec3(1, 0, 0);
@@ -198,7 +325,7 @@ public:
         return Vec3(x, y, z);
     }
 
-    // Auto-map Mixamo, UE4/UE5 Mannequin, VRM, Blender, and BVH bone names to canonical HumanoidRole
+    // Auto-map Mixamo, UE4/UE5 Mannequin, VRM, Blender/Rigify, Spanish, and BVH bone names to canonical HumanoidRole
     static Animation::HumanoidRole GuessHumanoidRole(const std::string& rawName) noexcept {
         std::string s;
         s.reserve(rawName.size());
@@ -207,35 +334,41 @@ public:
             else s.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
         }
         auto has = [&](const char* sub) { return s.find(sub) != std::string::npos; };
-        const bool isLeft  = has("left")  || has("_l_") || (s.size() >= 2 && s.substr(s.size() - 2) == "_l") || has(".l") || has("l_");
-        const bool isRight = has("right") || has("_r_") || (s.size() >= 2 && s.substr(s.size() - 2) == "_r") || has(".r") || has("r_");
+        const bool isLeft  = has("left")  || has("_l_") || (s.size() >= 2 && s.substr(s.size() - 2) == "_l") || has(".l") || has("l_") || has("izq");
+        const bool isRight = has("right") || has("_r_") || (s.size() >= 2 && s.substr(s.size() - 2) == "_r") || has(".r") || has("r_") || has("der");
 
-        if (has("hips") || has("pelvis") || (has("root") && !has("motion"))) return Animation::HumanoidRole::Hips;
-        if (has("head")) return Animation::HumanoidRole::Head;
-        if (has("neck")) return Animation::HumanoidRole::Neck;
-        if (has("spine2") || has("upperchest") || has("spine_03") || has("chest2")) return Animation::HumanoidRole::UpperChest;
-        if (has("spine1") || has("chest") || has("spine_02")) return Animation::HumanoidRole::Chest;
-        if (has("spine")) return Animation::HumanoidRole::Spine;
+        // Skip finger bones so they never steal hand/arm roles
+        if (has("pulgar") || has("indice") || has("medio") || has("anular") || has("menique") ||
+            has("thumb") || has("index") || has("middle") || has("ring") || has("pinky") || has("finger")) {
+            return Animation::HumanoidRole::None;
+        }
+
+        if (has("hips") || has("pelvis") || has("cadera") || (has("root") && !has("motion"))) return Animation::HumanoidRole::Hips;
+        if (has("head") || has("cabeza")) return Animation::HumanoidRole::Head;
+        if (has("neck") || has("cuello")) return Animation::HumanoidRole::Neck;
+        if (has("spine2") || has("upperchest") || has("spine_03") || has("chest2") || has("pecho") || has("torax")) return Animation::HumanoidRole::UpperChest;
+        if (has("spine1") || has("chest") || has("spine_02") || has("columna2") || has("columna_2")) return Animation::HumanoidRole::Chest;
+        if (has("spine") || has("columna") || has("espina") || has("espalda")) return Animation::HumanoidRole::Spine;
 
         if (isLeft) {
-            if (has("shoulder") || has("clavicle")) return Animation::HumanoidRole::LeftShoulder;
-            if (has("forearm") || has("lowerarm") || has("elbow") || has("lower_arm")) return Animation::HumanoidRole::LeftLowerArm;
-            if (has("hand") || has("wrist")) return Animation::HumanoidRole::LeftHand;
-            if (has("arm") || has("upperarm") || has("upper_arm")) return Animation::HumanoidRole::LeftUpperArm;
-            if (has("upleg") || has("thigh") || has("upperleg") || has("upper_leg")) return Animation::HumanoidRole::LeftUpperLeg;
-            if (has("calf") || has("shin") || has("lowerleg") || has("knee") || has("leg")) return Animation::HumanoidRole::LeftLowerLeg;
-            if (has("toe") || has("ball")) return Animation::HumanoidRole::LeftToes;
-            if (has("foot") || has("ankle")) return Animation::HumanoidRole::LeftFoot;
+            if (has("shoulder") || has("clavicle") || has("clavicula") || has("hombro")) return Animation::HumanoidRole::LeftShoulder;
+            if (has("forearm") || has("lowerarm") || has("elbow") || has("lower_arm") || has("antebrazo") || has("codo")) return Animation::HumanoidRole::LeftLowerArm;
+            if (has("hand") || has("wrist") || has("mano") || has("muneca")) return Animation::HumanoidRole::LeftHand;
+            if (has("arm") || has("upperarm") || has("upper_arm") || has("brazo")) return Animation::HumanoidRole::LeftUpperArm;
+            if (has("upleg") || has("thigh") || has("upperleg") || has("upper_leg") || has("muslo")) return Animation::HumanoidRole::LeftUpperLeg;
+            if (has("calf") || has("shin") || has("lowerleg") || has("knee") || has("leg") || has("pierna") || has("rodilla") || has("pantorrilla")) return Animation::HumanoidRole::LeftLowerLeg;
+            if (has("toe") || has("ball") || has("dedos_pie") || has("dedo_pie") || has("punta_pie")) return Animation::HumanoidRole::LeftToes;
+            if (has("foot") || has("ankle") || has("pie") || has("tobillo")) return Animation::HumanoidRole::LeftFoot;
         }
         if (isRight) {
-            if (has("shoulder") || has("clavicle")) return Animation::HumanoidRole::RightShoulder;
-            if (has("forearm") || has("lowerarm") || has("elbow") || has("lower_arm")) return Animation::HumanoidRole::RightLowerArm;
-            if (has("hand") || has("wrist")) return Animation::HumanoidRole::RightHand;
-            if (has("arm") || has("upperarm") || has("upper_arm")) return Animation::HumanoidRole::RightUpperArm;
-            if (has("upleg") || has("thigh") || has("upperleg") || has("upper_leg")) return Animation::HumanoidRole::RightUpperLeg;
-            if (has("calf") || has("shin") || has("lowerleg") || has("knee") || has("leg")) return Animation::HumanoidRole::RightLowerLeg;
-            if (has("toe") || has("ball")) return Animation::HumanoidRole::RightToes;
-            if (has("foot") || has("ankle")) return Animation::HumanoidRole::RightFoot;
+            if (has("shoulder") || has("clavicle") || has("clavicula") || has("hombro")) return Animation::HumanoidRole::RightShoulder;
+            if (has("forearm") || has("lowerarm") || has("elbow") || has("lower_arm") || has("antebrazo") || has("codo")) return Animation::HumanoidRole::RightLowerArm;
+            if (has("hand") || has("wrist") || has("mano") || has("muneca")) return Animation::HumanoidRole::RightHand;
+            if (has("arm") || has("upperarm") || has("upper_arm") || has("brazo")) return Animation::HumanoidRole::RightUpperArm;
+            if (has("upleg") || has("thigh") || has("upperleg") || has("upper_leg") || has("muslo")) return Animation::HumanoidRole::RightUpperLeg;
+            if (has("calf") || has("shin") || has("lowerleg") || has("knee") || has("leg") || has("pierna") || has("rodilla") || has("pantorrilla")) return Animation::HumanoidRole::RightLowerLeg;
+            if (has("toe") || has("ball") || has("dedos_pie") || has("dedo_pie") || has("punta_pie")) return Animation::HumanoidRole::RightToes;
+            if (has("foot") || has("ankle") || has("pie") || has("tobillo")) return Animation::HumanoidRole::RightFoot;
         }
         return Animation::HumanoidRole::None;
     }
@@ -304,8 +437,13 @@ public:
             }
         }
 
-        // Compute source rest-pose world rotation & hip height
+        // Compute source rest-pose world rotation, positions & hip height
         std::unordered_map<int, Quat> srcRestWorldQ;
+        std::vector<Vec3> srcRestWPos(scene->nodes.count, Vec3::Zero());
+        for (size_t i = 0; i < scene->nodes.count; ++i) {
+            const ufbx_matrix& m = scene->nodes.data[i]->node_to_world;
+            srcRestWPos[i] = Vec3(static_cast<f32>(m.cols[3].x), static_cast<f32>(m.cols[3].y), static_cast<f32>(m.cols[3].z));
+        }
         Vec3 srcRestHipPos = Vec3::Zero();
         f32  srcHipHeight  = 1.0f;
         for (const auto& [rInt, nodeIdx] : roleToSrcNode) {
@@ -325,13 +463,20 @@ public:
         const f32 tgtHipHeight  = (!tgtBindWorld.empty()) ? std::max(0.15f, std::abs(tgtBindWorld[0].y)) : 1.0f;
         const f32 hipScale      = std::clamp(tgtHipHeight / srcHipHeight, 0.1f, 10.0f);
 
+        const size_t tBoneCount = targetSkeleton.bones.size();
+        std::vector<i32> boneToSrcFbx(tBoneCount, -1);
+        for (size_t b = 0; b < tBoneCount; ++b) {
+            auto it = roleToSrcNode.find(static_cast<int>(targetSkeleton.bones[b].role));
+            if (it != roleToSrcNode.end()) boneToSrcFbx[b] = static_cast<i32>(it->second);
+        }
+        const auto limbAlignQ = ComputeLimbRestAlignments(targetSkeleton, tgtBindWorld, boneToSrcFbx, srcRestWPos);
+
         outClip = Animation::StrataAnimClip{};
         outClip.name     = std::filesystem::path(fbxPath).stem().string();
         outClip.duration = dur;
         outClip.fps      = fps;
         outClip.loop     = true;
 
-        const size_t tBoneCount = targetSkeleton.bones.size();
         for (size_t b = 0; b < tBoneCount; ++b) {
             const int rInt = static_cast<int>(targetSkeleton.bones[b].role);
             if (roleToSrcNode.count(rInt)) rep.mappedBones++;
@@ -363,8 +508,8 @@ public:
                         Vec3(static_cast<f32>(m.cols[0].x), static_cast<f32>(m.cols[0].y), static_cast<f32>(m.cols[0].z)),
                         Vec3(static_cast<f32>(m.cols[1].x), static_cast<f32>(m.cols[1].y), static_cast<f32>(m.cols[1].z)),
                         Vec3(static_cast<f32>(m.cols[2].x), static_cast<f32>(m.cols[2].y), static_cast<f32>(m.cols[2].z)));
-                    // World-space rotation delta from source rest pose (target rest rotation is Identity!)
-                    desiredWorldQ = (srcAnimQ * srcRestWorldQ[rInt].Conjugated()).Normalized();
+                    // World-space rotation delta + automatic T-Pose <-> A-Pose limb rest alignment!
+                    desiredWorldQ = (srcAnimQ * srcRestWorldQ[rInt].Conjugated() * limbAlignQ[b]).Normalized();
 
                     if (tb.role == Animation::HumanoidRole::Hips) {
                         const Vec3 srcPos(static_cast<f32>(m.cols[3].x), static_cast<f32>(m.cols[3].y), static_cast<f32>(m.cols[3].z));
@@ -882,6 +1027,10 @@ public:
         }
         evalHierarchy(restLPos, restLRot, restWPos, restWRot);
 
+        // Automatic T-Pose <-> A-Pose limb rest-pose alignment (prevents arms crossing chest!)
+        const auto tgtBindWorld = targetSkeleton.ComputeWorldPositions(Vec3::Zero());
+        const auto limbAlignQ   = ComputeLimbRestAlignments(targetSkeleton, tgtBindWorld, boneToNode, restWPos);
+
         // Hip height scaling ratio for root motion
         f32 srcHipsY = 0.95f, tgtHipsY = 0.95f;
         i32 srcHipsIdx = -1;
@@ -973,7 +1122,8 @@ public:
                 const i32 sIdx = boneToNode[b];
                 if (sIdx >= 0) {
                     const size_t si = static_cast<size_t>(sIdx);
-                    desiredWorldQ = (curWRot[si] * restWRot[si].Conjugated()).Normalized();
+                    // World-space delta + automatic T-Pose <-> A-Pose limb rest alignment!
+                    desiredWorldQ = (curWRot[si] * restWRot[si].Conjugated() * limbAlignQ[b]).Normalized();
                     if (tb.role == Animation::HumanoidRole::Hips && srcHipsIdx >= 0) {
                         const Vec3 delta = curWPos[si] - restWPos[si];
                         localPos = tb.bindPos + delta * hipScale;
