@@ -830,11 +830,14 @@ private:
         const f32 spanZ = std::max(0.4f, bmax.z - bmin.z);
         const f32 horizSpan = isSideView ? std::max(spanZ, spanY * 0.55f) : std::max(spanX, spanY * 0.65f);
         const f32 margin = 26.0f;
-        const f32 scale = std::min(
+        const f32 baseScale = std::min(
             (std::max(40.0f, sz.x - margin * 2.0f)) / horizSpan,
             (std::max(40.0f, sz.y - margin * 2.0f - 18.0f)) / spanY);
-        const f32 midX = p0.x + sz.x * 0.5f;
-        const f32 midY = p0.y + 18.0f + (sz.y - 18.0f) * 0.5f;
+        f32& viewZoom  = isSideView ? autoRigSideZoom_ : autoRigFrontZoom_;
+        Vec2& viewPan  = isSideView ? autoRigSidePan_  : autoRigFrontPan_;
+        const f32 scale = baseScale * std::clamp(viewZoom, 0.5f, 8.0f);
+        const f32 midX  = p0.x + sz.x * 0.5f + viewPan.x;
+        const f32 midY  = p0.y + 18.0f + (sz.y - 18.0f) * 0.5f + viewPan.y;
         const f32 sideSign = autoRigFlipSideView_ ? -1.0f : 1.0f;
 
         auto worldToCanvas = [&](const Vec3& wp) -> ImVec2 {
@@ -893,12 +896,36 @@ private:
             { 12, "R.Ankle",    &autoRigLandmarks_.rightAnkle,    IM_COL32(175, 115, 255, 255), 2 }
         };
 
-        // Full-canvas invisible button for smooth click & drag of pins
+        // Full-canvas invisible button for smooth click & drag of pins + Mouse Wheel Zoom + Right/Mid Pan
         ImGui::SetCursorScreenPos(p0);
         ImGui::InvisibleButton("##mixamoCanvas", sz);
         const bool hovered = ImGui::IsItemHovered();
         const ImVec2 mp = ImGui::GetMousePos();
         int& activePin = isSideView ? autoRigDragPinSide_ : autoRigDragPinFront_;
+
+        if (hovered) {
+            const f32 wheel = ImGui::GetIO().MouseWheel;
+            if (std::abs(wheel) > 0.01f) {
+                const f32 oldZoom = viewZoom;
+                const f32 factor  = (wheel > 0.0f) ? 1.18f : (1.0f / 1.18f);
+                viewZoom = std::clamp(viewZoom * factor, 0.5f, 8.0f);
+                const f32 ratio = viewZoom / std::max(0.01f, oldZoom);
+                // Keep world point under mouse cursor fixed while zooming!
+                const f32 baseMidX = p0.x + sz.x * 0.5f;
+                const f32 baseMidY = p0.y + 18.0f + (sz.y - 18.0f) * 0.5f;
+                viewPan.x = (mp.x - baseMidX) - ((mp.x - baseMidX) - viewPan.x) * ratio;
+                viewPan.y = (mp.y - baseMidY) - ((mp.y - baseMidY) - viewPan.y) * ratio;
+            }
+            if (ImGui::IsMouseDragging(ImGuiMouseButton_Right) || ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {
+                const ImVec2 d = ImGui::GetIO().MouseDelta;
+                viewPan.x += d.x;
+                viewPan.y += d.y;
+            }
+            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Middle)) {
+                viewZoom = 1.0f;
+                viewPan  = Vec2::Zero();
+            }
+        }
 
         int hoveredPin = -1;
         if (hovered && activePin < 0) {
@@ -955,9 +982,11 @@ private:
             }
         }
 
-        // Title bar overlay
+        // Title bar overlay with live zoom indicator
         dl->AddRectFilled(p0, ImVec2(p1.x, p0.y + 20.0f), IM_COL32(28, 34, 46, 230), 4.0f, ImDrawFlags_RoundCornersTop);
-        dl->AddText(ImVec2(p0.x + 8.0f, p0.y + 3.0f), IM_COL32(190, 225, 255, 255), title);
+        char titleBuf[96];
+        std::snprintf(titleBuf, sizeof(titleBuf), "%s  [%.1fx]", title, viewZoom);
+        dl->AddText(ImVec2(p0.x + 8.0f, p0.y + 3.0f), IM_COL32(190, 225, 255, 255), titleBuf);
 
         ImGui::EndChild();
         return edited;
@@ -1008,6 +1037,11 @@ private:
         ImGui::Checkbox("Pin Labels", &autoRigShowPinLabels_);
         ImGui::SameLine();
         ImGui::Checkbox("Flip Side View", &autoRigFlipSideView_);
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Reset Zoom")) {
+            autoRigFrontZoom_ = 1.0f; autoRigFrontPan_ = Vec2::Zero();
+            autoRigSideZoom_  = 1.0f; autoRigSidePan_  = Vec2::Zero();
+        }
 
         // Dual Interactive Mixamo Views (Front X-Y & Side Z-Y)
         const f32 availW = ImGui::GetContentRegionAvail().x;
@@ -1120,6 +1154,42 @@ private:
             ImGui::Checkbox("3D Skeleton", &prev.showSkeleton);
             ImGui::SameLine();
             ImGui::Checkbox("Weight Heatmap", &prev.showHeatmap);
+            ImGui::Checkbox("Dual Quaternion Skinning (No Volume Collapse)", &prev.useDualQuatSkinning);
+
+            // Sprint 3: Real-Time Procedural Rig (Foot-Locking IK + Spring-Damper Inertia)
+            if (ImGui::CollapsingHeader("Procedural Rig (Foot-Lock IK & Spring Inertia)")) {
+                auto& pr = prev.procRigSettings;
+                ImGui::Checkbox("Foot-Locking IK (Eliminate Foot Sliding)", &pr.enableFootLockIK);
+                if (pr.enableFootLockIK) {
+                    ImGui::SameLine();
+                    const bool lLock = prev.procRigState.leftFoot.locked;
+                    const bool rLock = prev.procRigState.rightFoot.locked;
+                    ImGui::TextColored(lLock ? ImVec4(0.30f, 0.95f, 0.45f, 1.0f) : ImVec4(0.65f, 0.70f, 0.75f, 1.0f),
+                        lLock ? "[L:LOCK]" : "[L:FREE]");
+                    ImGui::SameLine();
+                    ImGui::TextColored(rLock ? ImVec4(1.00f, 0.65f, 0.25f, 1.0f) : ImVec4(0.65f, 0.70f, 0.75f, 1.0f),
+                        rLock ? "[R:LOCK]" : "[R:FREE]");
+                    StrataUI::SliderFloat("Ground Height Y (m)", &pr.groundHeightY, -5.0f, 5.0f);
+                    StrataUI::SliderFloat("Foot Sole Offset Y", &pr.footSoleOffsetY, 0.0f, 0.25f);
+                    StrataUI::SliderFloat("Lock Height Thresh", &pr.lockHeightThreshold, 0.02f, 0.35f);
+                    StrataUI::SliderFloat("Lock Speed Thresh", &pr.lockSpeedThreshold, 0.05f, 2.0f);
+                    StrataUI::SliderFloat("Foot-Lock Weight", &pr.footLockBlendWeight, 0.0f, 1.0f);
+                    ImGui::Checkbox("Pelvis Drop Compensation", &pr.enablePelvisDrop);
+                }
+
+                ImGui::Separator();
+                ImGui::Checkbox("Spring-Damper Inertia (Holden Exact)", &pr.enableSpringInertia);
+                if (pr.enableSpringInertia) {
+                    StrataUI::SliderFloat("Inertia Half-Life (s)", &pr.inertiaHalflifeSec, 0.01f, 0.25f);
+                    StrataUI::SliderFloat("Spine Drag", &pr.spineInertiaScale, 0.1f, 2.0f);
+                    StrataUI::SliderFloat("Head Drag",  &pr.headInertiaScale,  0.1f, 2.5f);
+                    StrataUI::SliderFloat("Arms Drag",  &pr.armInertiaScale,   0.1f, 2.5f);
+                    StrataUI::SliderFloat("Legs Drag",  &pr.legInertiaScale,   0.1f, 2.0f);
+                }
+                if (ImGui::SmallButton("Reset Procedural Rig State")) {
+                    prev.procRigState.Reset();
+                }
+            }
 
             int boneIdx = std::clamp(prev.inspectBoneIndex, 0, static_cast<int>(prev.skeleton.bones.size()) - 1);
             if (ImGui::BeginCombo("Inspect Bone (Heatmap)", prev.skeleton.bones[static_cast<size_t>(boneIdx)].name.c_str())) {
@@ -1512,6 +1582,9 @@ private:
             }
         }
         autoRigIndices_       = inds;
+        auto& prevState = Animation::AutoRigLivePreviewState::Get();
+        prevState.bindUVs     = autoRigBindUVs_;
+        prevState.bindIndices = inds;
 
         // Allocate 3-frame ring-buffered GPU vertex buffers (DX12 safe — never overwrites in-flight frames)
         auto& gpu = RHI::GpuDevice::Get();
@@ -1570,24 +1643,39 @@ private:
 
             const f32 charH = std::max(0.5f, autoRigBoundsMax_.y - autoRigBoundsMin_.y);
             std::vector<Mat4> boneWorld(n, Mat4::Identity());
+            std::vector<Vec3> boneLocalPos(n, Vec3::Zero());
+            std::vector<Vec3> boneLocalRot(n, Vec3::Zero());
             std::vector<Vec3> boneLocalScale(n, Vec3(1.0f, 1.0f, 1.0f));
             for (size_t i = 0; i < n; ++i) {
                 entt::entity e = autoRigBoneEntities_[i];
-                Vec3 lpos   = autoRigBoneBindLocalPos_[i];
-                Vec3 lrot   = Vec3::Zero();
-                Vec3 lscale = Vec3(1.0f, 1.0f, 1.0f);
+                boneLocalPos[i]   = autoRigBoneBindLocalPos_[i];
+                boneLocalRot[i]   = Vec3::Zero();
+                boneLocalScale[i] = Vec3(1.0f, 1.0f, 1.0f);
                 if (e != entt::null && reg->valid(e) && reg->all_of<TransformComponent>(e)) {
                     const auto& tr = reg->get<TransformComponent>(e);
-                    lpos   = tr.position;
-                    lrot   = tr.rotation;
-                    lscale = tr.scale;
+                    boneLocalPos[i]   = tr.position;
+                    boneLocalRot[i]   = tr.rotation;
+                    boneLocalScale[i] = tr.scale;
                 }
-                boneLocalScale[i] = lscale;
-                const Mat4 localM = Mat4::Translation(lpos) * Mat4::RotationEuler(lrot) * Mat4::Scale(lscale);
+            }
+
+            // Sprint 3A: Critically-Damped Spring-Damper Inertia (Holden exact closed-form)
+            Animation::StrataProceduralRigSolver::ApplySpringDamperInertia(
+                prev.skeleton, boneLocalPos, boneLocalRot, prev.procRigSettings, prev.procRigState, dt);
+
+            for (size_t i = 0; i < n; ++i) {
+                const Mat4 localM = Mat4::Translation(boneLocalPos[i]) * Mat4::RotationEuler(boneLocalRot[i]) * Mat4::Scale(boneLocalScale[i]);
                 const i32 pIdx = prev.skeleton.bones[i].parentIndex;
                 boneWorld[i] = (pIdx >= 0 && static_cast<size_t>(pIdx) < n)
                     ? (boneWorld[static_cast<size_t>(pIdx)] * localM)
                     : localM;
+            }
+
+            // Sprint 3B: Real-Time 2-Bone Analytical Foot-Locking IK (eliminates foot sliding + pelvis drop)
+            Animation::StrataProceduralRigSolver::ApplyFootLockingIK(
+                prev.skeleton, boneWorld, prev.procRigSettings, prev.procRigState, dt);
+
+            for (size_t i = 0; i < n; ++i) {
                 const Vec3 bp = autoRigBoneBindWorldPos_[i];
                 boneDeltas[i] = boneWorld[i] * Mat4::Translation(Vec3(-bp.x, -bp.y, -bp.z));
                 prev.posedBonePositionsWS[i] = Vec3(boneWorld[i].m[12], boneWorld[i].m[13], boneWorld[i].m[14]);
@@ -1667,8 +1755,13 @@ private:
             Animation::StrataAutoRigger::EvaluateTestPose(
                 prev.skeleton, prev.testPose, prev.poseTimeSec, boneDeltas, prev.posedBonePositionsWS);
         }
-        Animation::StrataAutoRigger::EvaluateLinearBlendSkinning(
-            prev.bindVerticesWS, prev.vertexWeights, boneDeltas, prev.deformedVerticesWS);
+        if (prev.useDualQuatSkinning) {
+            Animation::StrataAutoRigger::EvaluateDualQuaternionSkinning(
+                prev.bindVerticesWS, prev.vertexWeights, boneDeltas, prev.deformedVerticesWS);
+        } else {
+            Animation::StrataAutoRigger::EvaluateLinearBlendSkinning(
+                prev.bindVerticesWS, prev.vertexWeights, boneDeltas, prev.deformedVerticesWS);
+        }
 
         // Live GPU vertex buffer update on the target mesh entity (using 3-frame ring buffer)
         if (!reg || autoRigTargetEntity_ == entt::null || !reg->valid(autoRigTargetEntity_)) return;
@@ -1740,6 +1833,10 @@ private:
     int                         autoRigDragPinSide_    = -1;
     bool                        autoRigShowPinLabels_  = true;
     bool                        autoRigFlipSideView_   = false;
+    f32                         autoRigFrontZoom_      = 1.0f;
+    Vec2                        autoRigFrontPan_       = Vec2::Zero();
+    f32                         autoRigSideZoom_       = 1.0f;
+    Vec2                        autoRigSidePan_        = Vec2::Zero();
     char                        weightPaintBoneFilter_[64] = "";
     std::string                 lastAutoRigSummary_;
     RHI::Handle                 autoRigOrigVertexBuf_{};

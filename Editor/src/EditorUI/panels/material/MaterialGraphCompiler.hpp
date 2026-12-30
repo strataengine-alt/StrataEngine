@@ -640,7 +640,7 @@ public:
         mat.opacity            = Clamp(g.details.opacity, 0.0f, 1.0f);
         mat.ior                = Clamp(g.details.ior, 1.0f, 2.5f);
         mat.blendMode          = static_cast<u32>(std::clamp(g.details.blendMode, 0, 3));
-        mat.shadingModel       = static_cast<u32>(std::clamp(g.details.shadingModel, 0, 4));
+        mat.shadingModel       = static_cast<u32>(std::clamp(g.details.shadingModel, 0, 5));
         mat.twoSided           = g.details.twoSided;
 
         if (g.details.shadingModel == 2)      mat.lobeModel = MaterialComponent::LobeModel::Clearcoat;

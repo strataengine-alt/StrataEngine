@@ -982,14 +982,14 @@ private:
         ImGui::TextColored(ImVec4(0.45f, 0.90f, 0.65f, 1.0f), "Material Details (Strata)");
         const char* domains[]  = { "Surface", "Post Process", "Deferred Decal", "User Interface" };
         const char* blends[]   = { "Opaque", "Masked", "Translucent", "Additive" };
-        const char* shadings[] = { "Default Lit (GGX)", "Unlit", "Clear Coat", "Cloth / Sheen", "Anisotropic" };
+        const char* shadings[] = { "Default Lit (GGX)", "Unlit", "Clear Coat", "Cloth / Sheen", "Anisotropic", "Stylized Anime (CEDEC NPR)" };
 
         edited |= ImGui::Combo("Domain",  &d.domain,       domains,  4);
         if (ImGui::Combo("Blend", &d.blendMode, blends, 4)) {
             if (d.blendMode == 2 && d.opacity >= 0.99f) d.opacity = 0.22f;
             edited = true;
         }
-        edited |= ImGui::Combo("Shading", &d.shadingModel, shadings, 5);
+        edited |= ImGui::Combo("Shading", &d.shadingModel, shadings, 6);
         edited |= ImGui::Checkbox("Two Sided", &d.twoSided);
         ImGui::SameLine();
         edited |= ImGui::Checkbox("Cast Shadow", &d.castShadow);

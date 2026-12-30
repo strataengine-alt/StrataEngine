@@ -4,6 +4,7 @@
 #include "Editor/EditorContext.hpp"
 #include "EditorUI/panels/ConsolePanel.hpp"
 #include "Procedural/ProceduralTerrainAndPCG.hpp"
+#include "Procedural/StrataOceanSystem.hpp"
 
 #include <imgui.h>
 #include "EditorUI/core/EditableWidgets.hpp"
@@ -97,6 +98,71 @@ public:
         }
 
         ImGui::TextDisabled("Ultimas instancias PCG generadas: %u", lastSpawnedCount_);
+
+        // Mathematical Spectral Ocean (Tessendorf / JONSWAP + 16-Wave Gerstner + Buoyancy)
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::TextColored(ImVec4(0.30f, 0.85f, 1.0f, 1.0f), "Mathematical Ocean (JONSWAP + 16-Wave Gerstner)");
+        {
+            auto& ocean = Procedural::StrataOceanSystem::Get();
+            auto& ocfg  = ocean.config;
+
+            if (ImGui::SmallButton("Calm Tropical")) { ocean.ApplyPreset(0); }
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Open Ocean"))    { ocean.ApplyPreset(1); }
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Stormy Gale"))   { ocean.ApplyPreset(2); }
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Tsunami Swell")) { ocean.ApplyPreset(3); }
+
+            int oRes = static_cast<int>(ocfg.gridResolution);
+            if (StrataUI::SliderInt("Ocean Resolution", &oRes, 24, 96)) {
+                ocfg.gridResolution = static_cast<u32>(oRes);
+            }
+            ImGui::DragFloat("Ocean Size (m)", &ocfg.worldSize, 1.0f, 16.0f, 160.0f);
+            ImGui::DragFloat("Water Level Y", &ocfg.waterLevelY, 0.1f, -20.0f, 20.0f);
+
+            bool specDirty = false;
+            specDirty |= StrataUI::SliderFloat("Wind Speed (m/s)", &ocfg.windSpeed, 2.0f, 32.0f);
+            specDirty |= StrataUI::SliderFloat("Wind Direction (deg)", &ocfg.windDirectionDeg, 0.0f, 360.0f);
+            specDirty |= StrataUI::SliderFloat("Choppiness (Gerstner Q)", &ocfg.choppiness, 0.0f, 0.96f);
+            specDirty |= StrataUI::SliderFloat("Wave Amplitude", &ocfg.amplitudeScale, 0.1f, 3.0f);
+            StrataUI::SliderFloat("Wave Time Scale", &ocfg.timeScale, 0.1f, 3.0f);
+            if (specDirty) ocean.RebuildSpectrum();
+
+            ImGui::Checkbox("Animate Waves", &ocfg.animateInEditor);
+            ImGui::SameLine();
+            ImGui::Checkbox("Buoyancy Physics", &ocfg.enableBuoyancy);
+
+            if (ImGui::Button("Spawn / Rebuild Ocean")) {
+                if (auto* reg = EditorContext::GetRegistry()) {
+                    EditorContext::PushUndoSnapshot();
+                    ClearByTag(*reg, "Ocean");
+                    auto e = ocean.SpawnOrRebuildOcean(*reg);
+                    EditorContext::SetSelectedEntity(e);
+                    ConsolePanel::LogInfo("[StrataOcean] Mathematical Ocean spawned (" +
+                        std::to_string(ocfg.gridResolution) + "x" + std::to_string(ocfg.gridResolution) +
+                        ", 16 JONSWAP/Gerstner waves).");
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("+ Buoyant Crate")) {
+                if (auto* reg = EditorContext::GetRegistry()) {
+                    auto e = ocean.SpawnBuoyantProp(*reg, 0.0f, 0.0f);
+                    EditorContext::SetSelectedEntity(e);
+                    ConsolePanel::LogInfo("[StrataOcean] Spawned Buoyant_Crate (tag='Buoyant').");
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Remove Ocean")) {
+                if (auto* reg = EditorContext::GetRegistry()) {
+                    ocean.DestroyOceanEntity(*reg);
+                    ClearByTag(*reg, "Ocean");
+                    ConsolePanel::LogInfo("[StrataOcean] Ocean removed.");
+                }
+            }
+        }
+
         ImGui::End();
     }
 

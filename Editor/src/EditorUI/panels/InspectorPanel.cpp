@@ -525,6 +525,13 @@ void InspectorPanel::Render() noexcept {
                 int lm = static_cast<int>(mat->lobeModel);
                 if (ImGui::Combo("BRDF Model", &lm, lobeNames, 4)) { mat->lobeModel = static_cast<MaterialComponent::LobeModel>(lm); matChanged = true; }
 
+                const char* shadingNames[] = { "Default Lit (PBR)", "Unlit", "Clear Coat", "Cloth / Sheen", "Anisotropic", "Stylized Anime (CEDEC NPR)" };
+                int sm = static_cast<int>(std::min(mat->shadingModel, 5u));
+                if (ImGui::Combo("Shading Model", &sm, shadingNames, 6)) {
+                    mat->shadingModel = static_cast<u32>(sm);
+                    matChanged = true;
+                }
+
                 const char* blendNames[] = { "Opaque", "Masked", "Translucent (Glass)", "Additive" };
                 int bm = static_cast<int>(std::min(mat->blendMode, 3u));
                 if (ImGui::Combo("Blend Mode", &bm, blendNames, 4)) {

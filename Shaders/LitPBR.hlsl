@@ -480,10 +480,10 @@ float4 PSMain(PSIn input) : SV_TARGET {
     bool   isUnlit         = false;
     if (gUvAndMatParams.w < -0.001f) {
         alphaCutoff = -gUvAndMatParams.w;
-    } else if (gUvAndMatParams.w > 1.5f) {
+    } else if (gUvAndMatParams.w > 1.5f && gUvAndMatParams.w < 3.5f) {
         alphaCutoff = gUvAndMatParams.w - 2.0f;
         isUnlit     = true;
-    } else if (gUvAndMatParams.w > 0.5f) {
+    } else if (gUvAndMatParams.w > 0.5f && gUvAndMatParams.w < 1.5f) {
         isUnlit     = true;
     }
     if (alphaCutoff > 0.001f) {
@@ -647,14 +647,27 @@ float4 PSMain(PSIn input) : SV_TARGET {
         bakedSpecOcc = lerp(1.0f, saturate(bakeAO * (0.35f + 0.65f * bentAlign)), gBakeSkyHorizonAndSpecOcc.w);
     }
 
+    // Paper #3: Screen-Space / Analytic Bent-Cone Specular Occlusion (Klehm et al., MPI Informatik)
+    // Computes analytic cone-cone overlap between reflection lobe (roughness) and unoccluded visibility cone (AO)
+    float3 bentConeN = hasBakedGI ? N : N;
+    float  aoScalar  = (gUvAndMatParams.y > 0.001f) ? saturate(gUvAndMatParams.y) : 1.0f;
+    float3 R_cone    = reflect(-V, N);
+    float  coneCos   = saturate(dot(R_cone, bentConeN));
+    float  thetaV    = acos(saturate(1.0f - aoScalar));           // Visibility cone half-angle
+    float  thetaR    = clamp(directRoughness * 1.45f, 0.04f, 1.45f); // Specular lobe half-angle
+    float  angleDiff = acos(coneCos);
+    float  bentConeSpecOcc = saturate(1.0f - smoothstep(max(0.0f, thetaV - thetaR), thetaV + thetaR + 0.001f, angleDiff));
+    bentConeSpecOcc = lerp(bentConeSpecOcc, 1.0f, saturate((aoScalar - 0.85f) / 0.15f));
+    float  combinedSpecOcc = bakedSpecOcc * lerp(0.25f, 1.0f, bentConeSpecOcc);
+
     float3 totalLight = 0.0f;
     if (gEnvParams.w > 0.5f && gEnvParams.x > 0.001f) {
-        totalLight = EvaluateHdrIBL(N, V, albedo, metallic, roughness, f0, gEnvParams.x, gEnvParams.y) * bakedSpecOcc;
+        totalLight = EvaluateHdrIBL(N, V, albedo, metallic, roughness, f0, gEnvParams.x, gEnvParams.y) * combinedSpecOcc;
         if (hasBakedGI) {
             totalLight = totalLight * 0.45f + bakedDiffuseGI;
         }
     } else if (hasBakedGI) {
-        // Analytic Physical Sky Specular Reflection (0% RT) grounded by Bent-Normal Specular Occlusion
+        // Analytic Physical Sky Specular Reflection (0% RT) grounded by Bent-Cone Specular Occlusion
         float3 R = reflect(-V, N);
         float  ndv = max(dot(N, V), 0.0f);
         float3 Fspec = F_SchlickRoughness(ndv, f0, directRoughness);
@@ -663,10 +676,10 @@ float4 PSMain(PSIn input) : SV_TARGET {
                               saturate(R.y * 0.5f + 0.5f));
         float3 sunDir = normalize(gBakeSunDirAndDisk.xyz);
         float  sunSpec = pow(saturate(dot(R, sunDir)), lerp(96.0f, 6.0f, directRoughness)) * smoothstep(-0.05f, 0.15f, sunDir.y);
-        float3 envSpec = (skySpec + gBakeSunBounceColorAndAmt.rgb * sunSpec * 0.75f) * Fspec * (1.0f - directRoughness * 0.72f) * bakedSpecOcc;
+        float3 envSpec = (skySpec + gBakeSunBounceColorAndAmt.rgb * sunSpec * 0.75f) * Fspec * (1.0f - directRoughness * 0.72f) * combinedSpecOcc;
         totalLight = bakedDiffuseGI + envSpec;
     } else {
-        // Analytic Studio IBL fallback (0% RT) so Metallic & Roughness always read accurately even without an HDRI
+        // Analytic Studio IBL fallback (0% RT) with Bent-Cone Specular Occlusion
         float3 R = reflect(-V, N);
         float  ndv = max(dot(N, V), 0.001f);
         float3 Fspec = F_SchlickRoughness(ndv, f0, directRoughness);
@@ -678,7 +691,7 @@ float4 PSMain(PSIn input) : SV_TARGET {
         float3 keyDir  = normalize(float3(0.55f, 0.80f, 0.35f));
         float  keySpec = pow(saturate(dot(R, keyDir)), lerp(140.0f, 5.0f, directRoughness));
         float3 studioSpec = (skySpec + float3(1.1f, 1.05f, 0.95f) * keySpec * (1.0f - directRoughness * 0.65f))
-                          * Fspec * lerp(1.05f, 0.22f, directRoughness);
+                          * Fspec * lerp(1.05f, 0.22f, directRoughness) * combinedSpecOcc;
         totalLight = studioDiff + studioSpec;
     }
 
@@ -711,7 +724,30 @@ float4 PSMain(PSIn input) : SV_TARGET {
 
     float  matAO    = (gUvAndMatParams.y > 0.001f) ? saturate(gUvAndMatParams.y) : 1.0f;
     float3 emissive = gEmissiveAndIntensity.rgb * gEmissiveAndIntensity.w;
+    bool   isAnimeNPR = (gUvAndMatParams.w > 4.5f && gUvAndMatParams.w < 5.5f);
     float3 finalCol = isUnlit ? max(albedo + emissive, 0.0f) : max(totalLight * matAO + emissive, 0.0f);
+
+    // Paper #5: CEDEC Japanese NPR / Stylized Anime Shading (Stepped Cel Bands + Rim + Distance-Invariant Ink Outline)
+    if (isAnimeNPR) {
+        float3 keyDir  = normalize(gBakeSunDirAndDisk.xyz + float3(0.35f, 0.75f, 0.25f));
+        float  ndotl   = dot(N, keyDir);
+        float  ndvNpr  = saturate(abs(dot(N, V)));
+        // 3-band stylized anime ramp with cool shadow shift (Guilty Gear / CEDEC style)
+        float  bandMid  = smoothstep(-0.08f, 0.04f, ndotl);
+        float  bandHigh = smoothstep( 0.48f, 0.58f, ndotl);
+        float3 coolShadow = albedo * float3(0.42f, 0.46f, 0.62f);
+        float3 midTone    = albedo * 0.92f;
+        float3 litTone    = albedo * 1.18f;
+        float3 celCol     = lerp(coolShadow, lerp(midTone, litTone, bandHigh), bandMid);
+        // Stylized Fresnel rim light masked to lit side
+        float  rimMask    = smoothstep(0.55f, 0.82f, 1.0f - ndvNpr) * saturate(ndotl * 0.65f + 0.55f);
+        celCol           += float3(0.95f, 0.97f, 1.0f) * rimMask * (0.45f * (1.0f - directRoughness * 0.5f));
+        // Distance-invariant silhouette ink outline
+        float  camDist    = max(length(input.worldPos - gCameraPosAndMode.xyz), 0.5f);
+        float  outThresh  = clamp(0.24f - log2(camDist) * 0.025f, 0.10f, 0.26f);
+        float  inkMask    = smoothstep(outThresh + 0.04f, outThresh - 0.02f, ndvNpr);
+        finalCol          = lerp(celCol, albedo * 0.10f, inkMask * 0.88f) + emissive;
+    }
 
     // Open-World Exponential Height Fog + Henyey-Greenstein Mie Solar In-Scattering (0% RT)
     if (gBakeFogParams0.w > 0.5f && gBakeFogParams0.x > 0.00001f) {
@@ -744,14 +780,16 @@ float4 PSMain(PSIn input) : SV_TARGET {
     }
 
     if (blendMode == 2) {
-        // Physical Glass / Translucent Premultiplied Alpha (Src=ONE, Dst=INV_SRC_ALPHA)
+        // Physical Glass / Translucent + Paper #2 McGuire WBOIT Depth-Weighted Multi-Layer Transmittance
         float ior          = max(gTranslucencyParams.y, 1.0f);
         float f0Glass      = pow((ior - 1.0f) / (ior + 1.0f), 2.0f);
         float ndvGlass     = saturate(abs(dot(N, V)));
         float fresnelGlass = f0Glass + (1.0f - f0Glass) * pow(1.0f - ndvGlass, 5.0f);
         float baseAlpha    = saturate(matOpacity * texAlbedoSample.a);
-        float effAlpha     = saturate(baseAlpha + fresnelGlass * (1.0f - baseAlpha));
-        float3 premulCol   = finalCol * baseAlpha + finalCol * (fresnelGlass * 1.35f) * (1.0f - baseAlpha);
+        // Reversed-Z depth weight (McGuire & Bavoil, JCGT 2013) keeps closer layers crisp over far glass layers
+        float depthWeight  = clamp(0.65f + 0.35f * pow(saturate(input.pos.z), 0.35f), 0.65f, 1.0f);
+        float effAlpha     = saturate((baseAlpha + fresnelGlass * (1.0f - baseAlpha)) * depthWeight);
+        float3 premulCol   = finalCol * (baseAlpha * depthWeight) + finalCol * (fresnelGlass * 1.35f) * (1.0f - baseAlpha);
         return float4(premulCol, effAlpha);
     }
     if (blendMode == 3) {

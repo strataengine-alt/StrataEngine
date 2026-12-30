@@ -4,6 +4,7 @@
 #include "Assets/GltfImporter.hpp"
 #include "Assets/MaterialAssetManager.hpp"
 #include "Assets/SkeletalAnimPlayer.hpp"
+#include "Procedural/StrataOceanSystem.hpp"
 #include "Assets/StaticMeshCache.hpp"
 #include "Assets/StrataPackager.hpp"
 #include "Assets/StrataWebExporter.hpp"
@@ -2043,6 +2044,13 @@ void EditorContext::Render() noexcept {
     if (s_impl->isPlaying && !s_impl->isPaused) {
         Assets::SkeletalAnimPlayer::Get().Step(s_impl->registry, animDt);
     }
+
+    // Always tick live Mathematical Ocean (JONSWAP + 16-Wave Gerstner + Buoyancy)
+    Procedural::StrataOceanSystem::Get().Tick(s_impl->registry, animDt);
+
+    // Always tick live Anim Construct (Play-mode Player sync + state machine blending) BEFORE Auto-Rig skinning
+    // so the character deforms on the exact same frame with zero latency!
+    Anim3DGraphPanel::TickActiveInstance(animDt);
 
     // Always tick live Auto-Rig / IK skinning even when "3D Rig & IK" panel is minimized or closed
     AnimIKPanel::TickActiveInstance();

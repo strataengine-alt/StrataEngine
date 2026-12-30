@@ -1105,7 +1105,7 @@ public:
                         consts.uvAndMatParams[0] = DegToRad(mat->uvRotationDeg);
                         consts.uvAndMatParams[1] = std::clamp(mat->ambientOcclusion, 0.0f, 1.0f);
                         consts.uvAndMatParams[2] = std::clamp(mat->specular, 0.0f, 1.0f);
-                        consts.uvAndMatParams[3] = (mat->shadingModel == 1u) ? 1.0f : 0.0f;
+                        consts.uvAndMatParams[3] = (mat->shadingModel == 5u) ? 5.0f : ((mat->shadingModel == 1u) ? 1.0f : 0.0f);
                         consts.colorGrade0[0] = mat->colorHueShift;
                         consts.colorGrade0[1] = std::clamp(mat->colorSaturation, 0.0f, 3.0f);
                         consts.colorGrade0[2] = std::clamp(mat->colorBrightness, -1.0f, 1.0f);

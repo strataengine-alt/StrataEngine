@@ -40,3 +40,7 @@ Cache/
 *.obj
 *.dxil
 *.spv
+
+# Auto-downloaded VideoMocap models & Python cache
+Tools/VideoMocap/models/
+Tools/VideoMocap/__pycache__/

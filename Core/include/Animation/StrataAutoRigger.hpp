@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Animation/StrataProceduralRig.hpp"
 #include "Animation/StrataSkeleton.hpp"
 #include "Core/Types.hpp"
 #include <nlohmann/json.hpp>
@@ -661,6 +662,130 @@ public:
         }
     }
 
+    // Dual Quaternion Skinning (Kavan et al., I3D 2007) — eliminates candy-wrapper volume collapse at joints!
+    struct DualQuat {
+        f32 rx = 0.0f, ry = 0.0f, rz = 0.0f, rw = 1.0f; // Real (rotation) quaternion
+        f32 dx = 0.0f, dy = 0.0f, dz = 0.0f, dw = 0.0f; // Dual (translation) quaternion
+
+        static DualQuat FromMatrix(const Mat4& m) noexcept {
+            // Orthonormalize upper 3x3 to extract pure rotation quaternion
+            Vec3 c0(m.m[0], m.m[1], m.m[2]);
+            Vec3 c1(m.m[4], m.m[5], m.m[6]);
+            Vec3 c2(m.m[8], m.m[9], m.m[10]);
+            if (c0.Length() > 1e-6f) c0 = c0.Normalized(); else c0 = Vec3(1, 0, 0);
+            if (c1.Length() > 1e-6f) c1 = c1.Normalized(); else c1 = Vec3(0, 1, 0);
+            if (c2.Length() > 1e-6f) c2 = c2.Normalized(); else c2 = Vec3(0, 0, 1);
+
+            const f32 m00 = c0.x, m01 = c1.x, m02 = c2.x;
+            const f32 m10 = c0.y, m11 = c1.y, m12 = c2.y;
+            const f32 m20 = c0.z, m21 = c1.z, m22 = c2.z;
+            const f32 tr = m00 + m11 + m22;
+            DualQuat dq{};
+            if (tr > 0.0f) {
+                const f32 s = std::sqrt(tr + 1.0f) * 2.0f;
+                dq.rw = 0.25f * s; dq.rx = (m21 - m12) / s; dq.ry = (m02 - m20) / s; dq.rz = (m10 - m01) / s;
+            } else if (m00 > m11 && m00 > m22) {
+                const f32 s = std::sqrt(1.0f + m00 - m11 - m22) * 2.0f;
+                dq.rw = (m21 - m12) / s; dq.rx = 0.25f * s; dq.ry = (m01 + m10) / s; dq.rz = (m02 + m20) / s;
+            } else if (m11 > m22) {
+                const f32 s = std::sqrt(1.0f + m11 - m00 - m22) * 2.0f;
+                dq.rw = (m02 - m20) / s; dq.rx = (m01 + m10) / s; dq.ry = 0.25f * s; dq.rz = (m12 + m21) / s;
+            } else {
+                const f32 s = std::sqrt(1.0f + m22 - m00 - m11) * 2.0f;
+                dq.rw = (m10 - m01) / s; dq.rx = (m02 + m20) / s; dq.ry = (m12 + m21) / s; dq.rz = 0.25f * s;
+            }
+            const f32 len = std::sqrt(dq.rx * dq.rx + dq.ry * dq.ry + dq.rz * dq.rz + dq.rw * dq.rw);
+            if (len > 1e-6f) { const f32 inv = 1.0f / len; dq.rx *= inv; dq.ry *= inv; dq.rz *= inv; dq.rw *= inv; }
+
+            // Dual part: qd = 0.5 * (t_quat * qr)
+            const f32 tx = m.m[12], ty = m.m[13], tz = m.m[14];
+            dq.dx =  0.5f * ( tx * dq.rw + ty * dq.rz - tz * dq.ry);
+            dq.dy =  0.5f * (-tx * dq.rz + ty * dq.rw + tz * dq.rx);
+            dq.dz =  0.5f * ( tx * dq.ry - ty * dq.rx + tz * dq.rw);
+            dq.dw = -0.5f * ( tx * dq.rx + ty * dq.ry + tz * dq.rz);
+            return dq;
+        }
+
+        Vec3 TransformPoint(const Vec3& p) const noexcept {
+            const f32 len = std::sqrt(rx * rx + ry * ry + rz * rz + rw * rw);
+            if (len < 1e-6f) return p;
+            const f32 inv = 1.0f / len;
+            const f32 qx = rx * inv, qy = ry * inv, qz = rz * inv, qw = rw * inv;
+            const f32 ex = dx * inv, ey = dy * inv, ez = dz * inv, ew = dw * inv;
+
+            // Rotate p by qr: p' = p + 2 * cross(qr.xyz, cross(qr.xyz, p) + qr.w * p)
+            const Vec3 rv(qx, qy, qz);
+            const Vec3 t1 = rv.Cross(p) + p * qw;
+            const Vec3 rotP = p + rv.Cross(t1) * 2.0f;
+
+            // Extract translation t = 2 * (qd * conj(qr))
+            const Vec3 dv(ex, ey, ez);
+            const Vec3 trans = (dv * qw - rv * ew + rv.Cross(dv)) * 2.0f;
+            return rotP + trans;
+        }
+    };
+
+    static void EvaluateDualQuaternionSkinning(
+        const std::vector<Vec3>& bindVertsWS,
+        const std::vector<SkinVertexWeights>& weights,
+        const std::vector<Mat4>& boneDeltas,
+        std::vector<Vec3>& outDeformedWS) noexcept
+    {
+        const size_t n = bindVertsWS.size();
+        outDeformedWS.resize(n);
+        if (weights.size() != n || boneDeltas.empty()) {
+            outDeformedWS = bindVertsWS;
+            return;
+        }
+        const size_t bCount = boneDeltas.size();
+        std::vector<DualQuat> boneDQs(bCount);
+        std::vector<f32>      boneScale(bCount, 1.0f);
+        for (size_t b = 0; b < bCount; ++b) {
+            boneDQs[b] = DualQuat::FromMatrix(boneDeltas[b]);
+            const f32 sx = Vec3(boneDeltas[b].m[0], boneDeltas[b].m[1], boneDeltas[b].m[2]).Length();
+            const f32 sy = Vec3(boneDeltas[b].m[4], boneDeltas[b].m[5], boneDeltas[b].m[6]).Length();
+            const f32 sz = Vec3(boneDeltas[b].m[8], boneDeltas[b].m[9], boneDeltas[b].m[10]).Length();
+            boneScale[b] = (sx + sy + sz) / 3.0f;
+        }
+
+        for (size_t i = 0; i < n; ++i) {
+            const Vec3& p = bindVertsWS[i];
+            const auto& vw = weights[i];
+            const size_t b0 = std::min(static_cast<size_t>(vw.boneIndices[0]), bCount - 1u);
+            const DualQuat& ref = boneDQs[b0];
+
+            DualQuat acc{ 0, 0, 0, 0, 0, 0, 0, 0 };
+            bool hasNonUnitScale = false;
+            for (int k = 0; k < 4; ++k) {
+                f32 w = vw.boneWeights[k];
+                if (w <= 1e-5f) continue;
+                const size_t bIdx = std::min(static_cast<size_t>(vw.boneIndices[k]), bCount - 1u);
+                if (std::abs(boneScale[bIdx] - 1.0f) > 0.02f) hasNonUnitScale = true;
+                const DualQuat& dq = boneDQs[bIdx];
+                // Antipodality fix: ensure shortest-path hemisphere blending!
+                const f32 dot = ref.rx * dq.rx + ref.ry * dq.ry + ref.rz * dq.rz + ref.rw * dq.rw;
+                if (dot < 0.0f) w = -w;
+                acc.rx += w * dq.rx; acc.ry += w * dq.ry; acc.rz += w * dq.rz; acc.rw += w * dq.rw;
+                acc.dx += w * dq.dx; acc.dy += w * dq.dy; acc.dz += w * dq.dz; acc.dw += w * dq.dw;
+            }
+            if (hasNonUnitScale) {
+                // Blend cleanly with LBS when user actively scales a bone with 'R'
+                Vec3 lbs = Vec3::Zero();
+                for (int k = 0; k < 4; ++k) {
+                    const f32 w = vw.boneWeights[k];
+                    if (w <= 1e-5f) continue;
+                    const Mat4& m = boneDeltas[std::min(static_cast<size_t>(vw.boneIndices[k]), bCount - 1u)];
+                    lbs.x += w * (m.m[0] * p.x + m.m[4] * p.y + m.m[8]  * p.z + m.m[12]);
+                    lbs.y += w * (m.m[1] * p.x + m.m[5] * p.y + m.m[9]  * p.z + m.m[13]);
+                    lbs.z += w * (m.m[2] * p.x + m.m[6] * p.y + m.m[10] * p.z + m.m[14]);
+                }
+                outDeformedWS[i] = lbs;
+            } else {
+                outDeformedWS[i] = acc.TransformPoint(p);
+            }
+        }
+    }
+
     static void EvaluateLinearBlendSkinning(
         const std::vector<Vec3>& bindVertsWS,
         const std::vector<SkinVertexWeights>& weights,
@@ -848,6 +973,9 @@ struct AutoRigLivePreviewState {
     bool                           showSkeleton     = true;
     bool                           showHeatmap      = true;
     bool                           showControlRings = true;
+    bool                           useDualQuatSkinning = true; // Paper #1: Dual Quaternion Skinning (Kavan et al., I3D 2007)
+    ProceduralRigSettings          procRigSettings;            // Sprint 3: Real-Time Foot-Locking IK + Spring-Damper Inertia
+    ProceduralRigRuntimeState      procRigState;
     int                            inspectBoneIndex = 0;
     StrataAutoRigger::TestPose     testPose         = StrataAutoRigger::TestPose::BindPose;
     f32                            poseTimeSec      = 0.0f;
@@ -862,6 +990,8 @@ struct AutoRigLivePreviewState {
 
     SkeletonAsset                  skeleton;
     std::vector<Vec3>              bindVerticesWS;
+    std::vector<Vec2>              bindUVs;
+    std::vector<u32>               bindIndices;
     std::vector<Vec3>              deformedVerticesWS;
     std::vector<SkinVertexWeights> vertexWeights;
     std::vector<Vec3>              posedBonePositionsWS;
