@@ -128,6 +128,14 @@ public:
         return RebuildForCurrentAntiAliasing(true);
     }
 
+    static bool& ForceShaderReloadFlag() noexcept {
+        static bool s_forceReload = false;
+        return s_forceReload;
+    }
+    static void RequestForceShaderReload() noexcept {
+        ForceShaderReloadFlag() = true;
+    }
+
     void Shutdown() noexcept {
         if (!initialized_) return;
         auto& gpu = RHI::GpuDevice::Get();
@@ -1593,8 +1601,10 @@ private:
     }
 
     void PollShaderHotReload() noexcept {
+        const bool forced = ForceShaderReloadFlag();
+        ForceShaderReloadFlag() = false;
         std::vector<std::string> changed;
-        if (!shaderHotReloader_.PollChangedFiles(changed) || changed.empty()) return;
+        if (!forced && (!shaderHotReloader_.PollChangedFiles(changed) || changed.empty())) return;
 
         auto& compiler = RHI::ShaderCompiler::Get();
         auto& gpu      = RHI::GpuDevice::Get();

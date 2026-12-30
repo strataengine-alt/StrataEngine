@@ -456,7 +456,7 @@ struct S2DAnimAnimComponent {
 
 struct SkeletalAnimationComponent {
     bool        enabled      = true;
-    std::string animFilePath;  // .fbx containing skeletal animation (defaults to mesh sourcePath)
+    std::string animFilePath;  // .fbx/.glb/.bvh containing skeletal animation (defaults to mesh sourcePath)
     std::string animGraphPath; // Optional .sanim3d.json State Machine (3D Anim Studio)
     i32         clipIndex    = 0;
     f32         playbackRate = 1.0f;
@@ -465,6 +465,18 @@ struct SkeletalAnimationComponent {
     f32         currentTime  = 0.0f;
     u32         activeStateId  = 1u;
     f32         stateTimeRatio = 0.0f;
+};
+
+// Native StrataEngine Animation Blueprint equivalent attached to any 3D character entity
+struct AnimConstructComponent {
+    bool        enabled             = true;
+    std::string constructPath;      // .sanimconstruct.json State Machine
+    std::string directClipPath;     // Direct .sanim.json (imported from .glb/.gltf/.fbx/.bvh/.mp4)
+    bool        playInEditor        = true;
+    bool        syncWithPlayer      = true;
+    bool        enableFootLockIK    = false;
+    bool        enableSpringInertia = false;
+    f32         playRate            = 1.0f;
 };
 
 } // namespace StrataEngine

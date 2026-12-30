@@ -219,10 +219,11 @@ inline entt::entity BuildProceduralTerrainEntity(entt::registry& reg, const Terr
     return entity;
 }
 
-inline u32 ScatterPCGBiome(entt::registry& reg, const TerrainConfig& terrainCfg, const PCGConfig& pcgCfg) {
+inline u32 ScatterPCGBiome(entt::registry& reg, const TerrainConfig& terrainCfg, const PCGConfig& pcgCfg, bool respectWaterLevel = false, f32 waterLevelY = 0.0f) {
     const f32 halfSize = terrainCfg.worldSize * 0.46f;
     const f32 minCosSlope = std::cos(DegToRad(Clamp(pcgCfg.maxSlopeDeg, 1.0f, 89.0f)));
     const f32 minSpacingSq = pcgCfg.minSpacing * pcgCfg.minSpacing;
+    const f32 effMinAlt = respectWaterLevel ? std::max(pcgCfg.minAltitude, waterLevelY + 0.35f) : pcgCfg.minAltitude;
 
     std::vector<Vec3> acceptedPoints;
     acceptedPoints.reserve(pcgCfg.candidateSamples);
@@ -240,7 +241,7 @@ inline u32 ScatterPCGBiome(entt::registry& reg, const TerrainConfig& terrainCfg,
         f32 wy = SampleTerrainHeight(wx, wz, terrainCfg);
         Vec3 n = SampleTerrainNormal(wx, wz, terrainCfg);
 
-        if (wy < pcgCfg.minAltitude || wy > pcgCfg.maxAltitude) continue;
+        if (wy < effMinAlt || wy > pcgCfg.maxAltitude) continue;
         if (n.y < minCosSlope) continue;
 
         bool tooClose = false;

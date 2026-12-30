@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "Animation/ProceduralIKSolver.hpp"
+#include "Animation/StrataAnimConstruct.hpp"
 #include "Animation/StrataAnimGraphSIMD.hpp"
 #include "Animation/StrataAutoRigger.hpp"
 #include "Animation/StrataRigGraph.hpp"
@@ -38,6 +39,7 @@ public:
 
     static void TickActiveInstance() noexcept {
         if (auto* inst = ActiveInstance()) {
+            inst->ProcessPendingAnimConstructBind();
             inst->UpdateActiveRig();
             inst->UpdateHumanoidRig();
             inst->UpdateAutoRigLivePreview();
@@ -1619,6 +1621,84 @@ private:
             }
         }
         autoRigOrigVertexBuf_ = {};
+    }
+
+    void ProcessPendingAnimConstructBind() noexcept {
+        auto& bridge = Animation::AnimConstructLiveBridge::Get();
+        if (!bridge.pendingAutoBindRig) return;
+        bridge.pendingAutoBindRig = false;
+
+        auto* reg = EditorContext::GetRegistry();
+        entt::entity target = bridge.pendingBindRigEntity;
+        if (!reg || target == entt::null || !reg->valid(target)) return;
+
+        // If user selected a Group parent (e.g. [G] crush_dummy_UE4_skinned), find its first MeshComponent child
+        if (!reg->all_of<MeshComponent>(target)) {
+            for (auto [e, pc] : reg->view<ParentComponent>().each()) {
+                if (pc.parent == target && reg->all_of<MeshComponent>(e)) {
+                    target = e;
+                    break;
+                }
+            }
+        }
+        if (!reg->all_of<MeshComponent>(target)) return;
+
+        // Already bound and active on this target!
+        if (autoRigTargetEntity_ == target && !autoRigBoneEntities_.empty() &&
+            Animation::AutoRigLivePreviewState::Get().active) {
+            return;
+        }
+
+        // 1. Check if a saved .schar.json already exists for this entity name
+        std::string entName;
+        if (const auto* t = reg->try_get<TagComponent>(target)) entName = t->name;
+        const std::filesystem::path charDir = Core::PathResolver::GetContentDir() / "Characters";
+        std::error_code ec;
+        if (!entName.empty() && std::filesystem::exists(charDir, ec)) {
+            for (const auto& entry : std::filesystem::directory_iterator(charDir, ec)) {
+                const std::string fn = entry.path().filename().string();
+                if (fn.find(entName) != std::string::npos && fn.size() >= 11 &&
+                    fn.compare(fn.size() - 11, 11, ".schar.json") == 0) {
+                    LoadRiggedCharacterAsset(entry.path().generic_string());
+                    if (!autoRigBoneEntities_.empty()) {
+                        auto& prev = Animation::AutoRigLivePreviewState::Get();
+                        prev.showSkeleton     = false;
+                        prev.showHeatmap      = false;
+                        prev.showControlRings = false;
+                        ConsolePanel::LogInfo("[AnimConstruct] Auto-loaded saved Rigged Character: " + fn);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // 2. Otherwise auto-rig + bind this mesh seamlessly in ~50 ms so the animation plays immediately!
+        autoRigTargetEntity_ = target;
+        RefreshAutoRigMeshCache(reg, target, true);
+        std::vector<Vec3> verts;
+        std::vector<Vec2> uvs;
+        std::vector<u32>  inds;
+        ExtractEntityMeshCpuData(reg, target, verts, uvs, inds);
+        if (verts.empty()) return;
+
+        auto res = Animation::StrataAutoRigger::AutoRigMesh(verts, inds, autoRigLandmarks_, autoRigSettings_, entName.empty() ? "AutoRig_Character" : entName);
+        if (!res.success) return;
+
+        auto& prev = Animation::AutoRigLivePreviewState::Get();
+        prev.active               = true;
+        prev.skeleton             = res.skeleton;
+        prev.bindVerticesWS       = verts;
+        prev.deformedVerticesWS   = verts;
+        prev.vertexWeights        = res.vertexWeights;
+        prev.posedBonePositionsWS = res.skeleton.ComputeWorldPositions(Vec3::Zero());
+        prev.testPose             = Animation::StrataAutoRigger::TestPose::BindPose;
+        prev.showSkeleton         = false;
+        prev.showHeatmap          = false;
+        prev.showControlRings     = false;
+        InitLiveSkinningGpuBuffers(verts, inds);
+        SpawnAutoRigControlBones();
+        ConsolePanel::LogInfo("[AnimConstruct] Auto-rigged & bound '" + entName + "' (" +
+            std::to_string(res.skeleton.bones.size()) + " bones) for live animation playback!");
     }
 
     void UpdateAutoRigLivePreview() noexcept {

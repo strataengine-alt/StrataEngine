@@ -87,6 +87,23 @@ public:
     const std::string& GetActivePanelId() const noexcept { return activePanelId_; }
     const std::string& GetMaximizedPanelId() const noexcept { return maximizedPanelId_; }
     bool HasMaximizedPanel() const noexcept { return !maximizedPanelId_.empty(); }
+    const std::vector<Entry>& Entries() const noexcept { return entries_; }
+
+    bool IsPanelOpen(const std::string& id) const noexcept {
+        for (const auto& e : entries_) {
+            if (e.state.id == id) return e.state.visible && !e.state.minimized;
+        }
+        return false;
+    }
+
+    void ApplyCleanLevelEditorLayout() noexcept {
+        maximizedPanelId_.clear();
+        for (auto& e : entries_) {
+            const bool keepOpen = e.isCore || (e.state.id == "Sky & Streaming");
+            e.state.visible   = keepOpen;
+            e.state.minimized = false;
+        }
+    }
 
     void ToggleMaximize(const std::string& id) noexcept {
         if (id.empty()) return;
@@ -179,6 +196,9 @@ public:
     }
 
     void RenderWindowMenuItems() noexcept {
+        if (ImGui::MenuItem("Clean Level Editor Layout (Focus Viewport)")) {
+            ApplyCleanLevelEditorLayout();
+        }
         if (ImGui::MenuItem("Show All Panels & Restore Layout")) {
             RestoreAll();
         }

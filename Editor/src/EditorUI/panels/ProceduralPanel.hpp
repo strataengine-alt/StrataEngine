@@ -82,9 +82,12 @@ public:
             if (auto* reg = EditorContext::GetRegistry()) {
                 EditorContext::PushUndoSnapshot();
                 ClearByTag(*reg, "PCG");
-                u32 count = Procedural::ScatterPCGBiome(*reg, terrainCfg_, pcgCfg_);
+                const auto& ocean = Procedural::StrataOceanSystem::Get();
+                const bool hasOcean = (ocean.oceanEntity != entt::null && reg->valid(ocean.oceanEntity));
+                u32 count = Procedural::ScatterPCGBiome(*reg, terrainCfg_, pcgCfg_, hasOcean, ocean.config.waterLevelY);
                 lastSpawnedCount_ = count;
-                ConsolePanel::LogInfo("[PCG] Bioma generado: " + std::to_string(count) + " instancias (Poisson Pruning).");
+                ConsolePanel::LogInfo("[PCG] Bioma generado: " + std::to_string(count) + " instancias (Poisson Pruning" +
+                                      (hasOcean ? " + Ocean Shoreline Aware)." : ")."));
             }
         }
         ImGui::SameLine();

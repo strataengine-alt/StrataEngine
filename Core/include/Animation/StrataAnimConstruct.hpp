@@ -312,6 +312,100 @@ public:
         }
     }
 
+    // Pure Runtime Evaluation: advances state machine + cross-fade and writes directly into local bone arrays
+    // (Zero RigCtrl_* entity spam, supports unlimited simultaneous characters in Editor AND Standalone Runtime!)
+    bool EvaluateToLocalBoneArrays(
+        const AnimConstructAsset& asset,
+        const SkeletonAsset& skel,
+        f32 dt,
+        std::vector<Vec3>& ioLocalPos,
+        std::vector<Vec3>& ioLocalRot,
+        std::vector<Vec3>& ioLocalScl)
+    {
+        const auto* currState = asset.FindState(activeStateId);
+        if (!currState && !asset.states.empty()) {
+            activeStateId = asset.entryStateId;
+            currState = asset.FindState(activeStateId);
+            if (!currState) {
+                activeStateId = asset.states[0].id;
+                currState = &asset.states[0];
+            }
+        }
+        if (!currState) return false;
+
+        for (const auto& tr : asset.transitions) {
+            if (tr.fromStateId != activeStateId) continue;
+            if (EvaluateCondition(asset.parameters, tr)) {
+                if (asset.FindState(tr.toStateId)) {
+                    prevStateId     = activeStateId;
+                    prevTimeSec     = activeTimeSec;
+                    activeStateId   = tr.toStateId;
+                    activeTimeSec   = 0.0f;
+                    blendElapsedSec = 0.0f;
+                    blendTotalSec   = std::max(0.01f, tr.blendDurationSec);
+                    lastTransId     = tr.id;
+                    currState       = asset.FindState(activeStateId);
+                    break;
+                }
+            }
+        }
+
+        const StrataAnimClip* currClip = GetClipForState(*currState);
+        const f32 currDur = (currClip && currClip->duration > 0.01f) ? currClip->duration : 1.0f;
+        activeTimeSec += dt * std::max(0.05f, currState->playRate);
+        if (currState->loop) {
+            activeTimeSec = std::fmod(activeTimeSec, currDur);
+            if (activeTimeSec < 0.0f) activeTimeSec += currDur;
+        } else {
+            activeTimeSec = std::min(activeTimeSec, currDur);
+        }
+
+        const StrataAnimClip* prevClip = nullptr;
+        if (prevStateId != 0) {
+            blendElapsedSec += dt;
+            if (blendElapsedSec >= blendTotalSec) {
+                prevStateId = 0;
+            } else if (const auto* ps = asset.FindState(prevStateId)) {
+                prevClip = GetClipForState(*ps);
+                const f32 prevDur = (prevClip && prevClip->duration > 0.01f) ? prevClip->duration : 1.0f;
+                prevTimeSec += dt * std::max(0.05f, ps->playRate);
+                if (ps->loop) prevTimeSec = std::fmod(prevTimeSec, prevDur);
+                else prevTimeSec = std::min(prevTimeSec, prevDur);
+            }
+        }
+
+        if (!currClip) return false;
+
+        const size_t n = skel.bones.size();
+        const f32 alpha = GetCrossFadeAlpha();
+        for (size_t i = 0; i < n; ++i) {
+            const auto& b = skel.bones[i];
+            const AnimTrack* trCurr = currClip->FindTrackByBone(b.name);
+            if (!trCurr) continue;
+
+            Vec3 posB = ioLocalPos[i], rotB = ioLocalRot[i], sclB = ioLocalScl[i];
+            trCurr->EvaluateTransform(activeTimeSec, posB, rotB, sclB);
+
+            Vec3 finalPos = posB, finalRot = rotB, finalScl = sclB;
+            if (prevClip && alpha < 0.999f) {
+                if (const AnimTrack* trPrev = prevClip->FindTrackByBone(b.name)) {
+                    Vec3 posA = posB, rotA = rotB, sclA = sclB;
+                    trPrev->EvaluateTransform(prevTimeSec, posA, rotA, sclA);
+                    finalPos = posA + (posB - posA) * alpha;
+                    finalScl = sclA + (sclB - sclA) * alpha;
+                    finalRot = Vec3(
+                        rotA.x + WrapAnglePi(rotB.x - rotA.x) * alpha,
+                        rotA.y + WrapAnglePi(rotB.y - rotA.y) * alpha,
+                        rotA.z + WrapAnglePi(rotB.z - rotA.z) * alpha);
+                }
+            }
+            ioLocalPos[i] = finalPos;
+            ioLocalRot[i] = finalRot;
+            ioLocalScl[i] = finalScl;
+        }
+        return true;
+    }
+
     // Advance state machine, evaluate clips with smooth cross-fade, and drive RigCtrl_* bones in Viewport!
     void StepAndApply(const AnimConstructAsset& asset, entt::registry* reg, f32 dt, bool driveViewportRig) {
         const auto* currState = asset.FindState(activeStateId);
@@ -408,6 +502,43 @@ public:
                 }
             }
         }
+    }
+};
+
+// Shared bridge so InspectorPanel can connect any character entity to Anim Construct & Auto-Rig live playback
+struct AnimConstructLiveBridge {
+    static AnimConstructLiveBridge& Get() noexcept {
+        static AnimConstructLiveBridge s_inst;
+        return s_inst;
+    }
+
+    entt::entity boundEntity = entt::null;
+    std::string  pendingLoadConstructPath;
+    std::string  pendingDirectClipPath;
+    entt::entity pendingBindRigEntity = entt::null;
+    bool         pendingAutoBindRig   = false;
+    bool         focusAnimStudioRequested = false;
+    std::string  activeConstructName  = "Humanoid_AnimConstruct";
+    std::string  activeStateName      = "Idle";
+
+    void RequestLoadConstruct(entt::entity e, const std::string& path) {
+        boundEntity              = e;
+        pendingLoadConstructPath = path;
+        pendingBindRigEntity     = e;
+        pendingAutoBindRig       = true;
+    }
+
+    void RequestPlayDirectClip(entt::entity e, const std::string& clipPath) {
+        boundEntity           = e;
+        pendingDirectClipPath = clipPath;
+        pendingBindRigEntity  = e;
+        pendingAutoBindRig    = true;
+    }
+
+    void RequestAutoBindCharacter(entt::entity e) {
+        boundEntity          = e;
+        pendingBindRigEntity = e;
+        pendingAutoBindRig   = true;
     }
 };
 

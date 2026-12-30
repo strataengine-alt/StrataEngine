@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/AssetRegistry.hpp"
 #include "Core/ECS.hpp"
 #include "Core/Types.hpp"
 
@@ -68,6 +69,48 @@ public:
         return true;
     }
 
+    // Phase 5: Save a lightweight Material Instance (.smatinst.json) inheriting from a Master .smat.json
+    // Instant 0ms parameter overrides with persistent GUID parent resolution!
+    static bool SaveMaterialInstanceToFile(
+        const MaterialComponent& mat,
+        const std::string& parentMasterPath,
+        const std::string& outInstancePath)
+    {
+        if (outInstancePath.empty()) return false;
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        fs::path p(outInstancePath);
+        if (p.has_parent_path()) fs::create_directories(p.parent_path(), ec);
+
+        nlohmann::json j = {
+            {"format",             "StrataMaterialInstance"},
+            {"version",            1},
+            {"name",               p.stem().string()},
+            {"parentMaterialPath", parentMasterPath},
+            {"parentMaterialGuid", AssetRegistry::Get().GetOrRegisterGuid(parentMasterPath)},
+            {"overrides", {
+                {"albedo",                   { mat.albedo.x, mat.albedo.y, mat.albedo.z }},
+                {"metallic",                 mat.metallic},
+                {"roughness",                mat.roughness},
+                {"emissive",                 { mat.emissive.x, mat.emissive.y, mat.emissive.z }},
+                {"emissiveIntensity",        mat.emissiveIntensity},
+                {"opacity",                  mat.opacity},
+                {"ior",                      mat.ior},
+                {"blendMode",                mat.blendMode},
+                {"shadingModel",             mat.shadingModel},
+                {"twoSided",                 mat.twoSided},
+                {"albedoMapPath",            mat.albedoMapPath},
+                {"normalMapPath",            mat.normalMapPath},
+                {"metallicRoughnessMapPath", mat.metallicRoughnessMapPath},
+                {"uvTiling",                 { mat.uvTiling.x, mat.uvTiling.y }}
+            }}
+        };
+        std::ofstream out(outInstancePath);
+        if (!out.is_open()) return false;
+        out << j.dump(2);
+        return true;
+    }
+
     static bool LoadMaterialFromFile(const std::string& path, MaterialComponent& outMat) {
         if (path.empty()) return false;
         std::ifstream in(path);
@@ -76,6 +119,38 @@ public:
         try {
             nlohmann::json j;
             in >> j;
+
+            // Phase 5: If this is a Material Instance (.smatinst.json), load parent Master first then apply overrides!
+            if (j.value("format", "") == "StrataMaterialInstance") {
+                const std::string parentPath = AssetRegistry::Get().ResolvePath(
+                    j.value("parentMaterialGuid", ""),
+                    j.value("parentMaterialPath", ""));
+                if (!parentPath.empty() && parentPath != path) {
+                    LoadMaterialFromFile(parentPath, outMat);
+                }
+                if (j.contains("overrides") && j["overrides"].is_object()) {
+                    const auto& ov = j["overrides"];
+                    if (ov.contains("albedo") && ov["albedo"].is_array() && ov["albedo"].size() == 3)
+                        outMat.albedo = Vec3(ov["albedo"][0], ov["albedo"][1], ov["albedo"][2]);
+                    if (ov.contains("metallic"))          outMat.metallic          = ov["metallic"].get<f32>();
+                    if (ov.contains("roughness"))         outMat.roughness         = ov["roughness"].get<f32>();
+                    if (ov.contains("emissive") && ov["emissive"].is_array() && ov["emissive"].size() == 3)
+                        outMat.emissive = Vec3(ov["emissive"][0], ov["emissive"][1], ov["emissive"][2]);
+                    if (ov.contains("emissiveIntensity")) outMat.emissiveIntensity = ov["emissiveIntensity"].get<f32>();
+                    if (ov.contains("opacity"))           outMat.opacity           = ov["opacity"].get<f32>();
+                    if (ov.contains("ior"))               outMat.ior               = ov["ior"].get<f32>();
+                    if (ov.contains("blendMode"))         outMat.blendMode         = ov["blendMode"].get<u32>();
+                    if (ov.contains("shadingModel"))      outMat.shadingModel      = ov["shadingModel"].get<u32>();
+                    if (ov.contains("twoSided"))          outMat.twoSided          = ov["twoSided"].get<bool>();
+                    if (ov.contains("albedoMapPath"))     outMat.albedoMapPath     = ov["albedoMapPath"].get<std::string>();
+                    if (ov.contains("normalMapPath"))     outMat.normalMapPath     = ov["normalMapPath"].get<std::string>();
+                    if (ov.contains("metallicRoughnessMapPath")) outMat.metallicRoughnessMapPath = ov["metallicRoughnessMapPath"].get<std::string>();
+                    if (ov.contains("uvTiling") && ov["uvTiling"].is_array() && ov["uvTiling"].size() == 2)
+                        outMat.uvTiling = Vec2(ov["uvTiling"][0], ov["uvTiling"][1]);
+                }
+                outMat.materialAssetPath = path;
+                return true;
+            }
 
             if (j.contains("albedo") && j["albedo"].is_array() && j["albedo"].size() == 3) {
                 outMat.albedo = Vec3(j["albedo"][0], j["albedo"][1], j["albedo"][2]);

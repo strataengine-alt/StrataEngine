@@ -1,11 +1,17 @@
 #include "EditorUI/panels/InspectorPanel.hpp"
+#include "Animation/StrataAnimConstruct.hpp"
+#include "Animation/StrataAutoRigger.hpp"
+#include "Assets/AssetRegistry.hpp"
 #include "Assets/MaterialAssetManager.hpp"
+#include "Assets/StrataRetargeter.hpp"
 #include "Core/ConstructAsset.hpp"
 #include "Core/ECS.hpp"
 #include "Core/Input.hpp"
+#include "Core/PathResolver.hpp"
 #include "Core/S2DAnimAsset.hpp"
 #include "Core/SpriteAsset.hpp"
 #include "Editor/EditorContext.hpp"
+#include "Gameplay/AnimationRuntimeSystem.hpp"
 #include "Gameplay/EnemyAISystem.hpp"
 #include "Gameplay/S2DAnimRuntime.hpp"
 #include "EditorUI/core/EditableWidgets.hpp"
@@ -506,6 +512,20 @@ void InspectorPanel::Render() noexcept {
                     if (!chosen.empty()) {
                         mat->materialAssetPath = chosen;
                         Assets::MaterialAssetManager::SaveMaterialToFile(*mat, chosen);
+                        Assets::AssetRegistry::Get().Refresh();
+                    }
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Save Instance")) {
+                    std::filesystem::path dir = Core::PathResolver::GetContentDir() / "Materials";
+                    std::error_code ec;
+                    std::filesystem::create_directories(dir, ec);
+                    const std::string base = tag.name.empty() ? "Mat" : tag.name;
+                    const std::string instPath = (dir / (base + "_Inst.smatinst.json")).generic_string();
+                    if (Assets::MaterialAssetManager::SaveMaterialInstanceToFile(*mat, mat->materialAssetPath, instPath)) {
+                        mat->materialAssetPath = instPath;
+                        Assets::AssetRegistry::Get().Refresh();
+                        ConsolePanel::LogInfo("[MaterialInstance] Saved: " + instPath);
                     }
                 }
                 if (!mat->materialAssetPath.empty()) {
@@ -996,6 +1016,150 @@ void InspectorPanel::Render() noexcept {
             }
         }
 
+        // Anim Construct Component (StrataEngine Animation Blueprint equivalent — GLB / FBX / BVH / .sanimconstruct.json)
+        if (auto* ac = reg->try_get<AnimConstructComponent>(entity)) {
+            if (ImGui::CollapsingHeader("Anim Construct (3D Animation)", ImGuiTreeNodeFlags_DefaultOpen)) {
+                auto& bridge = Animation::AnimConstructLiveBridge::Get();
+                auto& ar     = Animation::AutoRigLivePreviewState::Get();
+
+                ImGui::Checkbox("Enabled##AnimConstruct", &ac->enabled);
+                ImGui::SameLine();
+                ImGui::Checkbox("Play in Editor##AnimConstruct", &ac->playInEditor);
+                ImGui::Checkbox("Sync Player (WASD / Gamepad)##AnimConstruct", &ac->syncWithPlayer);
+
+                if (ImGui::Checkbox("Foot-Lock IK##AnimConstruct", &ac->enableFootLockIK)) {
+                    ar.procRigSettings.enableFootLockIK = ac->enableFootLockIK;
+                }
+                ImGui::SameLine();
+                if (ImGui::Checkbox("Spring Inertia##AnimConstruct", &ac->enableSpringInertia)) {
+                    ar.procRigSettings.enableSpringInertia = ac->enableSpringInertia;
+                }
+                StrataUI::SliderFloat("Play Rate##AnimConstruct", &ac->playRate, 0.1f, 3.0f);
+
+                const std::string acDisp = ac->constructPath.empty()
+                    ? ("(Active: " + bridge.activeConstructName + ")")
+                    : std::filesystem::path(ac->constructPath).filename().string();
+                ImGui::Text("Construct: %s", acDisp.c_str());
+                if (ImGui::SmallButton("Browse .sanimconstruct...##AC")) {
+                    char fb[MAX_PATH] = {};
+                    OPENFILENAMEA ofn{};
+                    ofn.lStructSize = sizeof(OPENFILENAMEA);
+                    ofn.lpstrFilter = "Strata Anim Construct (*.sanimconstruct.json)\0*.sanimconstruct.json\0All Files (*.*)\0*.*\0";
+                    ofn.lpstrFile   = fb;
+                    ofn.nMaxFile    = MAX_PATH;
+                    ofn.lpstrTitle  = "Select Anim Construct (.sanimconstruct.json)";
+                    ofn.Flags       = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+                    if (GetOpenFileNameA(&ofn)) {
+                        EditorContext::PushUndoSnapshot();
+                        ac->constructPath = fb;
+                        Gameplay::AnimationRuntimeSystem::Get().InvalidateEntity(entity);
+                        ConsolePanel::LogInfo("[AnimConstruct] Connected to '" + tag.name + "': " + std::filesystem::path(fb).filename().string());
+                    }
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Bind Active Construct##AC")) {
+                    bridge.RequestAutoBindCharacter(entity);
+                    ConsolePanel::LogInfo("[AnimConstruct] Bound active Anim Construct to '" + tag.name + "'.");
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Open in 3D Anim Studio##AC")) {
+                    bridge.focusAnimStudioRequested = true;
+                }
+
+                const std::string clipDisp = ac->directClipPath.empty()
+                    ? "<None>"
+                    : std::filesystem::path(ac->directClipPath).filename().string();
+                ImGui::Text("Direct Clip: %s", clipDisp.c_str());
+
+                auto assignOrImportAnimFile = [&](const std::string& chosenPath) {
+                    std::string low = chosenPath;
+                    for (char& c : low) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                    if (low.size() >= 11 && low.compare(low.size() - 11, 11, ".sanim.json") == 0) {
+                        ac->directClipPath = chosenPath;
+                        Gameplay::AnimationRuntimeSystem::Get().InvalidateEntity(entity);
+                        ConsolePanel::LogInfo("[AnimConstruct] Playing .sanim.json on '" + tag.name + "': " + std::filesystem::path(chosenPath).filename().string());
+                    } else {
+                        const Animation::SkeletonAsset skel = ar.skeleton.bones.empty()
+                            ? Animation::SkeletonAsset::CreateDefaultStrataHumanoid()
+                            : ar.skeleton;
+                        Animation::StrataAnimClip retargeted{};
+                        auto rep = Assets::StrataRetargeter::RetargetFile(chosenPath, skel, retargeted, 30.0f);
+                        if (rep.success) {
+                            Assets::StrataRetargeter::ApplyOneEuroFilterToClip(retargeted, 1.4f, 0.08f);
+                            std::filesystem::path dir = Core::PathResolver::GetContentDir() / "Animations";
+                            std::error_code ec;
+                            std::filesystem::create_directories(dir, ec);
+                            const std::string savedPath = (dir / (retargeted.name + ".sanim.json")).generic_string();
+                            if (retargeted.SaveToFile(savedPath)) {
+                                ac->directClipPath = savedPath;
+                                Gameplay::AnimationRuntimeSystem::Get().InvalidateEntity(entity);
+                                ConsolePanel::LogInfo("[AnimConstruct] Imported & playing on '" + tag.name + "': " + rep.message);
+                            }
+                        } else {
+                            ConsolePanel::LogWarning("[AnimConstruct] Import failed: " + rep.message);
+                        }
+                    }
+                };
+
+                if (ImGui::Button("Assign / Import Anim (.glb/.fbx/.bvh/.sanim)")) {
+                    char fb[MAX_PATH] = {};
+                    OPENFILENAMEA ofn{};
+                    ofn.lStructSize = sizeof(OPENFILENAMEA);
+                    ofn.lpstrFilter = "All Animations (*.glb;*.gltf;*.fbx;*.bvh;*.sanim.json)\0*.glb;*.gltf;*.fbx;*.bvh;*.sanim.json\0glTF / GLB (*.glb;*.gltf)\0*.glb;*.gltf\0FBX (*.fbx)\0*.fbx\0BVH (*.bvh)\0*.bvh\0Strata Clip (*.sanim.json)\0*.sanim.json\0All Files (*.*)\0*.*\0";
+                    ofn.lpstrFile   = fb;
+                    ofn.nMaxFile    = MAX_PATH;
+                    ofn.lpstrTitle  = "Assign or Import Animation (.glb / .fbx / .bvh / .sanim.json)";
+                    ofn.Flags       = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+                    if (GetOpenFileNameA(&ofn)) {
+                        EditorContext::PushUndoSnapshot();
+                        assignOrImportAnimFile(fb);
+                        Assets::AssetRegistry::Get().Refresh();
+                    }
+                }
+
+                // Phase 2: Instant 1-Click AssetRegistry Quick-Pickers (no Windows file dialog needed!)
+                {
+                    auto& regAssets = Assets::AssetRegistry::Get();
+                    const auto animSources = regAssets.GetAnimationSources();
+                    ImGui::SetNextItemWidth(-64.0f);
+                    if (ImGui::BeginCombo("##QuickPickAnim", "Quick Pick Anim (Content/)...")) {
+                        for (const auto& rec : animSources) {
+                            const std::string label = rec.name + "  [" + Assets::AssetKindName(rec.kind) + "]";
+                            if (ImGui::Selectable(label.c_str())) {
+                                EditorContext::PushUndoSnapshot();
+                                assignOrImportAnimFile(rec.absolutePath);
+                            }
+                        }
+                        ImGui::EndCombo();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Refresh##AR")) {
+                        regAssets.ScanDirectory(Core::PathResolver::GetContentDir());
+                    }
+
+                    const auto constructs = regAssets.GetByKind(Assets::AssetKind::AnimConstruct);
+                    if (!constructs.empty()) {
+                        if (ImGui::BeginCombo("##QuickPickAC", "Quick Pick Anim Construct...")) {
+                            for (const auto& rec : constructs) {
+                                if (ImGui::Selectable(rec.name.c_str())) {
+                                    EditorContext::PushUndoSnapshot();
+                                    ac->constructPath = rec.absolutePath;
+                                    bridge.RequestLoadConstruct(entity, rec.absolutePath);
+                                    ConsolePanel::LogInfo("[AnimConstruct] Connected: " + rec.name);
+                                }
+                            }
+                            ImGui::EndCombo();
+                        }
+                    }
+                }
+                ImGui::TextDisabled("Live State: %s", bridge.activeStateName.c_str());
+                if (ImGui::SmallButton("Remove Anim Construct")) {
+                    EditorContext::PushUndoSnapshot();
+                    reg->remove<AnimConstructComponent>(entity);
+                }
+            }
+        }
+
         if (auto* sk = reg->try_get<SkeletalAnimationComponent>(entity)) {
             if (ImGui::CollapsingHeader("Skeletal Animation (FBX)", ImGuiTreeNodeFlags_DefaultOpen)) {
                 ImGui::Checkbox("Enabled##SkelAnim", &sk->enabled);
@@ -1018,14 +1182,14 @@ void InspectorPanel::Render() noexcept {
                     : std::filesystem::path(sk->animFilePath).filename().string();
                 ImGui::Text("FBX Anim: %s", disp.c_str());
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Browse .fbx...##SkelAnim")) {
+                if (ImGui::SmallButton("Browse .fbx/.glb...##SkelAnim")) {
                     char fb[MAX_PATH] = {};
                     OPENFILENAMEA ofn{};
                     ofn.lStructSize = sizeof(OPENFILENAMEA);
-                    ofn.lpstrFilter = "FBX Animation (*.fbx)\0*.fbx\0All Files (*.*)\0*.*\0";
+                    ofn.lpstrFilter = "Animation Files (*.fbx;*.glb;*.gltf;*.bvh)\0*.fbx;*.glb;*.gltf;*.bvh\0FBX Animation (*.fbx)\0*.fbx\0All Files (*.*)\0*.*\0";
                     ofn.lpstrFile   = fb;
                     ofn.nMaxFile    = MAX_PATH;
-                    ofn.lpstrTitle  = "Select Skeletal Animation (.fbx)";
+                    ofn.lpstrTitle  = "Select Skeletal Animation (.fbx / .glb / .bvh)";
                     ofn.Flags       = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
                     if (GetOpenFileNameA(&ofn)) {
                         EditorContext::PushUndoSnapshot();
@@ -1043,7 +1207,12 @@ void InspectorPanel::Render() noexcept {
         ImGui::Separator();
         if (ImGui::Button("+ Add Component")) ImGui::OpenPopup("AddComponentPopup");
         if (ImGui::BeginPopup("AddComponentPopup")) {
-            if (!reg->all_of<SkeletalAnimationComponent>(entity) && ImGui::MenuItem("Skeletal Animation (FBX)")) {
+            if (!reg->all_of<AnimConstructComponent>(entity) && ImGui::MenuItem("Anim Construct (GLB / FBX / BVH / State Machine)")) {
+                EditorContext::PushUndoSnapshot();
+                reg->emplace<AnimConstructComponent>(entity);
+                Animation::AnimConstructLiveBridge::Get().RequestAutoBindCharacter(entity);
+            }
+            if (!reg->all_of<SkeletalAnimationComponent>(entity) && ImGui::MenuItem("Skeletal Animation (FBX / GLB)")) {
                 EditorContext::PushUndoSnapshot();
                 auto& sk = reg->emplace<SkeletalAnimationComponent>(entity);
                 if (const auto* mc = reg->try_get<MeshComponent>(entity); mc && !mc->sourcePath.empty()) {
@@ -1079,7 +1248,8 @@ void InspectorPanel::Render() noexcept {
                 } else {
                     std::string low = dropped;
                     for (auto& c : low) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-                    if (low.size() >= 10 && low.compare(low.size() - 10, 10, ".smat.json") == 0) {
+                    if ((low.size() >= 10 && low.compare(low.size() - 10, 10, ".smat.json") == 0) ||
+                        (low.size() >= 14 && low.compare(low.size() - 14, 14, ".smatinst.json") == 0)) {
                         MaterialComponent loaded{};
                         if (Assets::MaterialAssetManager::LoadMaterialFromFile(dropped, loaded)) {
                             EditorContext::PushUndoSnapshot();
@@ -1102,6 +1272,46 @@ void InspectorPanel::Render() noexcept {
                         EditorContext::PushUndoSnapshot();
                         if (Gameplay::S2DAnimRuntime::ApplyVariantPathToEntity(reg, entity, dropped)) {
                             ConsolePanel::LogInfo("Personaje S2D aplicado a '" + tag.name + "'.");
+                        }
+                    } else if (low.size() >= 20 && low.compare(low.size() - 20, 20, ".sanimconstruct.json") == 0) {
+                        EditorContext::PushUndoSnapshot();
+                        auto& acComp = reg->get_or_emplace<AnimConstructComponent>(entity);
+                        acComp.constructPath = dropped;
+                        acComp.enabled = true;
+                        Animation::AnimConstructLiveBridge::Get().RequestLoadConstruct(entity, dropped);
+                        ConsolePanel::LogInfo("[AnimConstruct] Asignado por Drag&Drop a '" + tag.name + "'.");
+                    } else if ((low.size() >= 11 && low.compare(low.size() - 11, 11, ".sanim.json") == 0) ||
+                               (low.size() >= 4  && (low.compare(low.size() - 4, 4, ".glb") == 0 ||
+                                                     low.compare(low.size() - 4, 4, ".fbx") == 0 ||
+                                                     low.compare(low.size() - 4, 4, ".bvh") == 0)) ||
+                               (low.size() >= 5  && low.compare(low.size() - 5, 5, ".gltf") == 0)) {
+                        EditorContext::PushUndoSnapshot();
+                        auto& acComp = reg->get_or_emplace<AnimConstructComponent>(entity);
+                        acComp.enabled = true;
+                        if (low.size() >= 11 && low.compare(low.size() - 11, 11, ".sanim.json") == 0) {
+                            acComp.directClipPath = dropped;
+                            Animation::AnimConstructLiveBridge::Get().RequestPlayDirectClip(entity, dropped);
+                        } else {
+                            const auto& ar = Animation::AutoRigLivePreviewState::Get();
+                            const Animation::SkeletonAsset skel = ar.skeleton.bones.empty()
+                                ? Animation::SkeletonAsset::CreateDefaultStrataHumanoid()
+                                : ar.skeleton;
+                            Animation::StrataAnimClip retargeted{};
+                            auto rep = Assets::StrataRetargeter::RetargetFile(dropped, skel, retargeted, 30.0f);
+                            if (rep.success) {
+                                Assets::StrataRetargeter::ApplyOneEuroFilterToClip(retargeted, 1.4f, 0.08f);
+                                std::filesystem::path dir = Core::PathResolver::GetContentDir() / "Animations";
+                                std::error_code ec;
+                                std::filesystem::create_directories(dir, ec);
+                                const std::string savedPath = (dir / (retargeted.name + ".sanim.json")).generic_string();
+                                if (retargeted.SaveToFile(savedPath)) {
+                                    acComp.directClipPath = savedPath;
+                                    Animation::AnimConstructLiveBridge::Get().RequestPlayDirectClip(entity, savedPath);
+                                    ConsolePanel::LogInfo("[AnimConstruct] Drag&Drop retargeted: " + rep.message);
+                                }
+                            } else {
+                                ConsolePanel::LogWarning("[AnimConstruct] Drag&Drop retarget failed: " + rep.message);
+                            }
                         }
                     }
                 }

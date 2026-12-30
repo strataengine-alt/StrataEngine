@@ -4,6 +4,7 @@
 #include "Core/GamepadInput.hpp"
 #include "Procedural/ProceduralTerrainAndPCG.hpp"
 #include "Core/Input.hpp"
+#include "Core/InputContextStack.hpp"
 #include "Core/InputMap.hpp"
 #include "Core/Types.hpp"
 #include "Core/UIWidgetAsset.hpp"
@@ -188,7 +189,7 @@ public:
             bool jumpPressed = false;
             bool sprintHeld  = false;
 
-            if (cc.isPlayer) {
+            if (cc.isPlayer && Core::InputContextStack::Get().IsContextAllowed("Gameplay")) {
                 // Mouse look (while RMB held) + Right Gamepad Stick
                 f32 lookX = (imap.GetAxis("LookX") + gp.rightX) * 2.6f * dt;
                 f32 lookY = (imap.GetAxis("LookY") + gp.rightY) * 1.9f * dt;
@@ -317,7 +318,7 @@ public:
             }
 
             // Sync Main Camera if it exists in the scene and this is the Player
-            if (cc.isPlayer) {
+            if (cc.isPlayer && Core::InputContextStack::Get().IsContextAllowed("Gameplay")) {
                 // Player Melee / Pulse Attack (LMB / F / Gamepad X / RB)
                 static f32 s_playerAttackCd = 0.0f;
                 if (s_playerAttackCd > 0.0f) s_playerAttackCd = std::max(0.0f, s_playerAttackCd - dt);

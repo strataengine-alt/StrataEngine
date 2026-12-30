@@ -1,11 +1,14 @@
 #pragma once
 
+#include "Animation/StrataAnimConstruct.hpp"
+#include "Assets/AssetRegistry.hpp"
 #include "Assets/StaticMeshCache.hpp"
 #include "Audio/AudioDSPSystem.hpp"
 #include "Core/ConstructAsset.hpp"
 #include "Core/ECS.hpp"
 #include "Core/PathResolver.hpp"
 #include "Procedural/ProceduralTerrainAndPCG.hpp"
+#include "Procedural/StrataOceanSystem.hpp"
 #include "Core/Types.hpp"
 #include "Occlusion/OcclusionSettings.hpp"
 #include "Renderer/CinematicCameraSettings.hpp"
@@ -512,6 +515,21 @@ inline nlohmann::json SerializeEntityToJson(entt::registry* reg, entt::entity en
             {"playbackRate",  sk->playbackRate},
             {"playing",       sk->playing},
             {"loop",          sk->loop}
+        };
+    }
+    if (auto* ac = reg->try_get<AnimConstructComponent>(entity)) {
+        auto& ar = AssetRegistry::Get();
+        e["animConstruct"] = {
+            {"enabled",             ac->enabled},
+            {"constructPath",       ac->constructPath},
+            {"constructGuid",       ar.GetOrRegisterGuid(ac->constructPath)},
+            {"directClipPath",      ac->directClipPath},
+            {"directClipGuid",      ar.GetOrRegisterGuid(ac->directClipPath)},
+            {"playInEditor",        ac->playInEditor},
+            {"syncWithPlayer",      ac->syncWithPlayer},
+            {"enableFootLockIK",    ac->enableFootLockIK},
+            {"enableSpringInertia", ac->enableSpringInertia},
+            {"playRate",            ac->playRate}
         };
     }
     if (auto* cc = reg->try_get<CharacterControllerComponent>(entity)) {
@@ -1033,6 +1051,32 @@ inline entt::entity DeserializeEntityFromJson(
         sk.playing       = j.value("playing", true);
         sk.loop          = j.value("loop", true);
     }
+    if (e.contains("animConstruct") && e["animConstruct"].is_object()) {
+        const auto& j = e["animConstruct"];
+        const auto& ar = AssetRegistry::Get();
+        auto& ac = reg->emplace<AnimConstructComponent>(entity);
+        ac.enabled             = j.value("enabled", true);
+        ac.constructPath       = ar.ResolvePath(j.value("constructGuid", ""), j.value("constructPath", ""));
+        ac.directClipPath      = ar.ResolvePath(j.value("directClipGuid", ""), j.value("directClipPath", ""));
+        ac.playInEditor        = j.value("playInEditor", true);
+        ac.syncWithPlayer      = j.value("syncWithPlayer", true);
+        ac.enableFootLockIK    = j.value("enableFootLockIK", false);
+        ac.enableSpringInertia = j.value("enableSpringInertia", false);
+        ac.playRate            = j.value("playRate", 1.0f);
+
+        // Restore live animation playback on scene load
+        if (ac.enabled) {
+            auto& bridge = Animation::AnimConstructLiveBridge::Get();
+            if (!ac.constructPath.empty()) {
+                bridge.RequestLoadConstruct(entity, ac.constructPath);
+            } else if (!ac.directClipPath.empty()) {
+                bridge.RequestPlayDirectClip(entity, ac.directClipPath);
+            }
+            auto& prev = Animation::AutoRigLivePreviewState::Get();
+            prev.procRigSettings.enableFootLockIK    = ac.enableFootLockIK;
+            prev.procRigSettings.enableSpringInertia = ac.enableSpringInertia;
+        }
+    }
     if (e.contains("constructInstance")) {
         const auto& j = e["constructInstance"];
         auto& ci = reg->emplace<ConstructInstanceComponent>(entity);
@@ -1047,6 +1091,22 @@ inline nlohmann::json SerializeRegistryToJson(entt::registry* reg, bool includeC
     root["missionGraphPath"] = CurrentMissionGraphPath();
     if (includeCoreSettings) {
         root["sceneSettings"] = SerializeCoreSceneSettings();
+        const auto& ocean = Procedural::StrataOceanSystem::Get();
+        const bool hasOcean = (reg && ocean.oceanEntity != entt::null && reg->valid(ocean.oceanEntity));
+        root["ocean"] = {
+            {"active",           hasOcean},
+            {"gridResolution",   ocean.config.gridResolution},
+            {"worldSize",        ocean.config.worldSize},
+            {"waterLevelY",      ocean.config.waterLevelY},
+            {"windSpeed",        ocean.config.windSpeed},
+            {"windDirectionDeg", ocean.config.windDirectionDeg},
+            {"choppiness",       ocean.config.choppiness},
+            {"amplitudeScale",   ocean.config.amplitudeScale},
+            {"timeScale",        ocean.config.timeScale},
+            {"seed",             ocean.config.seed},
+            {"animateInEditor",  ocean.config.animateInEditor},
+            {"enableBuoyancy",   ocean.config.enableBuoyancy}
+        };
     }
     root["entities"] = nlohmann::json::array();
     if (!reg) return root;
@@ -1088,6 +1148,32 @@ inline void DeserializeJsonToRegistry(entt::registry* reg, const nlohmann::json&
 
         reg->emplace_or_replace<ParentComponent>(child, ParentComponent{ parent });
         reg->get_or_emplace<ChildrenComponent>(parent).children.push_back(child);
+    }
+
+    // Restore Mathematical Ocean if saved as active in this scene
+    if (applyCoreSettings && root.contains("ocean") && root["ocean"].is_object()) {
+        const auto& jo = root["ocean"];
+        auto& ocean = Procedural::StrataOceanSystem::Get();
+        ocean.config.gridResolution   = jo.value("gridResolution", 64u);
+        ocean.config.worldSize        = jo.value("worldSize", 60.0f);
+        ocean.config.waterLevelY      = jo.value("waterLevelY", 0.0f);
+        ocean.config.windSpeed        = jo.value("windSpeed", 12.0f);
+        ocean.config.windDirectionDeg = jo.value("windDirectionDeg", 28.0f);
+        ocean.config.choppiness       = jo.value("choppiness", 0.72f);
+        ocean.config.amplitudeScale   = jo.value("amplitudeScale", 1.0f);
+        ocean.config.timeScale        = jo.value("timeScale", 1.0f);
+        ocean.config.seed             = jo.value("seed", 2026u);
+        ocean.config.animateInEditor  = jo.value("animateInEditor", true);
+        ocean.config.enableBuoyancy   = jo.value("enableBuoyancy", true);
+        ocean.RebuildSpectrum();
+        if (jo.value("active", false)) {
+            std::vector<entt::entity> oldOceans;
+            for (auto [oe, otag] : reg->view<TagComponent>().each()) {
+                if (otag.tag == "Ocean") oldOceans.push_back(oe);
+            }
+            for (auto oe : oldOceans) if (reg->valid(oe)) reg->destroy(oe);
+            ocean.SpawnOrRebuildOcean(*reg);
+        }
     }
 }
 

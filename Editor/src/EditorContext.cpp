@@ -3,7 +3,11 @@
 #include "Assets/AssetMeta.hpp"
 #include "Assets/GltfImporter.hpp"
 #include "Assets/MaterialAssetManager.hpp"
+#include "Assets/AssetRegistry.hpp"
 #include "Assets/SkeletalAnimPlayer.hpp"
+#include "Core/InputContextStack.hpp"
+#include "Core/Subsystems.hpp"
+#include "Gameplay/AnimationRuntimeSystem.hpp"
 #include "Procedural/StrataOceanSystem.hpp"
 #include "Assets/StaticMeshCache.hpp"
 #include "Assets/StrataPackager.hpp"
@@ -345,30 +349,37 @@ void EditorContext::Initialize(void* hwnd) {
     s_impl->toolPanels.RegisterCore("Profiler & Stats", "Profiler & Stats", []() { if (s_impl && s_impl->profilerPanel)       s_impl->profilerPanel->Render(); },       true);
     s_impl->toolPanels.RegisterCore("Timeline",         "Timeline",         []() { if (s_impl && s_impl->timelinePanel)       s_impl->timelinePanel->Render(); },       true);
 
-    // Register Tool Panels
-    s_impl->toolPanels.Register<ConstructEditorPanel>("Construct Editor", true);
-    s_impl->toolPanels.Register<NodeCodeGraphPanel>("Logic Graph", true);
-    s_impl->toolPanels.Register<StrataGraphPanel>("Script VM Debugger", true);
-    s_impl->toolPanels.Register<MaterialGraphPanel>("Shader Graph", true);
+    // Register Tool Panels (Phase 1 Clean Level Editor: Asset Editors open on-demand!)
+    s_impl->toolPanels.Register<ConstructEditorPanel>("Construct Editor", false);
+    s_impl->toolPanels.Register<NodeCodeGraphPanel>("Logic Graph", false);
+    s_impl->toolPanels.Register<StrataGraphPanel>("Script VM Debugger", false);
+    s_impl->toolPanels.Register<MaterialGraphPanel>("Shader Graph", false);
     s_impl->toolPanels.Register<SpriteEditorPanel>("2D Sprite Studio", false);
     s_impl->toolPanels.Register<S2DAnimEditorPanel>("2D Anim Studio (S2D)", false);
     s_impl->toolPanels.Register<AIGraphPanel>("AI & NavMesh", false);
     s_impl->toolPanels.Register<UIEditorPanel>("UI & HUD Designer", false);
-    s_impl->toolPanels.Register<Anim3DGraphPanel>("3D Anim Studio", true);
-    s_impl->toolPanels.Register<AnimIKPanel>("3D Rig & IK", true);
-    s_impl->toolPanels.Register<GeoGraphPanel>("Geo Graph", true);
-    s_impl->toolPanels.Register<VfxStudioPanel>("StrataFX (VFX Studio)", true);
-    s_impl->toolPanels.Register<PluginsManagerPanel>("Plugins Manager", true);
-    s_impl->toolPanels.Register<ProceduralPanel>("Terrain & Scatter", true);
-    s_impl->toolPanels.Register<PostProcessPanel>("Post-FX & Grading", true);
-    s_impl->toolPanels.Register<AudioMixerPanel>("Audio Mixer", true);
-    s_impl->toolPanels.Register<CineCameraPanel>("Camera Optics", true);
-    s_impl->toolPanels.Register<OcclusionPanel>("Occlusion & Visibility", true);
-    s_impl->toolPanels.Register<StrataBakePanel>("StrataBake (GI Baker)", true);
+    s_impl->toolPanels.Register<Anim3DGraphPanel>("3D Anim Studio", false);
+    s_impl->toolPanels.Register<AnimIKPanel>("3D Rig & IK", false);
+    s_impl->toolPanels.Register<GeoGraphPanel>("Geo Graph", false);
+    s_impl->toolPanels.Register<VfxStudioPanel>("StrataFX (VFX Studio)", false);
+    s_impl->toolPanels.Register<PluginsManagerPanel>("Plugins Manager", false);
+    s_impl->toolPanels.Register<ProceduralPanel>("Terrain & Scatter", false);
+    s_impl->toolPanels.Register<PostProcessPanel>("Post-FX & Grading", false);
+    s_impl->toolPanels.Register<AudioMixerPanel>("Audio Mixer", false);
+    s_impl->toolPanels.Register<CineCameraPanel>("Camera Optics", false);
+    s_impl->toolPanels.Register<OcclusionPanel>("Occlusion & Visibility", false);
+    s_impl->toolPanels.Register<StrataBakePanel>("StrataBake (GI Baker)", false);
     s_impl->toolPanels.Register<OpenWorldPanel>("Sky & Streaming", true);
+
+    // Phase 2: Index Content/ directory into GUID AssetRegistry at startup
+    Assets::AssetRegistry::Get().ScanDirectory(Core::PathResolver::GetContentDir());
+    // Phase 4: Initialize Enhanced Input Context Stack in Editor mode
+    Core::InputContextStack::Get().ResetToDefaults();
 }
 
 void EditorContext::Shutdown() noexcept {
+    Core::SubsystemManager::Get().ShutdownAll();
+    Gameplay::AnimationRuntimeSystem::Get().ClearAll(s_impl ? s_impl->registry : nullptr);
     Assets::StaticMeshCache::Get().Clear();
     Construct::ConstructPreviewRenderer::Get().Shutdown();
     s_impl.reset();
@@ -1444,7 +1455,17 @@ void EditorContext::SetPlaying(bool playing) noexcept {
         s_impl->playSnapshot = EditorDetail::SerializeRegistryToJson(s_impl->registry, false).dump();
     }
     s_impl->isPlaying = playing;
-    if (!playing) s_impl->isPaused = false;
+    if (playing) {
+        auto& ics = Core::InputContextStack::Get();
+        ics.SetContextActive("Editor",   false);
+        ics.SetContextActive("Gameplay", true);
+        ics.SetContextActive("UIMenu",   false);
+    } else {
+        s_impl->isPaused = false;
+        Core::SubsystemManager::Get().ShutdownLifetime(Core::SubsystemLifetime::PlaySession);
+        Gameplay::AnimationRuntimeSystem::Get().ClearAll(s_impl->registry);
+        Core::InputContextStack::Get().ResetToDefaults();
+    }
 }
 
 bool EditorContext::ConsumeStepFrameRequest() noexcept {
@@ -1548,6 +1569,15 @@ void EditorContext::Render() noexcept {
     if (!s_impl) return;
 
     const f32 dt = std::clamp(ImGui::GetIO().DeltaTime, 0.001f, 0.1f);
+    // Phase 4: Sync UIMenu / Gameplay Enhanced Input routing + tick Subsystems
+    if (s_impl->isPlaying) {
+        const bool uiBlocking = s_impl->isPaused || UI::RuntimeUIState::Get().isPaused || UI::RuntimeUIState::Get().isGameOver;
+        Core::InputContextStack::Get().SetContextActive("UIMenu", uiBlocking);
+        Core::SubsystemManager::Get().TickLifetime(Core::SubsystemLifetime::PlaySession, dt);
+    }
+    Core::SubsystemManager::Get().TickLifetime(Core::SubsystemLifetime::World, dt);
+    Core::SubsystemManager::Get().TickLifetime(Core::SubsystemLifetime::Editor, dt);
+
     const bool activeNodeCodeSession = s_impl->isPlaying && LogicGraph::PlaySessionConfig::Get().runNodeCodeEvents;
     if (s_impl->isPlaying && !s_impl->isPaused && !UI::RuntimeUIState::Get().isPaused && !UI::RuntimeUIState::Get().isGameOver) {
         auto sigCb = [&](const std::string& sig) {
@@ -1597,6 +1627,7 @@ void EditorContext::Render() noexcept {
         }
     };
 
+    static bool s_openQuickPalette = false;
     ImGuiIO& io = ImGui::GetIO();
     if (!io.WantTextInput) {
         if (io.KeyCtrl && io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
@@ -1612,6 +1643,22 @@ void EditorContext::Render() noexcept {
             saveSceneAsInteractive();
         } else if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false)) {
             saveSceneInteractive();
+        }
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_P, false)) {
+            s_openQuickPalette = true;
+        }
+        // Ctrl + Space: Toggle Content Drawer (Asset Explorer / Timeline / Console / Profiler)
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Space, false)) {
+            const bool drawerOpen = s_impl->toolPanels.IsPanelOpen("Asset Explorer");
+            const char* drawerPanels[4] = { "Asset Explorer", "Timeline", "Console", "Profiler & Stats" };
+            for (const char* pid : drawerPanels) {
+                if (drawerOpen) s_impl->toolPanels.ClosePanel(pid);
+                else            s_impl->toolPanels.RestorePanel(pid);
+            }
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) {
+            Renderer::SceneRenderer::RequestForceShaderReload();
+            ConsolePanel::LogInfo("[ShaderHotReload] Reloading HLSL shaders from Shaders/ (F5)...");
         }
         if (ImGui::IsKeyPressed(ImGuiKey_Delete, false)) DeleteSelectedEntities();
     }
@@ -1632,6 +1679,7 @@ void EditorContext::Render() noexcept {
                 std::string startupScene;
                 if (ProjectManager::Get().OpenProjectFile(projectFile, startupScene)) {
                     s_impl->assetBrowserPanel = std::make_unique<AssetBrowserPanel>();
+                    Assets::AssetRegistry::Get().ScanDirectory(Core::PathResolver::GetContentDir());
                     if (!startupScene.empty() && std::filesystem::exists(startupScene)) {
                         LoadScene(startupScene);
                     }
@@ -1767,6 +1815,11 @@ void EditorContext::Render() noexcept {
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Window")) {
+            if (ImGui::MenuItem("Reload HLSL Shaders", "F5")) {
+                Renderer::SceneRenderer::RequestForceShaderReload();
+                ConsolePanel::LogInfo("[ShaderHotReload] Reloading HLSL shaders from Shaders/ (F5)...");
+            }
+            ImGui::Separator();
             s_impl->toolPanels.RenderWindowMenuItems();
             ImGui::EndMenu();
         }
@@ -1804,22 +1857,58 @@ void EditorContext::Render() noexcept {
             ImGui::EndMenu();
         }
 
-        if (s_impl->isPlaying) {
-            ImGui::Separator();
-            if (ImGui::Button(s_impl->isPaused ? "Resume" : "Pause")) {
+        // Phase 1 Mode Switcher Bar (Clean Level Editor -> On-Demand Asset Editors)
+        ImGui::Separator();
+        auto modeBtn = [&](const char* label, const char* panelId) {
+            const bool active = panelId ? s_impl->toolPanels.IsPanelOpen(panelId) : false;
+            if (active) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.14f, 0.56f, 0.68f, 1.0f));
+            if (ImGui::SmallButton(label)) {
+                if (!panelId) {
+                    s_impl->toolPanels.ApplyCleanLevelEditorLayout();
+                    ImGui::SetWindowFocus("Viewport");
+                } else if (active) {
+                    s_impl->toolPanels.ClosePanel(panelId);
+                } else {
+                    s_impl->toolPanels.RestorePanel(panelId);
+                    ImGui::SetWindowFocus(panelId);
+                }
+            }
+            if (active) ImGui::PopStyleColor();
+            ImGui::SameLine(0.0f, 4.0f);
+        };
+        modeBtn("Select",          nullptr);
+        modeBtn("Terrain & Ocean", "Terrain & Scatter");
+        modeBtn("Rig & Paint",     "3D Rig & IK");
+        modeBtn("Anim Studio",     "3D Anim Studio");
+        modeBtn("Construct",       "Construct Editor");
+        modeBtn("Shader",          "Shader Graph");
+
+        ImGui::Separator();
+        if (!s_impl->isPlaying) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.14f, 0.55f, 0.28f, 1.0f));
+            if (ImGui::SmallButton("Play")) {
+                LogicGraph::PlaySessionConfig::Get().runNodeCodeEvents = true;
+                SetPlaying(true);
+                s_impl->isPaused = false;
+            }
+            ImGui::PopStyleColor();
+        } else {
+            if (ImGui::SmallButton(s_impl->isPaused ? "Resume" : "Pause")) {
                 s_impl->isPaused = !s_impl->isPaused;
             }
             ImGui::SameLine();
-            if (ImGui::Button("Step")) {
+            if (ImGui::SmallButton("Step")) {
                 s_impl->isPaused = true;
                 s_impl->stepFrameRequested = true;
             }
             ImGui::SameLine();
-            if (ImGui::Button("Stop")) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.68f, 0.18f, 0.18f, 1.0f));
+            if (ImGui::SmallButton("Stop")) {
                 s_impl->isPlaying = false;
                 s_impl->isPaused = false;
                 s_impl->stopRestoreRequested = true;
             }
+            ImGui::PopStyleColor();
         }
 
         ImGui::SameLine();
@@ -1986,6 +2075,60 @@ void EditorContext::Render() noexcept {
         ImGui::EndPopup();
     }
 
+    if (s_openQuickPalette) {
+        s_openQuickPalette = false;
+        ImGui::OpenPopup("Strata Quick Palette (Ctrl+P)");
+    }
+    if (ImGui::BeginPopupModal("Strata Quick Palette (Ctrl+P)", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        static char s_qpFilter[96] = "";
+        if (ImGui::IsWindowAppearing()) {
+            s_qpFilter[0] = '\0';
+            ImGui::SetKeyboardFocusHere();
+        }
+        ImGui::SetNextItemWidth(360.0f);
+        ImGui::InputTextWithHint("##QPFilter", "Search tool panel or entity... (Esc to close)", s_qpFilter, sizeof(s_qpFilter));
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+
+        std::string fLow(s_qpFilter);
+        for (char& c : fLow) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+
+        ImGui::BeginChild("##QPList", ImVec2(360.0f, 260.0f), true);
+        ImGui::TextDisabled("Tool Panels");
+        for (const auto& entry : s_impl->toolPanels.Entries()) {
+            std::string nLow = entry.state.menuLabel;
+            for (char& c : nLow) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (!fLow.empty() && nLow.find(fLow) == std::string::npos) continue;
+            if (ImGui::Selectable(("[Panel] " + entry.state.menuLabel).c_str())) {
+                s_impl->toolPanels.RestorePanel(entry.state.id);
+                ImGui::SetWindowFocus(entry.state.id.c_str());
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        if (s_impl->registry) {
+            ImGui::Separator();
+            ImGui::TextDisabled("Scene Entities");
+            for (auto [e, tag] : s_impl->registry->view<TagComponent>().each()) {
+                std::string nLow = tag.name;
+                for (char& c : nLow) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                if (!fLow.empty() && nLow.find(fLow) == std::string::npos) continue;
+                ImGui::PushID(static_cast<int>(entt::to_integral(e)));
+                if (ImGui::Selectable(("[Entity] " + tag.name).c_str())) {
+                    SetSelectedEntity(e);
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::PopID();
+            }
+        }
+        ImGui::EndChild();
+        if (ImGui::Button("Close")) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+
+    if (Animation::AnimConstructLiveBridge::Get().focusAnimStudioRequested) {
+        Animation::AnimConstructLiveBridge::Get().focusAnimStudioRequested = false;
+        s_impl->toolPanels.RestorePanel("3D Anim Studio");
+        ImGui::SetWindowFocus("3D Anim Studio");
+    }
     if (MaterialGraph::MaterialGraphRequest::Get().focusRequested) {
         MaterialGraph::MaterialGraphRequest::Get().focusRequested = false;
         s_impl->toolPanels.RestorePanel("Shader Graph");
@@ -2047,6 +2190,9 @@ void EditorContext::Render() noexcept {
 
     // Always tick live Mathematical Ocean (JONSWAP + 16-Wave Gerstner + Buoyancy)
     Procedural::StrataOceanSystem::Get().Tick(s_impl->registry, animDt);
+
+    // Phase 3: Multi-Entity Runtime Animation & GPU Skinning (works identically in Editor & Standalone Runtime!)
+    Gameplay::AnimationRuntimeSystem::Get().Step(s_impl->registry, animDt, s_impl->isPlaying);
 
     // Always tick live Anim Construct (Play-mode Player sync + state machine blending) BEFORE Auto-Rig skinning
     // so the character deforms on the exact same frame with zero latency!

@@ -11,7 +11,11 @@
 #include "Core/SpriteAsset.hpp"
 #include "Core/Types.hpp"
 #include "Gameplay/EnemyAISystem.hpp"
+#include "Core/InputContextStack.hpp"
+#include "Core/Subsystems.hpp"
+#include "Gameplay/AnimationRuntimeSystem.hpp"
 #include "Gameplay/GameplayFramework.hpp"
+#include "Procedural/StrataOceanSystem.hpp"
 #include "Gameplay/GameplayWorld.hpp"
 #include "Gameplay/S2DAnimRuntime.hpp"
 #include "Gameplay/SaveAndLevelSystem.hpp"
@@ -708,8 +712,15 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR lpCmdLine, int) {
                 physics.SyncToRegistry(world.GetRegistry());
 
                 auto sigCb = [&](const std::string& sig) { scriptRuntime.EmitSignal(sig); };
+                Core::InputContextStack::Get().SetContextActive("Editor",   false);
+                Core::InputContextStack::Get().SetContextActive("Gameplay", true);
+                Core::InputContextStack::Get().SetContextActive("UIMenu",   UI::RuntimeUIState::Get().isPaused || UI::RuntimeUIState::Get().isGameOver);
+                Core::SubsystemManager::Get().TickLifetime(Core::SubsystemLifetime::PlaySession, kFixedDt);
+                Core::SubsystemManager::Get().TickLifetime(Core::SubsystemLifetime::World, kFixedDt);
                 Gameplay::GameplayFramework::Step(world.GetRegistry(), kFixedDt, sigCb);
                 Gameplay::EnemyAISystem::Step(world.GetRegistry(), kFixedDt, sigCb);
+                Gameplay::AnimationRuntimeSystem::Get().Step(world.GetRegistry(), kFixedDt, true);
+                Procedural::StrataOceanSystem::Get().Tick(world.GetRegistry(), kFixedDt);
                 scriptRuntime.Tick(world.GetRegistry(), kFixedDt, false);
 
                 audio.Update(kFixedDt);

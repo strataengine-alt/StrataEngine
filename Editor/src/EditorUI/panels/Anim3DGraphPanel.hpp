@@ -87,9 +87,58 @@ private:
     }
 
     void TickAnimConstruct(f32 dt) noexcept {
-        if (!acLivePreview_) return;
         const f32 safeDt = std::clamp(dt, 0.001f, 0.05f);
         auto* reg = EditorContext::GetRegistry();
+        auto& bridge = Animation::AnimConstructLiveBridge::Get();
+
+        // Process pending requests from Inspector's AnimConstructComponent
+        if (!bridge.pendingLoadConstructPath.empty()) {
+            const std::string p = std::move(bridge.pendingLoadConstructPath);
+            bridge.pendingLoadConstructPath.clear();
+            Animation::AnimConstructAsset loaded{};
+            if (loaded.LoadFromFile(p)) {
+                animConstruct_ = std::move(loaded);
+                acRuntime_.ClearCache();
+                acRuntime_.activeStateId = animConstruct_.entryStateId;
+                acSelStateId_ = animConstruct_.entryStateId;
+                acLivePreview_      = true;
+                acDriveViewportRig_ = true;
+                acStatusMsg_ = "Loaded from Inspector: " + std::filesystem::path(p).filename().string();
+            }
+        }
+        if (!bridge.pendingDirectClipPath.empty()) {
+            const std::string cp = std::move(bridge.pendingDirectClipPath);
+            bridge.pendingDirectClipPath.clear();
+            auto* st = animConstruct_.FindState(acRuntime_.activeStateId);
+            if (!st && !animConstruct_.states.empty()) st = &animConstruct_.states[0];
+            if (st) {
+                st->clipPath = cp;
+                acRuntime_.clipCachePaths.erase(st->id);
+                acRuntime_.activeStateId = st->id;
+                acRuntime_.activeTimeSec = 0.0f;
+                acLivePreview_      = true;
+                acDriveViewportRig_ = true;
+                acStatusMsg_ = "Playing clip on '" + st->name + "': " + std::filesystem::path(cp).filename().string();
+            }
+        }
+
+        // Sync live component settings from bound entity if present
+        f32 compPlayRate = 1.0f;
+        if (reg && bridge.boundEntity != entt::null && reg->valid(bridge.boundEntity)) {
+            if (const auto* acComp = reg->try_get<AnimConstructComponent>(bridge.boundEntity)) {
+                if (!acComp->enabled) return;
+                if (!EditorContext::IsPlaying() && !acComp->playInEditor) return;
+                acSyncWithPlayerInPlay_ = acComp->syncWithPlayer;
+                compPlayRate            = std::clamp(acComp->playRate, 0.1f, 3.0f);
+            }
+        }
+
+        bridge.activeConstructName = animConstruct_.name;
+        if (const auto* curSt = animConstruct_.FindState(acRuntime_.activeStateId)) {
+            bridge.activeStateName = curSt->name;
+        }
+
+        if (!acLivePreview_) return;
 
         // Sync live Player movement (WASD / Gamepad / Jump / Sprint) into Anim Construct during Play Mode!
         if (EditorContext::IsPlaying() && acSyncWithPlayerInPlay_ && reg) {
@@ -133,7 +182,7 @@ private:
             animConstruct_.parameters["IsJumping"]  = isJumping  ? 1.0f : 0.0f;
         }
 
-        acRuntime_.StepAndApply(animConstruct_, reg, safeDt, acDriveViewportRig_);
+        acRuntime_.StepAndApply(animConstruct_, reg, safeDt * compPlayRate, acDriveViewportRig_);
     }
 
     void RenderAnimConstructTab() noexcept {

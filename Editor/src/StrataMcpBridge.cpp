@@ -1,3 +1,7 @@
+#include "Assets/AssetRegistry.hpp"
+#include "Assets/StrataRetargeter.hpp"
+#include "Gameplay/AnimationRuntimeSystem.hpp"
+#include "Procedural/StrataOceanSystem.hpp"
 #include "Editor/StrataMcpBridge.hpp"
 
 #include "Animation/StrataAutoRigger.hpp"
@@ -1120,6 +1124,86 @@ nlohmann::json StrataMcpBridge::DispatchToolOnMainThread(const std::string& tool
             };
         }
         return { { "ok", false }, { "error", "ViewportPanel not initialized." } };
+    }
+
+    // 24. asset_registry_query (Phase 6: query GUID-indexed Content/ assets by kind)
+    if (tool == "asset_registry_query") {
+        auto& ar = Assets::AssetRegistry::Get();
+        if (args.value("refresh", false)) ar.ScanDirectory(Core::PathResolver::GetContentDir());
+        const std::string kindFilter = args.value("kind", "");
+        nlohmann::json items = nlohmann::json::array();
+        auto addList = [&](const std::vector<Assets::AssetRecord>& list) {
+            for (const auto& r : list) {
+                items.push_back({ { "guid", r.guid }, { "name", r.name }, { "kind", Assets::AssetKindName(r.kind) }, { "path", r.absolutePath } });
+            }
+        };
+        if (kindFilter == "AnimConstruct") addList(ar.GetByKind(Assets::AssetKind::AnimConstruct));
+        else if (kindFilter == "AnimClip") addList(ar.GetByKind(Assets::AssetKind::AnimClip));
+        else if (kindFilter == "Material") addList(ar.GetByKind(Assets::AssetKind::Material));
+        else addList(ar.GetAnimationSources());
+        return { { "ok", true }, { "totalIndexed", ar.Count() }, { "count", items.size() }, { "assets", items } };
+    }
+
+    // 25. ocean_configure_and_spawn (Phase 6: spawn/configure Mathematical JONSWAP/Gerstner Ocean + Buoyancy)
+    if (tool == "ocean_configure_and_spawn") {
+        auto* reg = EditorContext::GetRegistry();
+        if (!reg) return { { "ok", false }, { "error", "No active registry." } };
+        auto& ocean = Procedural::StrataOceanSystem::Get();
+        if (args.contains("preset"))      ocean.ApplyPreset(args["preset"].get<int>());
+        if (args.contains("windSpeed"))   ocean.config.windSpeed = args["windSpeed"].get<f32>();
+        if (args.contains("choppiness"))  ocean.config.choppiness = args["choppiness"].get<f32>();
+        if (args.contains("waterLevelY")) ocean.config.waterLevelY = args["waterLevelY"].get<f32>();
+        ocean.RebuildSpectrum();
+        auto e = ocean.SpawnOrRebuildOcean(*reg);
+        if (args.value("spawnBuoyantCrate", false)) ocean.SpawnBuoyantProp(*reg, 0.0f, 0.0f);
+        return { { "ok", e != entt::null }, { "entityId", static_cast<u32>(entt::to_integral(e)) }, { "windSpeed", ocean.config.windSpeed } };
+    }
+
+    // 26. anim_construct_attach (Phase 6: attach AnimConstruct + .glb/.fbx/.bvh/.sanim.json to entity by name)
+    if (tool == "anim_construct_attach") {
+        auto* reg = EditorContext::GetRegistry();
+        const std::string targetName = args.value("entityName", "");
+        const std::string animPath   = args.value("path", "");
+        if (!reg || targetName.empty()) return { { "ok", false }, { "error", "Missing entityName or registry." } };
+        entt::entity found = entt::null;
+        for (auto [e, tag] : reg->view<TagComponent>().each()) {
+            if (tag.name == targetName) { found = e; break; }
+        }
+        if (found == entt::null) return { { "ok", false }, { "error", "Entity not found: " + targetName } };
+        auto& ac = reg->get_or_emplace<AnimConstructComponent>(found);
+        ac.enabled             = true;
+        ac.playInEditor        = args.value("playInEditor", true);
+        ac.enableFootLockIK    = args.value("footLockIK", true);
+        ac.enableSpringInertia = args.value("springInertia", true);
+        if (!animPath.empty()) {
+            std::string low = animPath;
+            for (char& c : low) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (low.size() >= 20 && low.compare(low.size() - 20, 20, ".sanimconstruct.json") == 0) {
+                ac.constructPath = animPath;
+            } else if (low.size() >= 11 && low.compare(low.size() - 11, 11, ".sanim.json") == 0) {
+                ac.directClipPath = animPath;
+            } else {
+                const auto skel = Animation::SkeletonAsset::CreateDefaultStrataHumanoid();
+                Animation::StrataAnimClip retargeted{};
+                auto rep = Assets::StrataRetargeter::RetargetFile(animPath, skel, retargeted, 30.0f);
+                if (!rep.success) return { { "ok", false }, { "error", rep.message } };
+                Assets::StrataRetargeter::ApplyOneEuroFilterToClip(retargeted, 1.4f, 0.08f);
+                std::filesystem::path dir = Core::PathResolver::GetContentDir() / "Animations";
+                std::error_code ec;
+                std::filesystem::create_directories(dir, ec);
+                const std::string saved = (dir / (retargeted.name + ".sanim.json")).generic_string();
+                retargeted.SaveToFile(saved);
+                ac.directClipPath = saved;
+            }
+        }
+        Gameplay::AnimationRuntimeSystem::Get().InvalidateEntity(found);
+        return { { "ok", true }, { "entity", targetName }, { "constructPath", ac.constructPath }, { "directClipPath", ac.directClipPath } };
+    }
+
+    // 27. shader_hot_reload (Phase 6: force live HLSL shader reload via MCP)
+    if (tool == "shader_hot_reload") {
+        Renderer::SceneRenderer::RequestForceShaderReload();
+        return { { "ok", true }, { "message", "Triggered live HLSL shader reload." } };
     }
 
     // 23. plugins_manage (list all native modules & toggle optional plugins per project)
