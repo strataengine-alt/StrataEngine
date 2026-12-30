@@ -568,7 +568,22 @@ Handle GpuDevice::CreatePipeline(const PipelineDesc& desc) {
     srvMrRange.RegisterSpace = 0;
     srvMrRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
-    D3D12_ROOT_PARAMETER rootParams[12]{};
+    // Tier 1 AAA Translucency: SceneColorCopy (t10) & SceneDepthCopy (t11)
+    D3D12_DESCRIPTOR_RANGE srvSceneColorRange{};
+    srvSceneColorRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+    srvSceneColorRange.NumDescriptors = 1;
+    srvSceneColorRange.BaseShaderRegister = 10;
+    srvSceneColorRange.RegisterSpace = 0;
+    srvSceneColorRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+    D3D12_DESCRIPTOR_RANGE srvSceneDepthRange{};
+    srvSceneDepthRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+    srvSceneDepthRange.NumDescriptors = 1;
+    srvSceneDepthRange.BaseShaderRegister = 11;
+    srvSceneDepthRange.RegisterSpace = 0;
+    srvSceneDepthRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+    D3D12_ROOT_PARAMETER rootParams[14]{};
     rootParams[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
     rootParams[0].Descriptor.ShaderRegister = 0;
     rootParams[0].Descriptor.RegisterSpace = 0;
@@ -630,6 +645,16 @@ Handle GpuDevice::CreatePipeline(const PipelineDesc& desc) {
     rootParams[11].Descriptor.RegisterSpace = 0;
     rootParams[11].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
+    rootParams[12].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    rootParams[12].DescriptorTable.NumDescriptorRanges = 1;
+    rootParams[12].DescriptorTable.pDescriptorRanges = &srvSceneColorRange;
+    rootParams[12].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+    rootParams[13].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    rootParams[13].DescriptorTable.NumDescriptorRanges = 1;
+    rootParams[13].DescriptorTable.pDescriptorRanges = &srvSceneDepthRange;
+    rootParams[13].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
     D3D12_STATIC_SAMPLER_DESC samplers[4]{};
     samplers[0].Filter = D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
     samplers[0].AddressU = D3D12_TEXTURE_ADDRESS_MODE_BORDER;
@@ -685,7 +710,7 @@ Handle GpuDevice::CreatePipeline(const PipelineDesc& desc) {
     samplers[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
     D3D12_ROOT_SIGNATURE_DESC rsDesc{};
-    rsDesc.NumParameters = 12;
+    rsDesc.NumParameters = 14;
     rsDesc.pParameters = rootParams;
     rsDesc.NumStaticSamplers = 4;
     rsDesc.pStaticSamplers = samplers;

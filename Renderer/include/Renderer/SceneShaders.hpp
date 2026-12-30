@@ -366,6 +366,8 @@ Texture2D<float4>                  gEnvHdrMap         : register(t5);
 Texture2D<float4>                  gAlbedoMap         : register(t6);
 Texture2D<float4>                  gNormalMap         : register(t7);
 Texture2D<float4>                  gRoughnessMetalMap : register(t8);
+Texture2D<float4>                  gSceneColorCopy    : register(t10);
+Texture2D<float>                   gSceneDepthCopy    : register(t11);
 
 SamplerComparisonState             gShadowSampler     : register(s0);
 SamplerState                       gLinearClamp       : register(s1);
@@ -913,18 +915,72 @@ float4 PSMain(PSIn input) : SV_TARGET {
     if (blendMode == 1) {
         clip(texAlbedoSample.a - gTranslucencyParams.z);
     }
-
+)"
+R"(
     if (blendMode == 2) {
-        // Physical Glass / Translucent + Paper #2 McGuire WBOIT Depth-Weighted Multi-Layer Transmittance
-        float ior          = max(gTranslucencyParams.y, 1.0f);
-        float f0Glass      = pow((ior - 1.0f) / (ior + 1.0f), 2.0f);
-        float ndvGlass     = saturate(abs(dot(N, V)));
-        float fresnelGlass = f0Glass + (1.0f - f0Glass) * pow(1.0f - ndvGlass, 5.0f);
-        float baseAlpha    = saturate(matOpacity * texAlbedoSample.a);
-        float depthWeight  = clamp(0.65f + 0.35f * pow(saturate(input.pos.z), 0.35f), 0.65f, 1.0f);
-        float effAlpha     = saturate((baseAlpha + fresnelGlass * (1.0f - baseAlpha)) * depthWeight);
-        float3 premulCol   = finalCol * (baseAlpha * depthWeight) + finalCol * (fresnelGlass * 1.35f) * (1.0f - baseAlpha);
-        return float4(premulCol, effAlpha);
+        // Tier 1 AAA Translucency: Snell Refraction + Chromatic Dispersion + 5-Tap Frosted Blur + Beer-Lambert + Ocean Foam/SSS
+        float  ior          = max(gTranslucencyParams.y, 1.0f);
+        float  f0Glass      = pow((ior - 1.0f) / (ior + 1.0f), 2.0f);
+        float  ndvGlass     = saturate(abs(dot(N, V)));
+        float  fresnel1     = f0Glass + (1.0f - f0Glass) * pow(1.0f - ndvGlass, 5.0f);
+        bool   isWater      = (abs(ior - 1.333f) < 0.08f);
+        float  fresnelEff   = isWater ? fresnel1 : ((2.0f * fresnel1) / (1.0f + fresnel1));
+        float  baseAlpha    = saturate(matOpacity * texAlbedoSample.a);
+
+        float2 screenUV     = input.pos.xy * gClusterParams.xy;
+        float3 camRight     = normalize(cross(float3(0.0f, 1.0f, 0.0f), gCamForwardAndNear.xyz) + float3(1e-5f, 0.0f, 0.0f));
+        float3 camUp        = normalize(cross(gCamForwardAndNear.xyz, camRight));
+        float2 nView        = float2(dot(N, camRight), -dot(N, camUp));
+        float  refractAmp   = (ior - 1.0f) * (isWater ? 0.045f : 0.022f);
+        float2 refrUV       = clamp(screenUV + nView * refractAmp, float2(0.002f, 0.002f), float2(0.998f, 0.998f));
+
+        float  bgDepthRefr  = gSceneDepthCopy.SampleLevel(gPointClamp, refrUV, 0).r;
+        float  bgDepthOrig  = gSceneDepthCopy.SampleLevel(gPointClamp, screenUV, 0).r;
+        bool   validRefr    = (bgDepthRefr <= input.pos.z + 0.0005f);
+        float2 finalUV      = validRefr ? refrUV : screenUV;
+        float  bgDepth      = validRefr ? bgDepthRefr : bgDepthOrig;
+
+        float  blurR        = directRoughness * directRoughness * 0.012f;
+        float2 dispOff      = nView * (ior - 1.0f) * (isWater ? 0.0020f : 0.0014f);
+        float3 bgCol        = float3(0.0f, 0.0f, 0.0f);
+        if (blurR > 0.0004f) {
+            float3 s0 = gSceneColorCopy.SampleLevel(gLinearClamp, finalUV, 0).rgb;
+            float3 s1 = gSceneColorCopy.SampleLevel(gLinearClamp, clamp(finalUV + float2( blurR,  blurR), 0.002f, 0.998f), 0).rgb;
+            float3 s2 = gSceneColorCopy.SampleLevel(gLinearClamp, clamp(finalUV + float2(-blurR,  blurR), 0.002f, 0.998f), 0).rgb;
+            float3 s3 = gSceneColorCopy.SampleLevel(gLinearClamp, clamp(finalUV + float2( blurR, -blurR), 0.002f, 0.998f), 0).rgb;
+            float3 s4 = gSceneColorCopy.SampleLevel(gLinearClamp, clamp(finalUV + float2(-blurR, -blurR), 0.002f, 0.998f), 0).rgb;
+            bgCol = s0 * 0.36f + (s1 + s2 + s3 + s4) * 0.16f;
+        } else {
+            bgCol.r = gSceneColorCopy.SampleLevel(gLinearClamp, clamp(finalUV + dispOff, 0.002f, 0.998f), 0).r;
+            bgCol.g = gSceneColorCopy.SampleLevel(gLinearClamp, finalUV, 0).g;
+            bgCol.b = gSceneColorCopy.SampleLevel(gLinearClamp, clamp(finalUV - dispOff, 0.002f, 0.998f), 0).b;
+        }
+
+        float  nearZ        = max(gCamForwardAndNear.w, 0.05f);
+        float  surfLinZ     = nearZ / max(input.pos.z, 1e-5f);
+        float  bgLinZ       = (bgDepth > 1e-5f) ? (nearZ / bgDepth) : (surfLinZ + 12.0f);
+        float  thickness    = clamp(bgLinZ - surfLinZ, 0.0f, 30.0f);
+
+        float3 absorbSigma  = max(1.0f - albedo, float3(0.03f, 0.03f, 0.03f)) * (isWater ? 0.55f : (0.35f + baseAlpha * 1.4f));
+        float3 beerTrans    = exp(-absorbSigma * (isWater ? thickness : min(thickness, 1.5f)));
+        float3 tintTrans    = lerp(float3(1.0f, 1.0f, 1.0f), albedo, baseAlpha * 0.65f) * beerTrans;
+
+        float3 reflDir      = reflect(-V, N);
+        float3 skyRefl      = lerp(gBakeSkyHorizonAndSpecOcc.rgb, gBakeSkyZenithAndIntensity.rgb, saturate(reflDir.y * 0.75f + 0.25f));
+        float3 sunDirG      = normalize(gBakeSunDirAndDisk.xyz + float3(0.0001f, 0.001f, 0.0f));
+        float  sunGlint     = pow(saturate(dot(reflDir, sunDirG)), lerp(280.0f, 14.0f, directRoughness));
+        float3 specRefl     = (skyRefl * 0.95f + gBakeSunBounceColorAndAmt.rgb * sunGlint * 3.2f) * (1.0f - directRoughness * 0.55f);
+
+        float3 waterExtras  = float3(0.0f, 0.0f, 0.0f);
+        if (isWater) {
+            float shoreFoam = smoothstep(0.55f, 0.03f, thickness) * 0.82f;
+            float crestSSS  = pow(saturate(dot(-V, sunDirG)), 3.0f) * saturate(1.0f - ndvGlass) * 0.55f;
+            waterExtras     = float3(0.92f, 0.96f, 0.98f) * shoreFoam + float3(0.06f, 0.52f, 0.48f) * crestSSS;
+        }
+
+        float3 transmitted  = bgCol * tintTrans * (1.0f - fresnelEff);
+        float3 reflected    = (finalCol * 0.35f + specRefl) * max(fresnelEff, 0.06f);
+        return float4(transmitted + reflected + waterExtras + emissive, 1.0f);
     }
     if (blendMode == 3) {
         return float4(finalCol, saturate(matOpacity * texAlbedoSample.a));

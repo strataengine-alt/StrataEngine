@@ -908,6 +908,8 @@ public:
                     cl->SetGraphicsRootDescriptorTable(9, D3D12_GPU_DESCRIPTOR_HANDLE{ defaultWhiteSrv.gpuPtr });
                     if (bakeCbGpuAddr != 0ull)   cl->SetGraphicsRootConstantBufferView(10, bakeCbGpuAddr);
                     if (probeSrvGpuAddr != 0ull) cl->SetGraphicsRootShaderResourceView(11, probeSrvGpuAddr);
+                    cl->SetGraphicsRootDescriptorTable(12, D3D12_GPU_DESCRIPTOR_HANDLE{ defaultWhiteSrv.gpuPtr });
+                    cl->SetGraphicsRootDescriptorTable(13, D3D12_GPU_DESCRIPTOR_HANDLE{ defaultWhiteSrv.gpuPtr });
                 };
 
                 // Grid 3D (Editor only)
@@ -1204,11 +1206,68 @@ public:
 
                 // Pass 2: Translucent / Glass & Additive meshes sorted back-to-front (after all opaque geometry)
                 if (!translucentQueue.empty()) {
+                    // Tier 1 AAA Translucency: Copy opaque SceneColor + SceneDepth (Reversed-Z) for real Snell Refraction,
+                    // Rough Frosted Glass blur, Beer-Lambert depth absorption & Ocean Shoreline Foam!
+                    bool hasSceneCopy = false;
+                    if (!useMsaa && sceneColorCopy_.Valid() && sceneDepthCopy_.Valid()) {
+                        const auto* scCopyTex = gpu.GetTexture(sceneColorCopy_);
+                        const auto* sdCopyTex = gpu.GetTexture(sceneDepthCopy_);
+                        if (scCopyTex && sdCopyTex && colorTex && depthTex) {
+                            D3D12_RESOURCE_BARRIER preCopy[4]{};
+                            preCopy[0].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+                            preCopy[0].Transition = { colorTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                                D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COPY_SOURCE };
+                            preCopy[1].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+                            preCopy[1].Transition = { scCopyTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST };
+                            preCopy[2].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+                            preCopy[2].Transition = { depthTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                                D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_COPY_SOURCE };
+                            preCopy[3].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+                            preCopy[3].Transition = { sdCopyTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST };
+                            cl->ResourceBarrier(4, preCopy);
+
+                            cl->CopyResource(scCopyTex->resource, colorTex->resource);
+                            cl->CopyResource(sdCopyTex->resource, depthTex->resource);
+
+                            D3D12_RESOURCE_BARRIER postCopy[4]{};
+                            postCopy[0].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+                            postCopy[0].Transition = { colorTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                                D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET };
+                            postCopy[1].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+                            postCopy[1].Transition = { scCopyTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                                D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE };
+                            postCopy[2].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+                            postCopy[2].Transition = { depthTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                                D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_DEPTH_WRITE };
+                            postCopy[3].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+                            postCopy[3].Transition = { sdCopyTex->resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                                D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE };
+                            cl->ResourceBarrier(4, postCopy);
+                            hasSceneCopy = true;
+                        }
+                    }
+
                     std::sort(translucentQueue.begin(), translucentQueue.end(),
                         [](const TranslucentEntry& a, const TranslucentEntry& b) { return a.distSq > b.distSq; });
                     for (const auto& te : translucentQueue) {
                         const RHI::Pipeline* p = (te.blendMode == 3u) ? additivePipe : translucentPipe;
+                        if (hasSceneCopy) {
+                            if (currentPipe != p) {
+                                currentPipe = p;
+                                cl->SetGraphicsRootSignature(currentPipe->rootSignature);
+                                cl->SetPipelineState(currentPipe->pso);
+                                bindSharedResources();
+                            }
+                            cl->SetGraphicsRootDescriptorTable(12, D3D12_GPU_DESCRIPTOR_HANDLE{ sceneColorCopySrv_.gpuPtr });
+                            cl->SetGraphicsRootDescriptorTable(13, D3D12_GPU_DESCRIPTOR_HANDLE{ sceneDepthCopySrv_.gpuPtr });
+                        }
                         drawEntity3D(te.entity, registry->get<TransformComponent>(te.entity), p);
+                    }
+                    if (hasSceneCopy) {
+                        cl->SetGraphicsRootDescriptorTable(12, D3D12_GPU_DESCRIPTOR_HANDLE{ defaultWhiteSrv.gpuPtr });
+                        cl->SetGraphicsRootDescriptorTable(13, D3D12_GPU_DESCRIPTOR_HANDLE{ defaultWhiteSrv.gpuPtr });
                     }
                 }
 
@@ -1810,6 +1869,14 @@ private:
             gpu.DestroyTexture(depthTarget_);
             depthTarget_ = {};
         }
+        if (sceneColorCopy_.Valid()) {
+            gpu.DestroyTexture(sceneColorCopy_);
+            sceneColorCopy_ = {};
+        }
+        if (sceneDepthCopy_.Valid()) {
+            gpu.DestroyTexture(sceneDepthCopy_);
+            sceneDepthCopy_ = {};
+        }
     }
 
     bool CreateResolutionDependentTargets(u32 displayW, u32 displayH, u32 renderW, u32 renderH, u32 msaaSamples, u32 msaaQuality, bool allocateDescriptors) {
@@ -1822,7 +1889,10 @@ private:
         hdrDesc.height = renderH;
         hdrDesc.format = RHI::TextureFormat::R11G11B10F;
         hdrDesc.usage = RHI::TextureUsage::RenderTarget;
-        colorTarget_ = gpu.CreateTexture(hdrDesc);
+        colorTarget_    = gpu.CreateTexture(hdrDesc);
+        RHI::TextureDesc scCopyDesc = hdrDesc;
+        scCopyDesc.usage = RHI::TextureUsage::ShaderResource;
+        sceneColorCopy_ = gpu.CreateTexture(scCopyDesc);
 
         RHI::TextureDesc ldrDesc{};
         ldrDesc.width = displayW;
@@ -1847,6 +1917,9 @@ private:
         depthDesc.usage = RHI::TextureUsage::DepthStencil;
         depthDesc.depthClearValue = 0.0f;
         depthTarget_ = gpu.CreateTexture(depthDesc);
+        RHI::TextureDesc sdCopyDesc = depthDesc;
+        sdCopyDesc.usage = RHI::TextureUsage::ShaderResource;
+        sceneDepthCopy_ = gpu.CreateTexture(sdCopyDesc);
 
         if (msaaSamples > 1u) {
             RHI::TextureDesc msaaColDesc = hdrDesc;
@@ -1885,6 +1958,8 @@ private:
             depthSrv_     = gpu.AllocateCbvSrvUav();
             msaaColorRtv_ = gpu.AllocateRtv();
             msaaDepthDsv_ = gpu.AllocateDsv();
+            sceneColorCopySrv_ = gpu.AllocateCbvSrvUav();
+            sceneDepthCopySrv_ = gpu.AllocateCbvSrvUav();
         }
 
         if (!colorRtv_.Valid() || !colorSrv_.Valid() || !finalRtv_.Valid() || !finalSrv_.Valid() ||
@@ -1953,6 +2028,13 @@ private:
         D3D12_SHADER_RESOURCE_VIEW_DESC depthSrvDesc = hdrSrvDesc;
         depthSrvDesc.Format = DXGI_FORMAT_R32_FLOAT;
         d3d->CreateShaderResourceView(depthTex->resource, &depthSrvDesc, D3D12_CPU_DESCRIPTOR_HANDLE{ static_cast<SIZE_T>(depthSrv_.cpuPtr) });
+
+        if (const auto* scCopyTex = gpu.GetTexture(sceneColorCopy_); scCopyTex && sceneColorCopySrv_.Valid()) {
+            d3d->CreateShaderResourceView(scCopyTex->resource, &hdrSrvDesc, D3D12_CPU_DESCRIPTOR_HANDLE{ static_cast<SIZE_T>(sceneColorCopySrv_.cpuPtr) });
+        }
+        if (const auto* sdCopyTex = gpu.GetTexture(sceneDepthCopy_); sdCopyTex && sceneDepthCopySrv_.Valid()) {
+            d3d->CreateShaderResourceView(sdCopyTex->resource, &depthSrvDesc, D3D12_CPU_DESCRIPTOR_HANDLE{ static_cast<SIZE_T>(sceneDepthCopySrv_.cpuPtr) });
+        }
 
         return true;
     }
@@ -2340,6 +2422,10 @@ private:
 
     RHI::Handle colorTarget_;
     RHI::Handle depthTarget_;
+    RHI::Handle sceneColorCopy_;
+    RHI::Handle sceneDepthCopy_;
+    RHI::DescriptorHandle sceneColorCopySrv_;
+    RHI::DescriptorHandle sceneDepthCopySrv_;
     RHI::DescriptorHandle colorRtv_;
     RHI::DescriptorHandle colorSrv_;
     RHI::DescriptorHandle depthDsv_;
