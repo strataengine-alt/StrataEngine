@@ -53,9 +53,10 @@ public:
 
         std::vector<Vec3>                       deformedWS;
         std::vector<Assets::Vertex>             scratchVerts;
-        Vec3                                    prevEntityPos = Vec3::Zero();
-        bool                                    hasPrevPos    = false;
-        bool                                    ready         = false;
+        Mat4                                    initWorldMatrix = Mat4::Identity();
+        Vec3                                    prevEntityPos   = Vec3::Zero();
+        bool                                    hasPrevPos      = false;
+        bool                                    ready           = false;
     };
 
     static AnimationRuntimeSystem& Get() noexcept {
@@ -266,8 +267,10 @@ public:
             Animation::StrataAutoRigger::EvaluateDualQuaternionSkinning(
                 inst.bindVerticesWS, inst.vertexWeights, boneDeltas, inst.deformedWS);
 
-            // 2E. Convert back to mesh-local space, recompute smooth normals, upload to DX12 Ring VB
-            const Mat4 world = ComputeEntityWorldMatrix(*reg, inst.meshEntity);
+            // 2E. Convert back to mesh-local space using the INITIAL bind world matrix (NOT current world matrix!)
+            // so moving/rotating/scaling the entity or its parent group with the Gizmo/CharacterController moves the
+            // skinned mesh 1:1 with the transform!
+            const Mat4& world = inst.initWorldMatrix;
             const Vec3 origin(world.m[12], world.m[13], world.m[14]);
             const f32 sx = std::max(1e-4f, Vec3(world.m[0], world.m[1], world.m[2]).Length());
             const f32 sy = std::max(1e-4f, Vec3(world.m[4], world.m[5], world.m[6]).Length());
@@ -384,6 +387,7 @@ private:
         if (!ExtractMeshWorldData(reg, inst.meshEntity, inst.bindVerticesWS, inst.bindUVs, inst.indices)) {
             return false;
         }
+        inst.initWorldMatrix = ComputeEntityWorldMatrix(reg, inst.meshEntity);
 
         // Load saved .schar.json if available for this entity, otherwise Auto-Rig seamlessly!
         std::string entName;

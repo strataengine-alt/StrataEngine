@@ -1570,9 +1570,10 @@ private:
         auto* mc = reg->try_get<MeshComponent>(autoRigTargetEntity_);
         if (!mc || vertsWS.size() < 3 || inds.size() < 3) return;
 
-        autoRigOrigVertexBuf_ = mc->mesh;
-        autoRigOrigVertCount_ = mc->vertexCount;
-        autoRigBindLocalPos_  = mc->cpuVertices;
+        autoRigOrigVertexBuf_   = mc->mesh;
+        autoRigOrigVertCount_   = mc->vertexCount;
+        autoRigInitWorldMatrix_ = ComputeEntityWorldMatrix(*reg, autoRigTargetEntity_);
+        autoRigBindLocalPos_    = mc->cpuVertices;
         autoRigBindUVs_       = mc->cpuUVs;
         if (autoRigBindUVs_.size() != vertsWS.size() && !mc->sourcePath.empty()) {
             const std::vector<Assets::Vertex>* cachedV = nullptr;
@@ -1853,8 +1854,9 @@ private:
             return;
         }
 
-        // Convert deformed world-space verts back to mesh-local space so gWorld transforms them cleanly
-        const Mat4 world = ComputeEntityWorldMatrix(*reg, autoRigTargetEntity_);
+        // Convert deformed world-space verts back to mesh-local space using the INITIAL bind world matrix
+        // so moving/rotating/scaling the entity with the Gizmo moves the animated mesh 1:1 with the Gizmo!
+        const Mat4& world = autoRigInitWorldMatrix_;
         const Vec3 origin(world.m[12], world.m[13], world.m[14]);
         const f32 sx = std::max(1e-4f, Vec3(world.m[0], world.m[1], world.m[2]).Length());
         const f32 sy = std::max(1e-4f, Vec3(world.m[4], world.m[5], world.m[6]).Length());
@@ -1921,6 +1923,7 @@ private:
     std::string                 lastAutoRigSummary_;
     RHI::Handle                 autoRigOrigVertexBuf_{};
     u32                         autoRigOrigVertCount_ = 0;
+    Mat4                        autoRigInitWorldMatrix_ = Mat4::Identity();
     RHI::Handle                 autoRigRingVB_[3]{};
     int                         autoRigRingIdx_ = 0;
     std::vector<entt::entity>   autoRigBoneEntities_;
